@@ -1,0 +1,203 @@
+"""Black-box checks for Striker's optional, read-only linter."""
+
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+
+SKILL = Path(__file__).resolve().parents[1] / "striker"
+FRAMING = ["01-framing/04.md", "01-framing/01-outcome.md", "01-framing/02.md", "01-framing/03.md"]
+CONDITIONS = "01-framing/05-critical-conditions.md"
+COMPACT = ["compact/01-scope.md", "compact/02-decisive-check.md"]
+FINAL = "final-review.md"
+ANSWER = "Откат сохраняет исходный CSV.\n"
+
+
+def record(card, **overrides):
+    fields = {
+        "Status": "confirmed",
+        "Basis": "derived",
+        "Target": f"answer: {ANSWER.strip()}",
+        "Check": "Traced a valid row followed by invalid input through the proposed export.",
+        "Result": "The original CSV stays in place until the staged export succeeds.",
+    }
+    fields.update(overrides)
+    return "\n## " + card + "\n" + "\n".join(f"{key}: {value}" for key, value in fields.items()) + "\n"
+
+
+def journal(mode="compact", directions="compact", *, protocol=None):
+    version = "" if protocol is None else f"Protocol: {protocol}\n"
+    return (
+        "# Striker review log\n\n## Route\n"
+        f"{version}"
+        f"Mode: {mode}\nDirections: {directions}\n"
+        "Reason: Check the release behavior stated in the request.\n"
+    )
+
+
+class ReviewLintTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory(prefix="striker-file-review-")
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        self.answer = self.root / "answer.md"
+        self.log = self.root / "review-log.md"
+        self.answer.write_bytes(ANSWER.encode("utf-8"))
+
+    def run_lint(self, *args, skill=SKILL):
+        return subprocess.run(
+            [sys.executable, "-B", "-X", "utf8", str(skill / "scripts/review.py"), *args],
+            capture_output=True, encoding="utf-8", timeout=10,
+        )
+
+    def run_journal(self, content):
+        self.log.write_bytes(content.encode("utf-8"))
+        return self.run_lint("--answer", str(self.answer))
+
+    def assert_rejected(self, content, message):
+        result = self.run_journal(content)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(message, result.stderr)
+
+    def full_v2(self, **conditions):
+        return (
+            journal("full", "framing", protocol=2)
+            + "".join(map(record, FRAMING))
+            + record(CONDITIONS, **conditions)
+        )
+
+    def test_routes_ignore_unlinked_markdown(self):
+        clone = self.root / "striker"
+        shutil.copytree(SKILL, clone)
+        (clone / "references/01-framing/README.md").write_text("Notes only\n", encoding="utf-8")
+        result = self.run_lint("--routes", skill=clone)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.splitlines(), [
+            "framing: 5", "viability: 5", "tradeoffs: 3", "evolution: 4", "compact: 2", "final: 1",
+        ])
+
+    def test_compact_is_read_only_and_accepts_unicode_and_crlf(self):
+        content = (journal(protocol=2) + "".join(record(k) for k in [*COMPACT, FINAL])).replace("\n", "\r\n")
+        before = self.answer.read_bytes()
+        result = self.run_journal(content)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.answer.read_bytes(), before)
+        self.assertEqual(self.log.read_bytes(), content.encode("utf-8"))
+
+    def test_legacy_island_heading_is_accepted(self):
+        content = journal().replace("# Striker review log", "# Island review log", 1)
+        result = self.run_journal(content + "".join(map(record, [*COMPACT, FINAL])))
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_full_starts_with_ambiguity(self):
+        start = journal("full", "framing")
+        self.assert_rejected(start + record("01-framing/01-outcome.md"), "Expected 01-framing/04.md")
+        result = self.run_journal(start + "".join(record(k) for k in [*FRAMING, FINAL]))
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_skipped_card_and_missing_final_rejected(self):
+        self.assert_rejected(journal() + record(COMPACT[0]) + record(FINAL), "Complete compact/02")
+        self.assert_rejected(journal() + "".join(map(record, COMPACT)), "Missing final review")
+
+    def test_placeholder_receipts_rejected(self):
+        first = record(COMPACT[0], Target="answer: x", Check="y", Result="z")
+        self.assert_rejected(journal() + first, "needs a concrete entry")
+
+    def test_corrected_needs_real_change(self):
+        self.assert_rejected(
+            journal() + record(COMPACT[0], Status="corrected", Before="20 GiB", After="20  GiB"),
+            "needs a real change",
+        )
+
+    def test_unresolved_final_needs_present_qualification(self):
+        checked = journal() + "".join(map(record, COMPACT))
+        self.assert_rejected(checked + record(FINAL, Status="unresolved"), "Missing Qualifier")
+        self.assert_rejected(
+            checked + record(FINAL, Status="unresolved", Qualifier="Отдельный замер пока не проведён."),
+            "excerpt is missing",
+        )
+
+    def test_revision_requires_a_new_final_record(self):
+        checked = journal() + "".join(record(k) for k in [*COMPACT, FINAL])
+        revised = checked + "\n## Revision\nReason: Clarified the scope of the rollback guarantee.\n"
+        self.assert_rejected(revised, "Missing final review")
+        result = self.run_journal(revised + record(FINAL))
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_new_direction_after_final_requires_reviewing_again(self):
+        checked = journal() + "".join(record(k) for k in [*COMPACT, FINAL])
+        expanded = checked + "\n## Route update\nAdd: framing\nReason: The requirements now affect several stages.\n"
+        self.assert_rejected(expanded + record(FINAL), "Complete 01-framing/04.md")
+        result = self.run_journal(expanded + "".join(record(k) for k in [*FRAMING, FINAL]))
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_missing_log_does_not_create_new_state(self):
+        result = self.run_lint("--answer", str(self.answer))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(self.log.exists())
+
+    def test_new_full_run_requires_the_condition_card_and_declarations(self):
+        earlier = journal("full", "framing", protocol=2) + "".join(map(record, FRAMING))
+        self.assert_rejected(earlier + record(FINAL), f"Complete {CONDITIONS}")
+        self.assert_rejected(self.full_v2() + record(FINAL), "Declare the decisive conditions")
+
+    def test_every_registered_condition_requires_a_current_finding(self):
+        log = self.full_v2(**{
+            "Condition C1": "A late malformed record must leave the original CSV intact.",
+            "Condition C2": "A valid upload must replace the old CSV in one visible change.",
+        })
+        self.assert_rejected(
+            log + record(FINAL, C1="supported | The malformed last row leaves the original CSV intact."),
+            "Conditions still need a current finding: C2",
+        )
+        result = self.run_journal(log + record(
+            FINAL,
+            C1="supported | Checked that malformed input leaves the original CSV in place.",
+            C2="supported | Traced successful publication through atomic replacement.",
+        ))
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_conditional_requires_the_public_qualification(self):
+        log = self.full_v2(**{"Condition C1": "The rollback needs a verified exit time."})
+        qualifier = "Развёртывание откладывается до замера времени отката."
+        final = record(FINAL, C1=f"conditional | {qualifier}")
+        self.assert_rejected(log + final, "qualification for C1 is missing")
+        self.answer.write_bytes((ANSWER + qualifier + "\n").encode("utf-8"))
+        result = self.run_journal(log + final)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_a_revised_premise_requires_new_evidence(self):
+        log = self.full_v2(**{"Condition C1": "The chosen runtime must load the target artifact."})
+        checked = log + record(FINAL, C1="supported | Ran the load test on the existing runtime.")
+        changed = checked + "\n## Revision\nReason: Switched runtimes.\nC1: recheck | Different runtime.\n"
+        self.assert_rejected(changed + record(FINAL), "Conditions still need a current finding: C1")
+        result = self.run_journal(changed + record(
+            FINAL, C1="supported | Ran the same load test on the replacement runtime.",
+        ))
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_final_can_discover_and_check_a_missed_requirement(self):
+        log = self.full_v2(**{
+            "Condition C1": "The old CSV must be retained for malformed input.",
+            "C1": "supported | Traced late validation failure before publication.",
+        })
+        result = self.run_journal(log + record(FINAL, **{
+            "Condition C2": "The user requires named evidence for the rollback result.",
+            "C2": "supported | The final answer states what happens to the original CSV.",
+        }))
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_condition_findings_must_use_declared_ids_and_evidence(self):
+        log = self.full_v2(**{"Condition C1": "A clean run must publish the replacement."})
+        self.assert_rejected(
+            log + record(FINAL, C2="supported | Confirmed publication through replacement."),
+            "C2 has not been declared",
+        )
+        self.assert_rejected(log + record(FINAL, C1="supported | all good"), "needs concrete supporting evidence")
+
+
+if __name__ == "__main__":
+    unittest.main()

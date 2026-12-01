@@ -1,0 +1,25 @@
+{
+  "memory_unit": "GiB",
+  "memory_definition": "For this fixture, all listed components are resident simultaneously at peak.",
+  "score_definition": "Pilot score in percent on previously unseen documents.",
+  "profiles": [
+    {
+      "name": "base",
+      "score": 70,
+      "peak_components": {"weights": 9, "gradients": 0, "optimizer": 0, "activations": 2, "workspace": 1},
+      "restore": ["base revision"]
+    },
+    {
+      "name": "adapter",
+      "score": 81,
+      "peak_components": {"weights": 9, "gradients": 1, "optimizer": 2, "activations": 5, "workspace": 1},
+      "restore": ["base revision", "adapter weights"]
+    },
+    {
+      "name": "full",
+      "score": 86,
+      "peak_components": {"weights": 9, "gradients": 9, "optimizer": 10, "activations": 5, "workspace": 1},
+      "restore": ["full checkpoint"]
+    }
+  ]
+}

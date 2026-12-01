@@ -1,0 +1,7 @@
+interface:
+  display_name: "Striker"
+  short_description: "Sequential, evidence-based technical self-review"
+  default_prompt: "Use $striker to work through my request."
+
+policy:
+  allow_implicit_invocation: false

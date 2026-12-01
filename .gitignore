@@ -1,0 +1,5 @@
+/MEMORY.md
+__pycache__/
+*.py[cod]
+answer.md
+review-log.md
