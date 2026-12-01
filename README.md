@@ -48,3 +48,18 @@ python -B -m unittest discover -s checks -p test_review.py
 ```
 
 The [manual scenarios](checks/scenarios.md) use [synthetic data](checks/profiles.json) to exercise answer quality and review order.
+
+## Luna High evaluation
+
+One paired dry run in fresh Codex chats used the same synthetic job-registry migration. Both ran GPT-6 Luna at High reasoning effort. One chat also received instructions to use Striker's full route.
+
+| Measured result | Baseline | Striker full |
+| --- | ---: | ---: |
+| Time to complete | 1 min 32 s | 10 min 04 s |
+| Reasoning tokens | 3,432 | 13,696 |
+
+Both answers deferred cutover, correctly found that the retry queue could stretch rollback from seven minutes to seven minutes 45 seconds, and computed that 99 independent job families would be needed at zero errors.
+
+Both misread the capacity schedule of an alternative. It had a constant 650 credits/s until cutover, giving a 78-minute cutover at the normal load. The baseline described the schedule as identical to another candidate's. Striker gave incorrect detailed timings based on a capacity drop the prompt did not specify.
+
+Striker made the crash-before-conflict-commit state and the cutover reconciliation checks more explicit. It opened 18 distinct review cards and recorded four corrections. Its final response matched the saved draft. The optional checker rejected the journal because the first target lacked the required prefix. These observations describe one run pair.
