@@ -38,7 +38,7 @@ Inspect the latest request and relevant evidence, including the actual entry poi
 Protocol: 3
 Mode: decision
 Directions: decision
-Reason: Choose a feasible next step under a fixed time budget.
+Reason: Choose an export strategy that protects existing data.
 ```
 
 **Without two permitted scratch files** (e.g. a read-only planning session): keep the draft, findings and open conditions in context. Follow the same card order and checks, but skip all file writes, journal syntax and linting. Do not work around permissions, claim a journal exists, or invent tests. If an auditable log was requested, explain the limitation. If a card cannot be read, identify the gap rather than claiming a completed route.
@@ -48,19 +48,20 @@ Reason: Choose a feasible next step under a fixed time budget.
 1. Read only the next named file relative to this skill in its own tool call. Wait for the result. Follow its single next link; at a chain's end continue with the next selected direction, then final. Reopen cards for each new request.
 2. Identify a concrete observation that would change the draft. Check it using a source, calculation, trace or representative test. Reuse an earlier result only for the same scope. Correct the public draft and dependent claims together.
 3. **Stop after each card.** In file mode, save any corrections to `answer.md` and append that card’s record to `review-log.md` in a separate call. Both must succeed before the next read. Never batch records at the end. Every opened card, including a confirmation and final, needs a finding. Record verifiable facts, not a reasoning transcript.
+4. If the Python helper is available in file mode, finish each append call with `python <skill>/scripts/review.py --next <scratch>/answer.md`. It validates the saved prefix and prints the next path or `complete`, never the next card’s text. Fix malformed records before proceeding. Without it, check the same fields manually.
 
 ### Journal format (file mode only)
 
-Use the exact card path **without** `references/` as the heading. Each field is a single line. Keep the literal `answer:` or `request:` prefix after `Target:` followed by an exact excerpt, without extra quotes. Example:
+Use the exact card path **without** `references/` as the heading. Each field is a single line. Copy excerpts verbatim in their **original language**; no translation, commentary or ellipses inside an excerpt. Keep the literal `answer:` or `request:` prefix after `Target:` followed by an exact excerpt, without extra quotes. Example:
 
 ```text
 ## decision/01-boundary.md
 Status: confirmed
 Basis: derived
-Target: answer: Leave the current storage format unchanged.
-Check: Compared the 12-hour budget with the 20-hour lower bound for conversion.
-Result: Conversion alone overruns by at least 8 hours.
-Condition C1: The selected work, including verification, must fit in 12 hours.
+Target: answer: Validate the staged export before replacing the original.
+Check: Traced a malformed last row through the proposed publication sequence.
+Result: Validation fails before replacement, leaving the original intact.
+Condition C1: Any failed validation must preserve the original bytes.
 ```
 
 Use `observed` for inspected evidence, `derived` for calculations or deductions, `predicted` for an untested forecast. Mark the basis of the decisive finding. Choose one status:
@@ -72,7 +73,7 @@ Use `observed` for inspected evidence, `derived` for calculations or deductions,
 
 ### Conditions and changes
 
-The **first decision card** or **last framing card** registers independent conditions as `Condition C1:`, `Condition C2:`, etc., each with a failure boundary. Add newly discovered conditions on later cards. Reuse IDs, never redeclare. A simple compact run needs no IDs. Record each finding as one field per ID:
+The **first decision card** or **last framing card** registers independent conditions as `Condition C1:`, `Condition C2:`, etc., each with a failure boundary. Add newly discovered conditions on later cards. Reuse IDs, never redeclare. `Condition C1:` defines the test once; subsequent findings start with `C1:`, not `Condition C1:`. A simple compact run needs no IDs. Record each finding as one field per ID:
 
 - `C1: supported | evidence for the current wording`
 - `C1: conditional | exact public qualification naming the missing evidence and dependent decision`
@@ -80,10 +81,10 @@ The **first decision card** or **last framing card** registers independent condi
 
 A proposed test can support a **plan to test**, not the premise being tested. Keep unmeasured outcomes conditional. If a premise changes, mark affected IDs for recheck and resolve them against current evidence. If further depth is needed, after recording the active card append `## Route update` with `Add:` listing unselected full directions in table order and `Reason:` naming the new risk. Complete already queued cards before additions. In context-only mode adjust the queue directly.
 
-After interruption, read both files. Resume at the last complete record; repair an interrupted edit only from evidence you can recover, otherwise recheck. If the journal is unrecoverable, restart explicitly from the saved draft. Optional read-only helper: `python <skill>/scripts/review.py --next <scratch>/answer.md` checks the recorded prefix and prints the next path without opening a card for review.
+After interruption, read both files. Resume at the last complete record; repair an interrupted edit only from evidence you can recover, otherwise recheck. If the journal is unrecoverable, restart explicitly from the saved draft. Use `--next` to resume when available.
 
 ## Deliver
 
 Apply final review to the current text and latest request. Close every condition with evidence or an explicit conditional decision. For implementation, perform and verify the authorized work after plan review, then replace the plan with the public result. Any post-final change needs `## Revision` with `Reason:` and affected IDs as `recheck`, then another final review. If the approach changed materially, restart on the revised draft.
 
-In file mode, if Python is available, check `python <skill>/scripts/review.py --answer <scratch>/answer.md` before delivery. Fix format errors in place without dropping earlier findings. Resolve genuine omissions; never invent evidence to satisfy the checker. Read back and deliver the reviewed public text verbatim. In context-only mode deliver the reviewed answer directly. Keep the private journal out of the reply.
+In file mode, `--next` must report `complete` if used; `--answer` is the equivalent final-only check. Fix format errors in place without dropping earlier findings. Resolve genuine omissions; never invent evidence to satisfy the checker. Read back and deliver the reviewed public text verbatim. In context-only mode deliver the reviewed answer directly. Keep the private journal out of the reply.

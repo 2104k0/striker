@@ -266,6 +266,33 @@ class ReviewLintTests(unittest.TestCase):
             self.assertIn(message, result.stderr)
             self.assertEqual(self.log.read_bytes(), log.encode())
 
+    def test_next_checks_current_quotes_but_not_superseded_draft_text(self):
+        changed = record(DECISION[1], Status="corrected", Before="first draft", After="intermediate wording")
+        self.log.write_bytes((self.decision() + changed).encode())
+        result = self.run_lint("--next", str(self.answer))
+        self.assertIn("latest excerpt is missing", result.stderr)
+        replaced = record(DECISION[2], Status="corrected", Before="intermediate wording", After=ANSWER.strip())
+        self.log.write_bytes((self.decision() + changed + replaced).encode())
+        result = self.run_lint("--next", str(self.answer))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), "references/" + DECISION[3])
+        self.log.write_bytes(self.decision(C1="conditional | An absent qualification.").encode())
+        result = self.run_lint("--next", str(self.answer))
+        self.assertIn("qualification for C1 is missing", result.stderr)
+
+    def test_next_catches_missing_correction_and_redeclared_finding_before_advancing(self):
+        for fields, message in [
+            ({"Status": "corrected"}, "Missing Before"),
+            ({"Status": "corrected", "Before": "old wording"}, "Missing After"),
+            ({"Condition C1": "supported | Inspected the staged export."}, "duplicate condition"),
+        ]:
+            with self.subTest(message=message):
+                self.log.write_bytes((self.decision() + record(DECISION[1], **fields)).encode())
+                result = self.run_lint("--next", str(self.answer))
+                self.assertEqual(result.returncode, 2)
+                self.assertIn(message, result.stderr)
+                self.assertEqual(result.stdout, "")
+
     def test_typographic_condition_separators_preserve_evidence_checks(self):
         prefix = self.decision() + "".join(map(record, DECISION[1:]))
         for sep in (" | ", " — ", " – "):

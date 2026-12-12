@@ -183,6 +183,7 @@ def check_log(text, answer, declared, *, next_card=False):
     conditions = {}
     completed = 0
     last_final = None
+    latest_excerpt = None
     reviewed_once = False
     for heading, fields in blocks:
         try:
@@ -193,14 +194,14 @@ def check_log(text, answer, declared, *, next_card=False):
                     raise ValueError("Only previously unselected directions can be added.")
                 selected.extend(additions)
                 queued.extend(card for key in additions for card in declared[key])
-                last_final = None
+                last_final = latest_excerpt = None
             elif heading == "Revision":
                 field(fields, "Reason")
                 if not reviewed_once:
                     raise ValueError("A Revision block follows an earlier final review.")
                 if track_conditions:
                     update_conditions(fields, conditions, revision=True)
-                last_final = None
+                last_final = latest_excerpt = None
             elif heading == FINAL:
                 if completed != len(queued):
                     raise ValueError(f"Complete {queued[completed]} before opening final review.")
@@ -217,7 +218,7 @@ def check_log(text, answer, declared, *, next_card=False):
                 if completed == len(queued) or heading != queued[completed]:
                     expected = queued[completed] if completed < len(queued) else FINAL
                     raise ValueError(f"Expected {expected}.")
-                receipt(fields, final=False)
+                latest_excerpt = receipt(fields, final=False)
                 if track_conditions:
                     # Framing added after a decision already has a register.
                     starts_register = heading == DECISION_START or (
@@ -229,21 +230,24 @@ def check_log(text, answer, declared, *, next_card=False):
                 completed += 1
         except ValueError as error:
             raise ValueError(f"{heading}: {error}") from None
-    # Only the unrecorded suffix may be missing in resume mode. Never skip
-    # a malformed receipt, or accept a stale final review as complete.
-    if next_card and last_final is None:
-        return queued[completed] if completed < len(queued) else FINAL
-    if completed != len(queued):
-        raise ValueError(f"Missing record for {queued[completed]}.")
     if last_final is None:
-        raise ValueError("Missing final review after the last direction or recorded revision.")
-    excerpt = last_final[0]
-    if excerpt is not None and excerpt not in answer:
+        if not next_card:
+            if completed != len(queued):
+                raise ValueError(f"Missing record for {queued[completed]}.")
+            raise ValueError("Missing final review after the last direction or recorded revision.")
+        # Older excerpts may have been replaced by later corrections.
+        if latest_excerpt and latest_excerpt not in answer:
+            raise ValueError(f"{queued[completed - 1]}: latest excerpt is missing from answer.md.")
+    elif last_final[0] is not None and last_final[0] not in answer:
         raise ValueError("The latest final review's excerpt is missing from answer.md.")
     for item, (status, detail) in conditions.items():
         if status == "conditional" and detail not in answer:
             raise ValueError(f"The qualification for {item} is missing from answer.md.")
-    return None if next_card else completed
+    if not next_card:
+        return completed
+    if last_final is not None:
+        return None
+    return queued[completed] if completed < len(queued) else FINAL
 
 
 def main():
