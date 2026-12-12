@@ -17,6 +17,8 @@ After an upstream decision changes, remove options that no longer fit and revisi
 
 For example, a team choosing hosted search might add a full-text index to its existing database before adopting a separate search platform. Compare both on the same catalog, query mix, latency target, and deployment limits. A vendor demo alone does not establish that either meets the target with the team's filters and update rate.
 
+When the user asks about several paths, do not stop after disqualifying the least practical one. Give the strongest viable rival a fair design, identify the mechanism it improves, and test that claim against the same constraints. A rejected path may be the right next step under different evidence. Explain that switch without prescribing its implementation prematurely.
+
 ## Record before advancing
 
 Write one entry in `review-log.md` with **target**, **check**, and **result**. Target the exact recommendation and user criterion. Check both concrete options against the same constraint and success measure, naming the source, measurement, or technical test and recording the prediction before its result. Result must state what was observed, whether the alternative is feasible, and the disposition. If a prerequisite changed, name the affected decision and which option became feasible or was eliminated. Update the user-facing body now if the competitor wins, if an assumed capability is disproved, or if unresolved evidence changes how firmly the answer can recommend one option. Otherwise record why the current recommendation survives.

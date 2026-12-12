@@ -10,6 +10,8 @@ Choose the least-supported handoff behind a promise that could change the recomm
 
 A library that emits partial results can sit behind a wrapper that buffers the entire response. Compare when the first fragment leaves the library with when the normal client receives it. A unit check on the library alone cannot establish the user's time to first output.
 
+For a proposed optimization or intervention, localize the first divergence. Compare a representative case with a controlled variation that changes just the suspected link. State which other failures this cannot fix. An observed correlation, a component average or one slow trace alone does not establish a population-level cause.
+
 ## Record before advancing
 
 Record the named input, expected observable, the source or action at the deciding link, and the actual finding. Correct the mechanism, restrict the promise, or name the missing evidence if the link remains unresolved.

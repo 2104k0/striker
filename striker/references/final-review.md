@@ -11,6 +11,10 @@ Read the original request and its latest clarifications, then read the current p
 
 A CLI plan may promise that invalid input leaves the user's CSV unchanged while instructing the implementation to stream rows directly into that file. Walk a valid first row followed by an invalid row through the full plan. Correct the publication step and the acceptance example together. A benchmark presents a similar conflict if the same workload decides which configuration wins and is then presented as independent release evidence. Trace when the result becomes visible and which decision it can change.
 
+### When the deliverable is a plan
+
+Rebuild the public plan around the decisions the reader must make, not the order of the cards. Lead with what to do next, why it beats the strongest alternative and what to defer. Connect each consequential step to a prerequisite, observable result and next decision. Show how a failed **or inconclusive** check changes the remaining work while preserving a usable fallback. Distinguish user requirements, measured facts, derived bounds and proposed timeboxes. Reconcile contradictions across sections and remove duplicative review notes. Keep enough concrete detail for someone to begin without a second design meeting.
+
 ## Record before finishing
 
 Quote the shared decision or the user's requirement in the **target**. In the **check**, name the relevant sections and give the concrete case and its sequence of steps. In the **result**, state what the reader will now do and where the answer says it. Include any new or rechecked condition fields. All declared conditions must finish supported for the current text or conditional with the exact qualification in that text. Use the main protocol for recording and delivery, including its read-only fallback.

@@ -11,6 +11,8 @@ Build the list from the user's latest request and its original constraints. Read
 
 For example, a migration can require a ten-minute rollback and no loss of confirmed writes. Time a realistic rollback and trace a confirmed write made after cutover into the restored system. Taking a snapshot establishes neither guarantee on its own.
 
+For a plan, distinguish **the decision that can be made now** from **the commitment that needs evidence**. Trace the dependencies between them. An unresolved upstream fact may rule out the proposed next step, change the experiment or leave only a provisional path. Do not treat a future test as proof that its premise holds.
+
 ## Record before advancing
 
 If expanding a decision review, reconcile the existing IDs first; update them and declare only genuinely new conditions. Append each new declaration as `Condition C1: <requirement or claim and its test or failure condition>`, using a distinct ID. In the card's main fields, record the scenario, affected IDs, and which later card can check the open point. Correct any public omission established here. Continue with the next selected direction, using the IDs as work to close.

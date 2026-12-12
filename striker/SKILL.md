@@ -11,8 +11,8 @@ Use one model in the current session. No delegation, second model or background 
 
 Honor an explicit route. Otherwise choose by what the user needs **now**:
 
-- **decision** — choose a direction or plan the next stretch of work, including architecture under uncertainty. Give a recommendation, the strongest competing path, what would change your mind and a feasible next step.
-- **full** — audit a design or implementation across interacting constraints, verify a consequential commitment (e.g. cutover), or carry out complex work. Start with framing and select relevant directions in table order.
+- **full** — the default for architecture, open-ended planning, interdependent choices, consequential commitments and complex implementation. A short planning horizon does not make the decision simple. Start with framing. Include viability, tradeoffs and evolution when feasibility, competing approaches and future operation all matter. Select directions by risk, not by time or token cost.
+- **decision** — one bounded choice with known dependencies, or an explicit request for this route. For a plan spanning multiple systems, requirements or life-cycle stages use full instead.
 - **compact** — a small reversible task with one decisive check.
 
 | Key | When to use it | Entry |
@@ -27,21 +27,21 @@ Honor an explicit route. Otherwise choose by what the user needs **now**:
 
 ## Start with a draft
 
-Inspect the latest request and relevant evidence, including the actual entry point or current configuration when available. Draft a usable answer **before** opening any card. For implementation, draft an executable plan first.
+Inspect the latest request and relevant evidence, including the actual entry point or current configuration when available. When a source, codebase or test is unavailable, state the gap, use what is known, and design a check that can actually resolve it. Do not invent capabilities, links, measurements or permissions. Draft a usable answer **before** opening any card. For implementation, draft an executable plan first.
 
-**With writable scratch:** use a fresh, private scratch directory outside project changes. Save only the public draft in `answer.md`. Start `review-log.md` beside it with this header. Replace Mode and Directions for other routes: `compact` / `compact`, or `full` / `framing, viability, tradeoffs, evolution` omitting unused optional directions. Explain material omissions in Reason.
+**With writable scratch:** use a fresh, private scratch directory outside project changes. Save only the public draft in `answer.md`. Start `review-log.md` beside it with this header. For other routes use `compact` / `compact` or `decision` / `decision`. Omit unused optional full directions. Explain material omissions in Reason.
 
 ```text
 # Striker review log
 
 ## Route
 Protocol: 3
-Mode: decision
-Directions: decision
-Reason: Choose an export strategy that protects existing data.
+Mode: full
+Directions: framing, viability, tradeoffs, evolution
+Reason: Compare viable designs, verify their constraints, and protect existing data through the change.
 ```
 
-**Without two permitted scratch files** (e.g. a read-only planning session): keep the draft, findings and open conditions in context. Follow the same card order and checks, but skip all file writes, journal syntax and linting. Do not work around permissions, claim a journal exists, or invent tests. If an auditable log was requested, explain the limitation. If a card cannot be read, identify the gap rather than claiming a completed route.
+**Without two permitted scratch files** (e.g. a read-only planning session): keep the draft, findings and open conditions in context. Follow the same card order and checks, but skip scratch writes, journal syntax and linting. Do not work around permissions, claim a journal exists, or invent tests. If an auditable log was requested, explain the limitation. If a card cannot be read, identify the gap rather than claiming a completed route.
 
 ## Review one card at a time
 
@@ -55,7 +55,7 @@ Reason: Choose an export strategy that protects existing data.
 Use the exact card path **without** `references/` as the heading. Each field is a single line. Copy excerpts verbatim in their **original language**; no translation, commentary or ellipses inside an excerpt. Keep the literal `answer:` or `request:` prefix after `Target:` followed by an exact excerpt, without extra quotes. Example:
 
 ```text
-## decision/01-boundary.md
+## 01-framing/05-critical-conditions.md
 Status: confirmed
 Basis: derived
 Target: answer: Validate the staged export before replacing the original.
