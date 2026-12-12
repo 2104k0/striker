@@ -1,55 +1,78 @@
 # Striker
 
-**Self-review for engineering work, one concrete check at a time.**
+**A second pass on an engineering decision, by the same model.**
 
-Striker is an Agent Skill for technical answers, plans, and implementation results. The same model writes a draft, tests it against the relevant evidence and failure cases, then delivers the reviewed result.
+Striker is an Agent Skill for Codex and OpenCode. It starts with a usable draft, tests the assumptions that could change the answer and returns the revised result. It needs no external model, API key or background agent. It does not change model settings or grant permission to implement a plan.
 
-Use it when a missed constraint could change a decision. For example, an on-time migration may still lose an acknowledged write during rollback. Striker asks the model to trace that write through the failure and check what the reader can actually recover.
+> **Beta.** The checker verifies structure, not truth. One model can repeat its own mistake. Judge a review by the evidence that changed or sustained the decision, not the number of cards.
 
-> **Beta.** The review routes and journal format have automated tests. The quality gain varies with the task and model.
+## Try it
 
-## Quick start
+Copy the entire [`striker/`](striker/) directory, not just `SKILL.md`, to **one** location:
 
-1. Copy the entire [`striker/`](striker/) folder into your Codex skills directory. The entry point is `$HOME/.agents/skills/striker/SKILL.md` for a user-wide install or `.agents/skills/striker/SKILL.md` for a project install. [Codex skill documentation](https://learn.chatgpt.com/docs/build-skills#where-codex-loads-local-skills)
-2. Select `$striker` in your prompt and give it the task.
+- `.agents/skills/striker/` for a project shared between Codex and OpenCode;
+- `~/.agents/skills/striker/` for a user-wide install;
+- `.opencode/skills/striker/` for OpenCode only in a project.
+
+Avoid duplicate copies. Start a fresh session in the project. In [Codex](https://learn.chatgpt.com/docs/build-skills#where-codex-loads-local-skills), explicitly mention `$striker`. This package disables implicit invocation in Codex. In [OpenCode](https://opencode.ai/docs/skills/), explicitly ask the agent to load the `striker` skill; make sure its skill and read permissions allow it. OpenCode has its own discovery and permission rules.
 
 ```text
-$striker Review this migration plan. Identify what would block cutover and walk through a failed rollback.
+$striker I have three days to fix frame stalls in a Rust engine. Should I change
+the ECS, split rendering onto another thread, or try something smaller?
+I need a working build every evening. Plan only.
 ```
 
-For another agent host, load [`striker/SKILL.md`](striker/SKILL.md) with its [`references/`](striker/references/) available. The host needs to return one named card at a time and let the agent write two scratch text files.
+```text
+Вызови навык striker. За три дня нужно убрать рывки камеры, сохранив
+совместимость старых сцен. Что проверить первым, когда сменить подход
+и что должно работать к концу каждого дня? Пока без изменений кода.
+```
 
-## How the review works
+## What gets reviewed?
 
-1. The agent saves a usable draft to `answer.md`.
-2. It opens one card, challenges a specific part of the draft, and records the finding in `review-log.md` before reading the next card. It edits the draft when the finding warrants a change.
-3. The final card walks a consequential scenario across the answer. The agent delivers the reviewed public text.
-
-| Route | Cards | When it fits |
+| Route | Cards including final | Choose it for |
 | --- | ---: | --- |
-| Compact | 3 | One decisive check on a small, reversible task. |
-| Full | Up to 18 | Several interacting decisions, hard constraints, or difficult verification. |
+| `decision` | 5 | An architecture choice, roadmap or next few days of work under constraints. |
+| `full` | 6–18 | An audit, complex implementation, or detailed verification of a consequential commitment. |
+| `compact` | 3 | One decisive check on a small, reversible task. |
 
-Full reviews can take substantially longer. Striker uses one model in the current session and needs only file access for its core protocol.
+Let the skill choose, or name the route in the prompt. Additional full directions may be added when a new risk appears. On `decision` the model checks:
+
+1. **Starting point:** Which decision is due now? What is measured, what is assumed, and what must not break?
+2. **Strongest rival:** Does a smaller change win under the same constraints? Which input would reverse the choice?
+3. **Discriminating check:** What observation separates the explanations? What if the test fails or remains inconclusive?
+4. **Sequence:** Can one person actually finish the steps, integration and verification? What is cut if the first step runs late?
+5. **Final review:** Does the complete answer still work under the failure case?
+
+The user gets the answer, not the journal. In a read-only planning session, Striker uses the same checks in context; there is no durable journal to lint or resume. With two permitted scratch files, `answer.md` holds only the public draft and `review-log.md` holds the route and findings. Keep these out of project changes.
 
 ## Verification
 
-The optional checker validates a completed journal's structure and coverage with Python 3.
+The optional Python 3 helper only reads files. After an append, `--next` checks the recorded prefix, latest excerpt and current qualifications against the draft. It prints the next relative card path or `complete`; on a malformed record it exits with code 2 instead of advancing. `--answer` requires a completed journal. Protocol 3 adds `decision`; old protocol 1 and 2 journals remain readable.
 
 ```sh
+python striker/scripts/review.py --next path/to/answer.md
 python striker/scripts/review.py --answer path/to/answer.md
 ```
 
-Run the repository checks from its root.
+Run the repository checks from its root:
 
 ```sh
 python -B checks/check_routes.py
 python -B -m unittest discover -s checks -p test_review.py
 ```
 
-The [manual scenarios](checks/scenarios.md) use [synthetic data](checks/profiles.json) to exercise answer quality and review order.
+Use the [decision scenarios and grading criteria](checks/decisions.md) for behavioral checks, and the [research and implementation scenarios](checks/scenarios.md) for the existing routes. A well-formed log alone cannot prove card order in the tool trace, the quality of an experiment or agreement with the actual final reply.
 
-## Luna High evaluation
+## Host checks
+
+In isolated Linux projects, Codex CLI 0.177.4 (`skills/list`) and OpenCode 1.19.6 (`debug skill`) discovered both project and user installs. OpenCode Plan loaded the skill and all five decision cards through its real tools with a scripted local model. This checks file access, not model judgment. A separate `codex exec` test could not start a session because of a host socket-directory permission error.
+
+## What testing found
+
+In [synthetic planning trials](checks/decisions.md), a model could follow all five card reads yet still invent a threshold, round in the wrong direction or schedule work outside the available time. Those errors informed the checks above. This is a review aid, not evidence that every reviewed answer beats a baseline.
+
+## Earlier Luna High evaluation (before the decision route)
 
 One paired dry run in fresh Codex chats used the same synthetic job-registry migration. Both ran GPT-6 Luna at High reasoning effort. One chat also received instructions to use Striker's full route.
 
