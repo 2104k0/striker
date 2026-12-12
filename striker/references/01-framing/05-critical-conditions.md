@@ -13,6 +13,6 @@ For example, a migration can require a ten-minute rollback and no loss of confir
 
 ## Record before advancing
 
-Append each declaration as `Condition C1: <requirement or claim and its test or failure condition>`, using a distinct ID. In the card's main fields, record the scenario, affected IDs, and which later card can check the open point. Correct any public omission established here. Continue with the next selected direction, using the IDs as work to close.
+If expanding a decision review, reconcile the existing IDs first; update them and declare only genuinely new conditions. Append each new declaration as `Condition C1: <requirement or claim and its test or failure condition>`, using a distinct ID. In the card's main fields, record the scenario, affected IDs, and which later card can check the open point. Correct any public omission established here. Continue with the next selected direction, using the IDs as work to close.
 
 End of Framing. Follow the main protocol for the next selected direction.

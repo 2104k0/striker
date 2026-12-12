@@ -11,6 +11,7 @@ from pathlib import Path
 SKILL = Path(__file__).resolve().parents[1] / "striker"
 FRAMING = ["01-framing/04.md", "01-framing/01-outcome.md", "01-framing/02.md", "01-framing/03.md"]
 CONDITIONS = "01-framing/05-critical-conditions.md"
+DECISION = ["decision/01-boundary.md", "decision/02-rivals.md", "decision/03-probe.md", "decision/04-sequence.md"]
 COMPACT = ["compact/01-scope.md", "compact/02-decisive-check.md"]
 FINAL = "final-review.md"
 ANSWER = "Откат сохраняет исходный CSV.\n"
@@ -76,7 +77,8 @@ class ReviewLintTests(unittest.TestCase):
         result = self.run_lint("--routes", skill=clone)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout.splitlines(), [
-            "framing: 5", "viability: 5", "tradeoffs: 3", "evolution: 4", "compact: 2", "final: 1",
+            "framing: 5", "viability: 5", "tradeoffs: 3", "evolution: 4", "decision: 4",
+            "compact: 2", "final: 1",
         ])
 
     def test_compact_is_read_only_and_accepts_unicode_and_crlf(self):
@@ -197,6 +199,88 @@ class ReviewLintTests(unittest.TestCase):
             "C2 has not been declared",
         )
         self.assert_rejected(log + record(FINAL, C1="supported | all good"), "needs concrete supporting evidence")
+
+    def decision(self, **updates):
+        fields = {"Condition C1": "A failed conversion must not replace the input."}
+        fields.update(updates)
+        return journal("decision", "decision", protocol=3) + record(DECISION[0], **fields)
+
+    def test_decision_needs_its_own_route_and_protocol(self):
+        for version in (None, 1, 2):
+            self.assert_rejected(journal("decision", "decision", protocol=version), "Protocol: 3")
+        self.assert_rejected(journal("decision", "decision, framing", protocol=3), "Directions: decision")
+        self.assert_rejected(journal("full", "framing, decision", protocol=3), "Full directions")
+        self.assert_rejected(journal("decision", "decision", protocol=3) + record(DECISION[0]),
+                             "Declare the decisive conditions")
+
+    def test_decision_checks_are_ordered_and_conditions_must_close(self):
+        self.assert_rejected(self.decision() + record(DECISION[2]), "Expected " + DECISION[1])
+        prefix = self.decision() + "".join(map(record, DECISION[1:]))
+        self.assert_rejected(prefix + record(FINAL), "current finding: C1")
+        self.assert_rejected(prefix + record(FINAL, C1="conditional | Missing fallback test."), "qualification")
+        result = self.run_journal(prefix + record(FINAL, C1="supported | Tested an invalid final row."))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("4 direction cards", result.stdout)
+
+    def test_decision_can_add_depth_without_redeclaring_conditions(self):
+        expanded = self.decision() + "\n## Route update\nAdd: framing\nReason: Check the migration window.\n"
+        self.assert_rejected(expanded + record(FRAMING[0]), "Expected " + DECISION[1])
+        prefix = expanded + "".join(map(record, [*DECISION[1:], *FRAMING, CONDITIONS]))
+        self.assert_rejected(prefix + record(FINAL), "current finding: C1")
+        result = self.run_journal(prefix + record(FINAL, C1="supported | Verified replacement after validation."))
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_next_follows_draft_review_and_revision_without_writes(self):
+        header = journal("decision", "decision", protocol=3)
+        prefix = self.decision() + "".join(map(record, DECISION[1:]))
+        finished = prefix + record(FINAL, C1="supported | Checked the staged replacement.")
+        revised = finished + "\n## Revision\nReason: Changed target.\nC1: recheck | New destination.\n"
+        for log, expected in [
+            (header, "references/" + DECISION[0]),
+            (self.decision(), "references/" + DECISION[1]),
+            (prefix, "references/" + FINAL),
+            (finished, "complete"),
+            (revised, "references/" + FINAL),
+            (journal("full", "framing") + "".join(map(record, FRAMING)), "references/" + FINAL),
+            (journal(protocol=2) + record(COMPACT[0]), "references/" + COMPACT[1]),
+        ]:
+            with self.subTest(expected=expected):
+                self.log.write_bytes(log.encode())
+                result = self.run_lint("--next", str(self.answer))
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout.strip(), expected)
+                self.assertEqual(self.log.read_bytes(), log.encode())
+                self.assertEqual(self.answer.read_bytes(), ANSWER.encode())
+
+    def test_next_does_not_skip_incomplete_or_stale_records(self):
+        bad = [
+            (self.decision() + "\n## " + DECISION[1] + "\nStatus: confirmed\n", "Missing Basis"),
+            (journal(protocol=3) + record(COMPACT[0], Target="forgot the prefix"), "prefixed"),
+            (journal(protocol=3) + "".join(map(record, COMPACT)) + record(FINAL, Target="answer: stale text"),
+             "excerpt is missing"),
+        ]
+        for log, message in bad:
+            self.log.write_bytes(log.encode())
+            result = self.run_lint("--next", str(self.answer))
+            self.assertEqual(result.returncode, 2)
+            self.assertIn(message, result.stderr)
+            self.assertEqual(self.log.read_bytes(), log.encode())
+
+    def test_typographic_condition_separators_preserve_evidence_checks(self):
+        prefix = self.decision() + "".join(map(record, DECISION[1:]))
+        for sep in (" | ", " — ", " – "):
+            result = self.run_journal(prefix + record(FINAL, C1="supported" + sep + "Checked a | b columns."))
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assert_rejected(prefix + record(FINAL, C1="supported" + sep + "all good"), "supporting evidence")
+            self.assert_rejected(prefix + record(FINAL, C1="conditional" + sep + "Missing text."), "qualification")
+        self.assert_rejected(prefix + record(FINAL, C1="supported no separator"), "valid condition status")
+
+    def test_protocol_three_keeps_both_original_routes(self):
+        for log in (journal(protocol=3) + "".join(map(record, [*COMPACT, FINAL])),
+                    self.full_v2(**{"Condition C1": "Preserve input data."}).replace("Protocol: 2", "Protocol: 3")
+                    + record(FINAL, C1="supported | Tested a malformed row.")):
+            result = self.run_journal(log)
+            self.assertEqual(result.returncode, 0, result.stderr)
 
 
 if __name__ == "__main__":

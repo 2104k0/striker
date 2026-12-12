@@ -1,89 +1,89 @@
 ---
 name: striker
-description: Single-session self-review for technical research, diagnosis, decisions, plans, and implementation. Write a usable draft, review one card at a time, and record each finding before advancing.
+description: Review engineering decisions, architecture plans, investigations and implementations against concrete evidence. Use for consequential tradeoffs, uncertain assumptions or an explicit Striker review, not routine edits.
 ---
 
 # Striker
 
-One model in the current session owns the request, its review, and any implementation. Use the host's available research and testing capabilities. Work without subagents, other models, or background agents. Deliver one user-facing answer in the user's language and format.
+Use one model in the current session. No delegation, second model or background work. Follow the user's language, format and scope. A plan is not permission to implement. Review evidence, not confidence: a plausible trace is not a measurement.
 
-The host needs access to the skill files, a way to return one named card at a time, and a writable scratch area with two named editable text files or their equivalents. Appending can be done by preserving the existing log and adding a record at the end. Use the host's own method to invoke the skill.
+## Choose a route
 
-## Prepare the working files
+Honor an explicit route. Otherwise choose by what the user needs **now**:
 
-1. Understand the user's current request and collect the evidence needed for a normal answer.
-2. Write a complete draft in `answer.md` in a fresh scratch directory. Keep only the public answer in this file. For implementation, the first draft is an executable plan with an observable result. Save it before opening any review card.
-3. Create `review-log.md` beside it. Write the route header below before opening the first card. This is the private record. Keep earlier records intact when adding to it.
-
-## Select the route
-
-Use `compact` for a small, reversible question with one decisive check. Use `full` for architecture or work with several interacting decisions, consequential constraints, or difficult verification. Respect a route explicitly requested by the user. On the full route, use framing and the optional directions whose criteria actually apply. The final card applies to both routes.
+- **decision** — choose a direction or plan the next stretch of work, including architecture under uncertainty. Give a recommendation, the strongest competing path, what would change your mind and a feasible next step.
+- **full** — audit a design or implementation across interacting constraints, verify a consequential commitment (e.g. cutover), or carry out complex work. Start with framing and select relevant directions in table order.
+- **compact** — a small reversible task with one decisive check.
 
 | Key | When to use it | Entry |
 | --- | --- | --- |
-| framing | Every full review. Start with the interpretation that could change the answer. | [First card](references/01-framing/04.md) |
-| viability | Significant claims about facts, feasibility, causes, numbers, or expected results. | [First card](references/02-viability/01-critical-link.md) |
+| framing | Every full review. | [First card](references/01-framing/04.md) |
+| viability | Facts, causes, feasibility, numbers or acceptance tests matter. | [First card](references/02-viability/01-critical-link.md) |
 | tradeoffs | A real choice or fallback remains open. | [First card](references/03-tradeoffs/01-alternative.md) |
-| evolution | The proposed change will be operated, extended, migrated, or revisited. | [First card](references/04-evolution/01-next-change.md) |
-| compact | Only on the compact route. Two focused cards precede the final check. | [First card](references/compact/01-scope.md) |
-| final | Open after the selected directions are complete. | [Final card](references/final-review.md) |
+| evolution | Operation, extension, migration or exit matters. | [First card](references/04-evolution/01-next-change.md) |
+| decision | Decision route only; four linked checks. | [First card](references/decision/01-boundary.md) |
+| compact | Compact route only; two linked checks. | [First card](references/compact/01-scope.md) |
+| final | Last on every route; never list it in Directions. | [Final card](references/final-review.md) |
 
-Fill this header with actual values. For `full`, list the selected keys in table order, beginning with `framing`. For `compact`, use `compact` as the only initial direction. In `Reason`, explain the selected route and any material omission. The final card is automatic in both routes and stays out of `Directions`.
+## Start with a draft
+
+Inspect the latest request and relevant evidence, including the actual entry point or current configuration when available. Draft a usable answer **before** opening any card. For implementation, draft an executable plan first.
+
+**With writable scratch:** use a fresh, private scratch directory outside project changes. Save only the public draft in `answer.md`. Start `review-log.md` beside it with this header. Replace Mode and Directions for other routes: `compact` / `compact`, or `full` / `framing, viability, tradeoffs, evolution` omitting unused optional directions. Explain material omissions in Reason.
 
 ```text
 # Striker review log
 
 ## Route
-Protocol: 2
-Mode: <full or compact>
-Directions: <selected comma-separated keys>
-Reason: <why these checks fit this request>
+Protocol: 3
+Mode: decision
+Directions: decision
+Reason: Choose a feasible next step under a fixed time budget.
 ```
 
-If review exposes a consequential new direction, append a `## Route update` block with `Add: <unselected full-route keys in table order>` and `Reason: <what changed>`. Finish the active card before adding the block. Complete the queued directions before the added ones, then open the final card. This also lets a compact run grow when the request turns out to need deeper review.
+**Without two permitted scratch files** (e.g. a read-only planning session): keep the draft, findings and open conditions in context. Follow the same card order and checks, but skip all file writes, journal syntax and linting. Do not work around permissions, claim a journal exists, or invent tests. If an auditable log was requested, explain the limitation. If a card cannot be read, identify the gap rather than claiming a completed route.
 
-## Read one card, apply it, then record it
+## Review one card at a time
 
-1. Read the next named card in its own tool call and wait for its result. Within a direction, follow the current card's single next link. When its chain ends, move to the next recorded direction. Open each card again for the current request, even if you remember it.
-2. Apply the card's operation to one case that matters to the current answer. Identify the specific result that would force a change, then do the check using a source, calculation, concrete trace, or representative test. Use earlier findings as inputs to a new check when they fit. If an earlier record already answers the same question, cite it and use this card on the next material case it can test. If none remains, record why the earlier result covers this case. Enlarge the check only when another consequential condition needs separate evidence.
-3. Make necessary public corrections in `answer.md`. Then use a separate tool call to append the card's record to `review-log.md`. Every opened card requires a record, including a confirmation. Wait for the write to succeed before opening another card.
+1. Read only the next named file relative to this skill in its own tool call. Wait for the result. Follow its single next link; at a chain's end continue with the next selected direction, then final. Reopen cards for each new request.
+2. Identify a concrete observation that would change the draft. Check it using a source, calculation, trace or representative test. Reuse an earlier result only for the same scope. Correct the public draft and dependent claims together.
+3. **Stop after each card.** In file mode, save any corrections to `answer.md` and append that card’s record to `review-log.md` in a separate call. Both must succeed before the next read. Never batch records at the end. Every opened card, including a confirmation and final, needs a finding. Record verifiable facts, not a reasoning transcript.
 
-Use the exact card path relative to `references` as the heading. Put a concrete, one-line value after each field name. Use actual excerpts in `Target` and in any additional fields.
+### Journal format (file mode only)
+
+Use the exact card path **without** `references/` as the heading. Each field is a single line. Keep the literal `answer:` or `request:` prefix after `Target:` followed by an exact excerpt, without extra quotes. Example:
 
 ```text
-## <card path relative to references>
-Status: <confirmed, corrected, unresolved, or not-applicable>
-Basis: <observed, derived, or predicted>
-Target: <answer: exact excerpt, or request: exact excerpt>
-Check: <case and input or source, what would fail, and the operation performed>
-Result: <what the operation established and the consequence for the answer>
+## decision/01-boundary.md
+Status: confirmed
+Basis: derived
+Target: answer: Leave the current storage format unchanged.
+Check: Compared the 12-hour budget with the 20-hour lower bound for conversion.
+Result: Conversion alone overruns by at least 8 hours.
+Condition C1: The selected work, including verification, must fit in 12 hours.
 ```
 
-Use `observed` for behavior or evidence actually inspected, `derived` for a conclusion calculated or deduced from stated inputs, and `predicted` for a result that still depends on a future check. If a record uses several kinds of evidence, mark the basis of its key finding and distinguish the rest in the explanation.
+Use `observed` for inspected evidence, `derived` for calculations or deductions, `predicted` for an untested forecast. Mark the basis of the decisive finding. Choose one status:
 
-- `confirmed` — the recorded result shows why the current wording survives the specific check. Keep the public text as it is.
-- `corrected` — change the public text and dependent claims. Append `Before` and `After` fields containing exact, changed excerpts. For an insertion, use the surrounding existing text as the before excerpt. Explain the changed requirement, inference, or behavior. For a formatting-only correction, record the affected rendering or parsing behavior.
-- `unresolved` — an important condition remains unverified. Qualify the public answer and include that exact wording in a `Qualifier` field. Reuse a qualification already present when it is adequate.
-- `not-applicable` — identify the applicability condition that is absent and show why. This status is unavailable for the final card.
+- `confirmed` — state why the wording survives.
+- `corrected` — edit the draft. Add `Before:` and `After:` with exact changed excerpts (include surrounding text for an insertion). Explain the effect.
+- `unresolved` — qualify the public answer; add `Qualifier:` with that exact public wording.
+- `not-applicable` — show which prerequisite is absent. Never use on final.
 
-## Track the conditions that can change the answer
+### Conditions and changes
 
-The last framing card builds this list from the original request and the current draft. In its record, add one `Condition C1: <requirement or claim and what would disprove it>` field per independent condition. Use distinct IDs `C1`, `C2`, and so on. Add a new ID in a later card's record if evidence reveals another consequential condition.
+The **first decision card** or **last framing card** registers independent conditions as `Condition C1:`, `Condition C2:`, etc., each with a failure boundary. Add newly discovered conditions on later cards. Reuse IDs, never redeclare. A simple compact run needs no IDs. Record each finding as one field per ID:
 
-Use the same IDs in the records that check them. Record the current finding in a field named for the ID:
+- `C1: supported | evidence for the current wording`
+- `C1: conditional | exact public qualification naming the missing evidence and dependent decision`
+- `C1: recheck | changed premise invalidating the earlier finding`
 
-- `C1: supported | <evidence for the wording in the current answer>`
-- `C1: conditional | <exact qualification in the public answer>`
-- `C1: recheck | <changed premise that invalidates the earlier finding>`
+A proposed test can support a **plan to test**, not the premise being tested. Keep unmeasured outcomes conditional. If a premise changes, mark affected IDs for recheck and resolve them against current evidence. If further depth is needed, after recording the active card append `## Route update` with `Add:` listing unselected full directions in table order and `Reason:` naming the new risk. Complete already queued cards before additions. In context-only mode adjust the queue directly.
 
-A conditional item identifies the missing test or evidence and the decision that depends on it. If a necessary condition fails, correct the answer or state which path must stop. When a change affects earlier findings, update those IDs in the same record. Check them against the changed input or artifact before treating them as supported again. A simple compact run uses its cards directly and does not need condition IDs.
+After interruption, read both files. Resume at the last complete record; repair an interrupted edit only from evidence you can recover, otherwise recheck. If the journal is unrecoverable, restart explicitly from the saved draft. Optional read-only helper: `python <skill>/scripts/review.py --next <scratch>/answer.md` checks the recorded prefix and prints the next path without opening a card for review.
 
-After an interruption, use the last complete record to recover the next step. If a correction was saved but its record was interrupted, read both files to establish what persisted and complete the record. When the old wording or evidence is unavailable, recheck the current answer and record the result you can substantiate. If the log is missing or damaged beyond recovery, start a fresh run explicitly from the saved public text.
+## Deliver
 
-## Final review and delivery
+Apply final review to the current text and latest request. Close every condition with evidence or an explicit conditional decision. For implementation, perform and verify the authorized work after plan review, then replace the plan with the public result. Any post-final change needs `## Revision` with `Reason:` and affected IDs as `recheck`, then another final review. If the approach changed materially, restart on the revised draft.
 
-Read the original request again and apply the final card to the current public text. Account for each hard requirement and finish every recorded condition with current evidence or an explicit conditional decision. Record the final card like any other card. If the public answer changes after final review, append a `## Revision` block with `Reason: <what changed>`. Add any affected IDs as `recheck` fields in that block. Repeat the final card before delivery. Record an added direction in the log and complete it before doing the new final review.
-
-Read `answer.md` and send its reviewed public text verbatim. Keep `review-log.md` out of the final response. For implementation, perform and verify the actual work after the plan review, write the resulting public answer, and repeat the final review on it. If execution changes the approach materially, start a fresh run on the revised public text and select the affected directions.
-
-An optional read-only log and route checker is available in `scripts/review.py`. It checks recorded structure, condition coverage, and quoted qualifications. The file protocol is complete on hosts without this checker.
+In file mode, if Python is available, check `python <skill>/scripts/review.py --answer <scratch>/answer.md` before delivery. Fix format errors in place without dropping earlier findings. Resolve genuine omissions; never invent evidence to satisfy the checker. Read back and deliver the reviewed public text verbatim. In context-only mode deliver the reviewed answer directly. Keep the private journal out of the reply.

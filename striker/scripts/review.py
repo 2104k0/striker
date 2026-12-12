@@ -6,8 +6,9 @@ import re
 from pathlib import Path
 
 FULL = ("framing", "viability", "tradeoffs", "evolution")
-KEYS = (*FULL, "compact", "final")
+KEYS = (*FULL, "decision", "compact", "final")
 FINAL = "final-review.md"
+DECISION_START = "decision/01-boundary.md"
 CONDITIONS_CARD = "01-framing/05-critical-conditions.md"
 CONDITION_ID = re.compile(r"C[1-9][0-9]*")
 CONDITION_STATES = ("supported", "conditional", "recheck")
@@ -33,7 +34,7 @@ def read(path):
 def routes(skill):
     entries = ENTRY.findall(read(skill / "SKILL.md"))
     if tuple(key for key, _ in entries) != KEYS:
-        raise ValueError("The route table in SKILL.md must contain the six keys in order.")
+        raise ValueError("The route table in SKILL.md must contain all seven keys in order.")
     references = (skill / "references").resolve()
     resolved = {}
     seen = set()
@@ -60,6 +61,8 @@ def routes(skill):
                 break
             path = (path.parent / following[0]).resolve()
         resolved[key] = chain
+    if resolved["decision"][0] != DECISION_START:
+        raise ValueError(f"Decision must start with {DECISION_START}.")
     if resolved["final"] != [FINAL]:
         raise ValueError(f"The final route must contain only {FINAL}.")
     return resolved
@@ -134,8 +137,11 @@ def update_conditions(fields, conditions, revision=False):
             continue
         if item not in conditions:
             raise ValueError(f"Condition {item} has not been declared.")
-        status, _, detail = value.partition("|")
-        status, detail = status.strip(), detail.strip()
+        # A spaced typographic dash is an unambiguous substitute for the
+        # journal separator. Split once: evidence may itself contain pipes.
+        parts = re.split(r"\||\s+[–—]\s+", value, maxsplit=1)
+        status = parts[0].strip()
+        detail = parts[1].strip() if len(parts) == 2 else ""
         if status not in CONDITION_STATES or not detail or (revision and status != "recheck"):
             raise ValueError(f"{item} needs a valid condition status and concrete detail.")
         if status == "supported":
@@ -145,29 +151,33 @@ def update_conditions(fields, conditions, revision=False):
         conditions[item] = (status, detail)
 
 
-def check_log(text, answer, declared):
+def check_log(text, answer, declared, *, next_card=False):
     blocks = iter(log_blocks(text))
     heading, settings = next(blocks, ("", {}))
     if heading != "Route":
         raise ValueError("Start the journal with one Route block.")
     field(settings, "Reason")
     protocol = settings.get("Protocol", "1")
-    if protocol not in ("1", "2"):
+    if protocol not in ("1", "2", "3"):
         raise ValueError(f"Unsupported journal protocol: {protocol}.")
-    track_conditions = protocol == "2"
+    track_conditions = protocol != "1"
     if not track_conditions:
         # Older logs have the same route except for the new framing card.
         declared = {key: [card for card in cards if card != CONDITIONS_CARD] for key, cards in declared.items()}
     mode = field(settings, "Mode")
     directions = field(settings, "Directions")
-    if mode == "compact" and directions == "compact":
+    if mode == "decision":
+        if protocol != "3" or directions != "decision":
+            raise ValueError("Decision requires Protocol: 3 and Directions: decision.")
+        selected = ["decision"]
+    elif mode == "compact" and directions == "compact":
         selected = ["compact"]
     elif mode == "full":
         selected = direction_list(directions)
         if selected[0] != "framing":
             raise ValueError("Full review starts with framing.")
     else:
-        raise ValueError("Select full or compact and its valid directions.")
+        raise ValueError("Select decision, full or compact and its valid directions.")
 
     queued = [card for key in selected for card in declared[key]]
     conditions = {}
@@ -209,12 +219,20 @@ def check_log(text, answer, declared):
                     raise ValueError(f"Expected {expected}.")
                 receipt(fields, final=False)
                 if track_conditions:
-                    if heading == CONDITIONS_CARD and not any(key.startswith("Condition ") for key in fields):
+                    # Framing added after a decision already has a register.
+                    starts_register = heading == DECISION_START or (
+                        heading == CONDITIONS_CARD and mode != "decision"
+                    )
+                    if starts_register and not any(key.startswith("Condition ") for key in fields):
                         raise ValueError("Declare the decisive conditions in this record.")
                     update_conditions(fields, conditions)
                 completed += 1
         except ValueError as error:
             raise ValueError(f"{heading}: {error}") from None
+    # Only the unrecorded suffix may be missing in resume mode. Never skip
+    # a malformed receipt, or accept a stale final review as complete.
+    if next_card and last_final is None:
+        return queued[completed] if completed < len(queued) else FINAL
     if completed != len(queued):
         raise ValueError(f"Missing record for {queued[completed]}.")
     if last_final is None:
@@ -225,7 +243,7 @@ def check_log(text, answer, declared):
     for item, (status, detail) in conditions.items():
         if status == "conditional" and detail not in answer:
             raise ValueError(f"The qualification for {item} is missing from answer.md.")
-    return completed
+    return None if next_card else completed
 
 
 def main():
@@ -233,22 +251,29 @@ def main():
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--routes", action="store_true", help="check the declared card chains")
     source.add_argument("--answer", type=Path, help="check a finished public answer and its review log")
+    source.add_argument("--next", dest="next_answer", type=Path,
+                        help="validate a partial log and print the next card for this answer")
     parser.add_argument("--log", type=Path, help="path to the log, default review-log.md beside the answer")
     args = parser.parse_args()
     if args.log and args.routes:
-        parser.error("--log requires --answer")
+        parser.error("--log requires --answer or --next")
     try:
         declared = routes(Path(__file__).resolve().parents[1])
         if args.routes:
             for key, cards in declared.items():
                 print(f"{key}: {len(cards)}")
         else:
-            answer = read(args.answer)
+            path = args.answer or args.next_answer
+            answer = read(path)
             if not answer.strip():
                 raise ValueError("answer.md is empty.")
-            log = args.log or args.answer.with_name("review-log.md")
-            count = check_log(read(log), answer, declared)
-            print(f"Recorded sequence and fields valid: {count} direction cards and final review.")
+            log = read(args.log or path.with_name("review-log.md"))
+            if args.next_answer:
+                card = check_log(log, answer, declared, next_card=True)
+                print(f"references/{card}" if card else "complete")
+            else:
+                count = check_log(log, answer, declared)
+                print(f"Recorded sequence and fields valid: {count} direction cards and final review.")
         return 0
     except (OSError, ValueError) as error:
         parser.exit(2, f"review: {error}\n")
