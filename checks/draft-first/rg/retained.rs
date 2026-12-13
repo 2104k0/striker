@@ -19,6 +19,18 @@ impl Read for Lines {
     }
 }
 
+// A real channel transfer of the concrete printer buffer. Moving the result
+// need not copy the JSON bytes; it does not reduce their size either.
+fn move_to_collector(buffer: termcolor::Buffer) -> termcolor::Buffer {
+    let allocation = buffer.as_slice().as_ptr();
+    let (tx, rx) = std::sync::mpsc::sync_channel(1);
+    let worker = std::thread::spawn(move || tx.send(buffer).unwrap());
+    let received = rx.recv().unwrap();
+    worker.join().unwrap();
+    assert_eq!(received.as_slice().as_ptr(), allocation);
+    received
+}
+
 fn main() {
     let output = BufferWriter::stdout(ColorChoice::Never);
     let matcher = RegexMatcher::new("x").unwrap();
@@ -34,7 +46,7 @@ fn main() {
                 printer.sink_with_path(&matcher, "one"),
             )
             .unwrap();
-        let mut buffer = printer.into_inner();
+        let mut buffer = move_to_collector(printer.into_inner());
         let records = buffer.as_slice().iter().filter(|&&b| b == b'\n').count();
         assert_eq!(records, lines + 2); // begin, each matching line, end
         let live = buffer.len();
