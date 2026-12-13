@@ -49,6 +49,20 @@ int main() {
   if (!check(0, 1)) return 1;
   // Three equal fixture masses; moving one by 18 inches shifts their CG by 6.
   sim.SetPropertyValue("inertia/pointmass-location-Z-inches", 18);
-  if (!sim.Run()) return 2;
-  return check(6, 0.25) ? 0 : 1;
+  if (!sim.Run() || !check(6, 0.25)) return 1;
+
+  // If a 1-slug contribution is added to Weight as the bare number 1, the
+  // upstream API sees one pound instead. Exercise both values on the stock path.
+  auto weight = [&](double lbs) {
+    constexpr double scale = 32.174049;
+    sim.SetPropertyValue("inertia/pointmass-weight-lbs", lbs);
+    if (!sim.Run()) return false;
+    const double total = 2 * scale + lbs;
+    std::cout << "weight_input_lb=" << lbs << " mass_slug=" << mb->GetMass()
+              << " cg_x_in=" << mb->GetXYZcg(1) << " cg_z_in=" << mb->GetXYZcg(3) << "\n";
+    return near(mb->GetMass(), total / scale)
+           && near(mb->GetXYZcg(1), 24 * (scale - lbs) / total)
+           && near(mb->GetXYZcg(3), 18 * lbs / total);
+  };
+  return weight(1) && weight(32.174049) ? 0 : 1;
 }
