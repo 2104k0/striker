@@ -68,7 +68,97 @@ def usage(r):
     return sum(s["input"] + s["output"] for s in r["steps"])
 
 
+# A denied glob exposed the name of a nonexistent empty path, not skill content.
+# Keep the raw keyword counter. Only these predeclared denials may explain it.
+DENIAL = "1a135d70fc8b38ad630bba1ef70c01e9f69840ce39188401fb208fbf7d72d867"
+PATH_EVENTS = {
+    "rg-b01": (17, "/root/.cargo", ["**/termcolor-*/src/lib.rs", "**/termcolor-*/src/**/*.rs"]),
+    "rg-f01-draft": (10, "/", ["**/library/std/src/path.rs", "**/library/std/src/path/**"]),
+}
+
+
+def ordinary_visibility(record, source=None):
+    """Check a Plan or plain second pass. Do not equate any keyword with a loaded skill."""
+    name = record["run"]
+    require(record["skill_in_tools"] == record["after_activation"] == 0 and not record["skill_calls"]
+            and record["catalog"] == ["customize-opencode"] and record["package_sha256"] is None,
+            f"{name}: skill in ordinary profile")
+    visible = record.get("empty_path_disclosure")
+    if name in PATH_EVENTS:
+        step, path, patterns = PATH_EVENTS[name]
+        found = [(s["n"], t.get("path"), t.get("pattern"), t["tool"], t["ok"], t["refusal_sha256"])
+                 for s in record["steps"] for t in s["tools"] if "refusal_sha256" in t]
+        expected = [(step, path, pattern, "glob", False, DENIAL) for pattern in patterns]
+        require(sorted(found) == sorted(expected), f"{name}: missing or changed path refusal")
+        evidence = {"after_step": step, "marked_requests": list(range(step + 1, record["requests"] + 1))}
+    elif name == "rg-n01" and source and source.get("empty_path_disclosure") and visible:
+        require(source["run"] == "rg-f01-draft", f"{name}: different denial history")
+        ordinary_visibility(source)
+        evidence = {"after_step": 0, "marked_requests": list(range(1, record["requests"] + 1)),
+                    "inherited_from": source["run"]}
+    else:
+        require(not visible and record["observed_striker"] is False and record["skill_in_messages"] == 0,
+                f"{name}: unexpected marker")
+        return
+    require(visible == evidence and record["observed_striker"] is True
+            and record["skill_in_messages"] == len(evidence["marked_requests"]) > 0,
+            f"{name}: incomplete keyword receipt")
+
+
+def strict_groups(groups, records, same_history=False):
+    """Drop affected histories in addition to the complete, unchanged main analysis."""
+    first, draft, review = groups
+    keep = [not records[name]["observed_striker"] for name in draft]
+    clean = [n for i, n in enumerate(first)
+             if not records[n]["observed_striker"] and (not same_history or keep[i])]
+    return [clean, *[[n for n, ok in zip(arm, keep) if ok] for arm in (draft, review)]]
+
+
+# See the isolated OpenCode calendar check in protocol.md. Never discard an observed hash.
+PLAN_CLOCK = ("d4edea5b1a3b1085f0fa1412a826a9b1977a7000bb6941d851edc83c2eb072bc",
+              "ddec9217ad06447d3430e232fd43c6784891f1b4a2ff7ccc8f8773b75edcf75e")
+REVIEW_CLOCK = ("18172ee0830ae675adf35c8846007ab0b37c5235917b09df01746fba72c6749d",
+                "fc8122de5ff2461c9c685707686dffc2f45b88a9847b331c166276c6e677322c")
+
+
+def check_calendar(r):
+    """Allow just the prechecked change in the date OpenCode announces."""
+    event = r.get("system_date_transition")
+    ordinary = r["phase"] in ("control", "draft") or "-n" in r["run"]
+    pair = PLAN_CLOCK if ordinary else REVIEW_CLOCK
+    digest = r["system_sha256"][0]
+    if event is not None:
+        require(digest == pair[0] and event["system_sha256"] == [pair[1]]
+                and 1 < event["first_request"] <= r["requests"], "Unrecognized date change")
+        timestamp = datetime.fromisoformat(event["utc"]).timestamp()
+        start = datetime.fromisoformat(r["start_utc"]).timestamp()
+        boundary = datetime.fromisoformat("2026-12-14T00:00:00+00:00").timestamp()
+        require(start < boundary <= timestamp <= start + r["elapsed_s"] + .002,
+                "Invalid date change time")
+    if ordinary and digest in pair:
+        start = datetime.fromisoformat(r["start_utc"]).timestamp()
+        boundary = datetime.fromisoformat("2026-12-14T00:00:00+00:00").timestamp()
+        valid = start < boundary if digest == pair[0] else start + r["elapsed_s"] + .002 >= boundary
+        require(valid, "Wrong calendar variant for this date")
+        return (pair[0],)
+    return (digest,)
+
+
+EXTENSION = "2f9a4805cc6bba789392a7ee5c11148e1ac48084"
+
+
+def check_timeout(record):
+    name = record["run"]
+    if re.fullmatch(r"httpx-(?:[bn]0[34]|f0[34](?:-draft)?)", name):
+        require(record.get("registration") == EXTENSION and record.get("request_timeout_ms") == 1200000,
+                f"{name}: unregistered extension or wrong timeout")
+    else:
+        require("registration" not in record and "request_timeout_ms" not in record,
+                f"{name}: changed configuration in the original series")
+
+
 def validate_trace(r, question, revision, pack, installed):
+    check_timeout(r)
     name = r["run"]
     kind = r["phase"]
     ordinary = kind in {"control", "draft"}
@@ -88,16 +178,17 @@ def validate_trace(r, question, revision, pack, installed):
             and r["max_tokens"] == 32000, f"{name}: provider settings")
     require(hash_ok(r["session_sha256"]) and len(r["system_sha256"]) == 1
             and all(hash_ok(h) for h in r["user_sha256"] + r["system_sha256"]), f"{name}: digests")
+    check_calendar(r)
     require(len(r["user_sha256"]) == (2 if kind == "review" else 1), f"{name}: unexpected messages")
     require(r["agent"] == ("plan" if ordinary else "review"), f"{name}: agent")
     allowed = {"read", "glob", "grep", "skill"} | (set() if ordinary else audit.WRITE)
     require(r["tools"] == sorted(allowed), f"{name}: provider tools")
     audit.catalog(r["catalog"], not ordinary)
     require(r["package_sha256"] == (None if ordinary else pack), f"{name}: package")
-    require(r["observed_striker"] is (not ordinary), f"{name}: observed skill")
+    if not ordinary:
+        require(r["observed_striker"] is True, f"{name}: observed skill")
     if ordinary:
-        require(r["skill_in_messages"] == r["skill_in_tools"] == r["after_activation"] == 0
-                and not r["skill_calls"], f"{name}: contaminated baseline")
+        ordinary_visibility(r)
         require(r["initial_messages"] == 2 and r["prior_tool_calls"] == 0, f"{name}: extra context")
     steps = r["steps"]
     require(steps and r["requests"] == len(steps) + len(r["http_errors"]), f"{name}: request count")
@@ -244,30 +335,49 @@ def inspect_run(path, installed, frozen):
     return r
 
 
+SERIES = {"confirm", "second", "long", "again"}
+SUPPLEMENT = {"second", "again"}
+
+
+def slots(project, phase):
+    """IDs in the original randomisation, before documented missing results."""
+    if phase in SERIES:
+        extension = phase in {"long", "again"}
+        require(not extension or project == "httpx", "Extension only registered for HTTPX")
+        suffixes = ("03", "04") if extension else ("01", "02")
+        reviewed = ["f" + number for number in suffixes]
+        if phase in SUPPLEMENT:
+            controls = ["n" + number for number in suffixes]
+        elif project in {"jsb", "owui"}:
+            controls = ["b02", "b03"]
+        else:
+            controls = ["b" + number for number in suffixes]
+    else:
+        controls, reviewed = ["d01"], [phase]
+    drafts = [s + ("-before" if s.startswith("s") else "-draft") for s in reviewed]
+    return [[project + "-" + tag for tag in group] for group in (controls, drafts, reviewed)]
+
+
 def omissions(project, phase):
-    """Keep the original six slots. A missing first answer also blocks its review."""
-    if phase != "confirm":
+    """One failed draft blocks both rereviews, never a later series."""
+    if phase not in SERIES:
         return {}
     skipped = {}
-    for path in (ROOT / "stopped").glob(project + "-*.json"):
-        tag = path.stem
-        if re.fullmatch(project + r"-b[0-9]+", tag):
-            skipped[tag] = tag
-        elif re.fullmatch(project + r"-f[0-9]+-draft", tag):
-            skipped[tag] = skipped[tag.removesuffix("-draft")] = tag
+    controls, drafts, reviews = slots(project, phase)
+    stopped_ids = {f.stem for f in (ROOT / "stopped").glob(project + "-*.json")}
+    for c, d, r in zip(controls, drafts, reviews):
+        if c in stopped_ids:
+            skipped[c] = c
+        if d in stopped_ids:
+            skipped[d] = skipped[r] = d
+            if phase in SUPPLEMENT:
+                skipped[c] = d
     return skipped
 
 
 def conditions(project, phase):
-    if phase == "confirm":
-        controls = ["b02", "b03"] if project in {"jsb", "owui"} else ["b01", "b02"]
-        reviewed = ["f01", "f02"]
-    else:
-        controls, reviewed = ["d01"], [phase]
-    drafts = [s + ("-before" if s.startswith("s") else "-draft") for s in reviewed]
     skipped = omissions(project, phase)
-    return [[project + "-" + tag for tag in group if project + "-" + tag not in skipped]
-            for group in (controls, drafts, reviewed)]
+    return [[name for name in arm if name not in skipped] for arm in slots(project, phase)]
 
 
 def validate_ratings(rows, names, records, omitted=None):
@@ -306,8 +416,15 @@ def validate_ratings(rows, names, records, omitted=None):
 def summarize(grades, records, groups):
     means = {k: mean(sum(row) for row in v) for k, v in grades.items()}
     c, d, r = groups
-    v = [mean(means[name] for name in group) for group in groups]
     t = [sum(usage(records[name]) for name in group) for group in groups]
+    if c and not d and not r:
+        return {
+            "means": [mean(means[name] for name in c), None, None], "tokens": t,
+            "counts": list(map(len, groups)), "per_plan": [t[0] / len(c), None, None],
+            "relative": None, "pair_gains": [], "alternatives": [],
+        }
+    require(all(groups) and len(d) == len(r), "Missing control or unmatched revision")
+    v = [mean(means[name] for name in group) for group in groups]
     complete = t[2] if records[r[0]]["phase"] == "direct" else t[1] + t[2]
     return {
         "means": v, "tokens": [t[0], t[1], complete],
@@ -319,22 +436,33 @@ def summarize(grades, records, groups):
     }
 
 
+def counts(values):
+    """Wins, ties and losses; do not turn numerical noise into a win."""
+    wins = sum(x > 1e-8 for x in values)
+    ties = sum(abs(x) <= 1e-8 for x in values)
+    return wins, ties, len(values) - wins - ties
+
+
+def one_run(rows):
+    """Each project contributes one control and one revision, without pairing them."""
+    values = [mean(combo) for combo in product(*(s["alternatives"] for s in rows))]
+    target = mean(s["means"][2] - s["means"][0] for s in rows)
+    require(abs(mean(values) - target) < 1e-8, "Combination arithmetic")
+    return values
+
+
 def combined(rows):
     c, d, r = (mean(col) for col in zip(*(s["means"] for s in rows)))
     costs = [sum(col) for col in zip(*(s["tokens"] for s in rows))]
-    alternatives = [mean(combo) for combo in product(*(s["alternatives"] for s in rows))]
+    alternatives = one_run(rows)
     unit = [mean(col) for col in zip(*(s["per_plan"] for s in rows))]
     if any(len(set(s["counts"])) != 1 for s in rows):
         print("Incomplete, descriptive only. Counts by group:", [s["counts"] for s in rows])
-    # Each project has the same weight. Do not round individual text scores.
-    # Do not let a rounding error turn an exact tie into a win.
-    count = sum(x > 1e-8 for x in alternatives)
-    ties = sum(abs(x) <= 1e-8 for x in alternatives)
-    require(abs(mean(alternatives) - (r - c)) < 1e-8, "Combination arithmetic")
+    count, ties, losses = counts(alternatives)
     print(f"C={c:.3f}, D={d:.3f}, R={r:.3f}/20; R-C={r-c:+.3f} ({100*(r/c-1):+.2f}%); "
           f"R-D={r-d:+.3f}; tokens={costs}; equal-weight tokens per completed plan {unit[2]/unit[0]:.3f}x")
     print(f"One-run combinations (not confidence): {count} better, {ties} tied, "
-          f"{len(alternatives)-count-ties} worse; {min(alternatives):+.3f} to {max(alternatives):+.3f}")
+          f"{losses} worse; {min(alternatives):+.3f} to {max(alternatives):+.3f}")
 
 
 def stopped(path):
@@ -465,7 +593,7 @@ def main(pilots_only=False):
                 require(r["session_sha256"] not in sessions, f"{name}: reused session")
                 sessions.add(r["session_sha256"])
             if r["phase"] in {"draft", "control"}:
-                systems.add(tuple(r["system_sha256"]))
+                systems.add(check_calendar(r))
                 prompts.add(tuple(r["user_sha256"]))
             records[name] = r
         require(len(prompts) <= 1 and len(systems) <= 1, f"{project}: initial conditions changed")
@@ -479,24 +607,30 @@ def main(pilots_only=False):
                                          "steps": r["steps"][:r["snapshots"][0]["n"]], "phase": "before"}
         if r["phase"] == "review":
             validate_pair(records[name + "-draft"], r)
-    panels, pilots = {}, {}
+    panels, pilots, strict = {}, {}, {}
     seen = set()
     for path in sorted((ROOT / "ratings").glob("*.json")):
         project, phase = path.stem.split("-")
-        if pilots_only and phase in {"confirm", "x01"}:
+        if pilots_only and phase in {"confirm", "x01", "long"}:
             continue
         groups = conditions(project, phase)
         names = sum(groups, [])
         grades = validate_ratings(load(path), names, records, omissions(project, phase))
         summary = summarize(grades, records, groups)
         panels[path.stem] = summary
+        if phase == "confirm":
+            clean = strict_groups(groups, records)
+            if all(clean):
+                strict[project] = summarize(grades, records, clean)
+                if clean != groups:
+                    print(project, "only controls and drafts with zero markers:", clean, strict[project]["means"])
         if phase in PILOTS:
             after = records[groups[-1][0]]
             flags = validate_trace(after, exam(project), PROJECTS[project], PILOTS[phase], installed)
             ok = all(flags[k] for k in ("active_first", "ordered", "isolated", "saved_first", "read_original"))
             pilots[path.stem] = pilot_totals(groups, grades, ok)
         seen.update(names)
-        print(f"{path.stem:20}", " → ".join(f"{v:.3f}" for v in summary["means"]),
+        print(f"{path.stem:20}", " → ".join("—" if v is None else f"{v:.3f}" for v in summary["means"]),
               "paired gains:", [round(v, 3) for v in summary["pair_gains"]])
     require(seen == set(records), "Ratings do not cover the runs")
     selected = choose_pilot(pilots)
@@ -509,11 +643,25 @@ def main(pilots_only=False):
                 "Package does not match the predeclared selection")
         print("Verified pilot selection:", selected)
     if freeze and not pilots_only:
-        groups = [panels[p + "-confirm"] for p in PROJECTS]
-        print("Equal project weights:")
-        combined(groups)
-        print("New projects only:")
-        combined([panels[p + "-confirm"] for p in ("rg", "httpx")])
+        eligible = [p for p in PROJECTS if all(panels[p + "-confirm"]["counts"])]
+        print("Primary comparison missing:", sorted(set(PROJECTS) - set(eligible)))
+        for title, subset in (("All", PROJECTS), ("New", ("rg", "httpx"))):
+            projects = [p for p in subset if p in eligible]
+            print(title, "with completed comparisons:", projects)
+            if not projects:
+                continue
+            combined([panels[p + "-confirm"] for p in projects])
+            print(title, "excluding path disclosures:")
+            if set(projects) <= strict.keys():
+                combined([strict[p] for p in projects])
+            else:
+                print("Unavailable: an arm has no eligible text.")
+        if "httpx-long" in panels:
+            print("Separate HTTPX extension (not pooled):")
+            if all(panels["httpx-long"]["counts"]):
+                combined([panels["httpx-long"]])
+            else:
+                print("Unavailable: an arm has no eligible text.")
 
 
 if __name__ == "__main__":

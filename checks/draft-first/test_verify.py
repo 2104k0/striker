@@ -30,6 +30,69 @@ class TraceChecks(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.check(self.data)
 
+    def test_one_run_combinations_are_not_treated_as_new_samples(self):
+        rows = [{"means": [10, 9, 10], "alternatives": [-1, 0, 0, 1]},
+                {"means": [11, 12, 12], "alternatives": [0, 2]}]
+        values = verify.one_run(rows)
+        self.assertEqual(len(values), 8)
+        self.assertEqual(verify.counts(values), (5, 2, 1))
+        self.assertEqual(verify.counts([7e-15, -7e-15]), (0, 2, 0))
+        rows[0]["alternatives"].pop()
+        with self.assertRaisesRegex(ValueError, "arithmetic"):
+            verify.one_run(rows)
+
+    def test_calendar_is_not_a_blanket_system_exception(self):
+        record = {"run": "httpx-b02", "phase": "control", "requests": 5, "elapsed_s": 70,
+                  "system_sha256": [verify.PLAN_CLOCK[0]], "start_utc": "2026-12-13T23:59:30+00:00"}
+        event = {"first_request": 4, "utc": "2026-12-14T00:00:01+00:00",
+                 "system_sha256": [verify.PLAN_CLOCK[1]]}
+        self.assertEqual(verify.check_calendar(record | {"system_date_transition": event}),
+                         verify.check_calendar(record | {"system_sha256": [verify.PLAN_CLOCK[1]]}))
+        self.assertNotEqual(verify.check_calendar(record),
+                            verify.check_calendar(record | {"system_sha256": ["b" * 64]}))
+        with self.assertRaisesRegex(ValueError, "calendar variant"):
+            verify.check_calendar(record | {"start_utc": "2026-12-14T00:00:31+00:00"})
+        for fields in ({"system_sha256": [verify.REVIEW_CLOCK[1]]},
+                       {"first_request": 6}, {"first_request": 1}, {"utc": "2026-12-13T23:59:31+00:00"}):
+            with self.subTest(fields=fields), self.assertRaises(ValueError):
+                verify.check_calendar(record | {"system_date_transition": event | fields})
+
+    def test_strict_comparison_preserves_pairing(self):
+        groups = [["C1", "C2"], ["D1", "D2"], ["R1", "R2"]]
+        records = {name: {"observed_striker": name in ("C1", "D2")} for name in sum(groups, [])}
+        self.assertEqual(verify.strict_groups(groups, records), [["C2"], ["D1"], ["R1"]])
+        self.assertEqual(verify.strict_groups(groups, records, same_history=True), [[], ["D1"], ["R1"]])
+
+    def test_original_failures_do_not_remove_the_extension(self):
+        self.assertEqual(verify.conditions("httpx", "confirm"), [["httpx-b01", "httpx-b02"], [], []])
+        self.assertEqual(verify.slots("httpx", "long"), [["httpx-b03", "httpx-b04"],
+                         ["httpx-f03-draft", "httpx-f04-draft"], ["httpx-f03", "httpx-f04"]])
+        self.assertFalse(set(verify.omissions("httpx", "long")) & set(verify.omissions("httpx", "confirm")))
+        with self.assertRaisesRegex(ValueError, "Extension"):
+            verify.conditions("rg", "long")
+
+    def test_extension_timeout(self):
+        for suffix in ("b03", "b04", "f03-draft", "f04", "n03"):
+            trial = {"run": "httpx-" + suffix, "registration": verify.EXTENSION, "request_timeout_ms": 1200000}
+            verify.check_timeout(trial)
+            for delta in ({"registration": "a" * 40}, {"request_timeout_ms": 420000}, {"run": "httpx-b02"}):
+                with self.subTest(suffix=suffix), self.assertRaises(ValueError):
+                    verify.check_timeout(trial | delta)
+            with self.assertRaises(ValueError):
+                verify.check_timeout({"run": trial["run"]})
+
+    def test_two_missing_drafts_do_not_score_zero(self):
+        groups = [["C1", "C2"], [], []]
+        grades = {"C1": [[1] * 10], "C2": [[2] * 10]}
+        data = {n: {"steps": [{"input": 50, "output": 5}]} for n in grades}
+        info = verify.summarize(grades, data, groups)
+        self.assertEqual(info["means"], [15, None, None])
+        self.assertEqual(info["tokens"], [110, 0, 0])
+        self.assertEqual(info["per_plan"], [55, None, None])
+        self.assertIsNone(info["relative"])
+        self.assertEqual(info["alternatives"], [])
+        self.assertEqual(info["pair_gains"], [])
+
     def test_accidental_skill_access(self):
         self.data["steps"][0]["tools"].append({"ok": True, "tool": "read",
                                                 "path": "@skill/references/final-review.md"})

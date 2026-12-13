@@ -12,8 +12,10 @@ import verify as v
 
 LABEL = {"jsb": "JSBSim", "owui": "Open WebUI", "rg": "ripgrep", "httpx": "HTTPX"}
 STAGE = {"confirm": "проверка", "s10": "прямой запуск s10", "x01": "штатная команда x01",
-         "second": "обычная повторная проверка против карточек"}
-ORDER = ["confirm", "second", "v10", "v11", "v12", "s10", "x01"]
+         "second": "обычная повторная проверка против карточек",
+         "long": "отдельная серия, 1 200 с на обращение",
+         "again": "обычная повторная проверка против карточек, 1 200 с на обращение"}
+ORDER = ["confirm", "second", "long", "again", "v10", "v11", "v12", "s10", "x01"]
 
 
 def num(x):
@@ -51,6 +53,19 @@ def phase_table(labels, records):
         row("D1+R1" if rec["phase"] == "direct" else label, f"[{name}]({path(name)}.json)",
             len(steps), len(rec["http_errors"]), *usage, f"{rec['elapsed_s'] / 60:.1f}", count)
     print()
+    for label, name in labels:
+        event = records[name].get("system_date_transition")
+        if event:
+            print(f"{label}: [смена календарной даты](protocol.md#календарная-дата-opencode) "
+                  f"с запроса {event['first_request']}; оба SHA-256 в трассе.\n")
+
+
+def number(name, default):
+    """Retain the original generation number when the first of two plans is absent."""
+    project, tag = name.split("-", 1)
+    if tag.startswith(("f0", "n0")) or (project in ("rg", "httpx") and tag.startswith("b0")):
+        return int(tag.split("-")[0][1:])
+    return default
 
 
 def file_table(names, records):
@@ -71,7 +86,7 @@ def file_table(names, records):
         chat = "совпадает" if rec["chat_matches"] else f"[отличается]({path(name)}-chat.md)"
         writes = flags["writes"] - int(rec["phase"] == "direct")
         reads = yes[flags["read_original"]] + " / " + yes[flags["read_updated"]]
-        row(f"[R{i}]({path(name)}.md) · [правки](changes/{name}.json)",
+        row(f"[R{number(name, i)}]({path(name)}.md) · [правки](changes/{name}.json)",
             sequence, yes[flags["isolated"]], reads, ", ".join(checks) or "нет",
             flags["edit_intervals"], f"{writes} / {flags['write_errors']}", flags["changes"], chat)
     print()
@@ -83,7 +98,7 @@ def second_table(groups, records, scores):
         rec = records[n]
         chat = "совпадает" if rec["chat_matches"] else f"[отличается]({path(n)}-chat.md)"
         extra = v.usage(records[d])
-        row(i, f"{scores[n]-scores[d]:+.2f}", f"{scores[r]-scores[d]:+.2f}",
+        row(number(n, i), f"{scores[n]-scores[d]:+.2f}", f"{scores[r]-scores[d]:+.2f}",
             f"{scores[r]-scores[n]:+.2f}", num(extra + v.usage(rec)), num(extra + v.usage(records[r])),
             f"[{len(rec['snapshots']) - 1}](second/changes/{n}.json)", chat)
     print()
@@ -91,21 +106,31 @@ def second_table(groups, records, scores):
 
 def overview():
     """Equal weights across projects. Controls and extra rereviews are NOT paired."""
-    trials, second = {}, {}
+    trials, missing, second, strict = {}, {}, {}, {}
     for p in LABEL:
         file = v.ROOT / "ratings" / (p + "-confirm.json")
         if not file.exists():
             return
         groups, _, records, grades, _ = panel_data(p, "confirm", file)
+        info = v.summarize(grades, records, groups)
+        if not all(info["counts"]):
+            missing[p] = info
+            continue
         axes = [[mean(sum(g[i:i+2]) for name in arm for g in grades[name])
                  for i in range(0, 10, 2)] for arm in groups]
-        trials[p] = v.summarize(grades, records, groups), axes
-        extra = v.ROOT / "second" / "ratings" / (p + "-second.json")
+        trials[p] = info, axes
+        clean = v.strict_groups(groups, records)
+        if all(clean):
+            strict[p] = v.summarize(grades, records, clean)
+    for p, stage in (("rg", "second"), ("httpx", "again")):
+        extra = v.ROOT / "second" / "ratings" / (p + "-" + stage + ".json")
         if extra.exists():
-            arms, _, source, scores, _ = panel_data(p, "second", extra)
+            arms, _, source, scores, _ = panel_data(p, stage, extra)
             second[p] = v.summarize(scores, source, arms)
-    sets = [(LABEL[p], [p]) for p in LABEL]
-    sets.extend([("Только новые", ["rg", "httpx"]), ("Все", list(LABEL))])
+    sets = [(LABEL[p], [p]) for p in trials]
+    pooled = [("Новые с готовым сравнением", [p for p in ("rg", "httpx") if p in trials]),
+              ("Все с готовым сравнением", list(trials))]
+    sets.extend([(label, group) for label, group in pooled if group])
 
     print("## Что даёт путь от запроса до готового плана\n")
     print("Среднее внутри проекта, затем равный вес каждому проекту. Дробь в последней колонке — "
@@ -119,6 +144,32 @@ def overview():
         base, _, full = map(mean, zip(*(s["per_plan"] for s in group)))
         row(title, counts, f"{c:.2f}", f"{d:.2f}", f"{r:.2f}", f"{r-c:+.2f}",
             f"{100 * (r / c - 1):+.1f}%" if c else "—", f"{r-d:+.2f}", f"{full/base:.2f}×")
+    for p, info in missing.items():
+        row(LABEL[p], "/".join(map(str, info["counts"])), f"{info['means'][0]:.2f}", *(["—"] * 6))
+    if missing:
+        print("\nБез сравнения в исходной серии: " + ", ".join(LABEL[p] for p in missing)
+              + ". Не входят в среднее. [Дополнительная серия HTTPX](extension.md) считается отдельно.")
+    print("\n**Строгий пересчёт без упоминания имени в исходном чате**: те же оценки, те же веса "
+          "проектов. Для попавших под исключение D не учитывается и соответствующий R.\n")
+    head("Проекты | C | D | R | R−C | К C | R−D")
+    for title, projects in pooled:
+        if not projects or not set(projects) <= strict.keys():
+            row(title, *(["—"] * 6))
+            continue
+        c, d, r = map(mean, zip(*(strict[p]["means"] for p in projects)))
+        row(title, f"{c:.2f}", f"{d:.2f}", f"{r:.2f}", f"{r-c:+.2f}",
+            f"{100 * (r / c - 1):+.1f}%" if c else "—", f"{r-d:+.2f}")
+    print("\n## Насколько результат зависит от выбора одного чата\n")
+    print("Слева берём по одному C и R на проект всеми возможными способами. Справа сравниваем "
+          "каждый R только с его же D. В столбцах со счётом: **лучше / поровну / хуже**. "
+          "Комбинации переиспользуют тексты и не являются ни независимыми запусками, ни вероятностями.\n")
+    head("Проект | Один C и R | Разброс R−C | Собственный D и R")
+    for title, projects in sets:
+        group = [trials[p][0] for p in projects]
+        single = v.one_run(group)
+        paired = [gain for s in group for gain in s["pair_gains"]]
+        row(title, " / ".join(map(str, v.counts(single))), f"{min(single):+.2f} … {max(single):+.2f}",
+            " / ".join(map(str, v.counts(paired))))
     print("\n## Что изменилось внутри одного и того же плана\n")
     print("Разность R−D. У каждой группы максимум 4; последняя колонка — сумма по архитектуре, "
           "корректности и проверкам (критерии 3–8 из 10, максимум 12).\n")
@@ -129,28 +180,24 @@ def overview():
         row(title, *(f"{value:+.2f}" if abs(value) > 1e-8 else "0.00"
                      for value in [*gains, sum(gains[1:4])]))
     print()
-    if set(second) == {"rg", "httpx"}:
+    if second:
         print("## Против дополнительного прохода без навыка\n")
         print("Другая группа рецензентов, те же D и R. Обе правки стартуют из копий той же истории. "
-              "Бюджет после развилки не уравнивался.\n")
+              "Бюджет после развилки не уравнивался. HTTPX показывается только в отдельной серии с увеличенным тайм-аутом.\n")
         head("Проект | D | N | R | N−D | R−D | R−N")
-        for title, projects in sets:
-            if not set(projects) <= set(second):
-                continue
-            n, d, r = map(mean, zip(*(second[p]["means"] for p in projects)))
+        for p, info in second.items():
+            title = LABEL[p] + (" (отдельно, 1 200 с)" if p == "httpx" else "")
+            n, d, r = info["means"]
             row(title, f"{d:.2f}", f"{n:.2f}", f"{r:.2f}", f"{n-d:+.2f}",
                 f"{r-d:+.2f}", f"{r-n:+.2f}")
         print()
 
 
 def panel_data(p, stage, file):
-    extra = stage == "second"
-    if extra:
-        groups = [[p + "-" + pattern.format(i) for i in (1, 2)]
-                  for pattern in ("n0{}", "f0{}-draft", "f0{}")]
-    else:
-        groups = v.conditions(p, stage)
-    labels = [(letter + str(i), name) for letter, names in zip("NDR" if extra else "CDR", groups)
+    extra = stage in v.SUPPLEMENT
+    groups = v.conditions(p, stage)
+    labels = [(letter + str(number(name, i)), name)
+              for letter, names in zip("NDR" if extra else "CDR", groups)
               for i, name in enumerate(names, 1)]
     records = {}
     for _, name in labels:
@@ -166,7 +213,7 @@ def panel_data(p, stage, file):
 
 
 def panel(p, stage, file):
-    extra = stage == "second"
+    extra = stage in v.SUPPLEMENT
     folder = "../architecture/" + p if p in ("jsb", "owui") else p
     groups, labels, records, grades, skipped = panel_data(p, stage, file)
     print(f"## {LABEL[p]} · {STAGE.get(stage, 'разработка ' + stage)}\n")
@@ -175,6 +222,21 @@ def panel(p, stage, file):
     if skipped:
         print("**Неполная серия.** В исходной перестановке без текста: "
               + ", ".join(sorted(skipped)) + ". У каждого рецензента эти места пропущены.\n")
+    warnings = [(label, records[name]) for label, name in labels
+                if records[name].get("empty_path_disclosure")]
+    if warnings:
+        locations = ", ".join(f"{label}: {r['skill_in_messages']}/{r['requests']}" for label, r in warnings)
+        print(f"**В истории есть имя пустой папки** ({locations} запросов), не текст навыка. "
+              "[Причина и строгий пересчёт](protocol.md#отсутствие-навыка-и-упоминание-его-имени-в-сообщении-об-отказе). "
+              "Основные оценки включают эти тексты. В строгом варианте исключена и правка такого D.\n")
+        clean = v.strict_groups(groups, records, same_history=extra)
+        if all(clean):
+            x, d, r = v.summarize(grades, records, clean)["means"]
+            xname = "N" if extra else "C"
+            print(f"**Только без упоминания:** {xname} {x:.2f}, D {d:.2f}, R {r:.2f}; "
+                  f"R−{xname} {r-x:+.2f}, R−D {r-d:+.2f}.\n")
+        else:
+            print("В одном из плеч не осталось текстов для строгого сравнения.\n")
     head("План | Среднее /20 | По рецензентам | Группа 1 | 2 | 3 | 4 | 5")
     scores = {}
     for label, name in labels:
@@ -191,6 +253,11 @@ def panel(p, stage, file):
         result = v.summarize(grades, records, groups)
         c, d, r = result["means"]
         total, draft, both = result["tokens"]
+        if r is None:
+            print(f"Только контроль: C **{c:.2f}**, {num(total)} токенов. Нет оценок D и R. "
+                  "См. [условия отдельной серии](extension.md).\n")
+            phase_table(labels, records)
+            return
         gains = ", ".join(f"{x:+.2f}" for x in result["pair_gains"])
         print(f"R−C **{r-c:+.2f}** ({100*result['relative']:+.1f}%). "
               f"R−D **{r-d:+.2f}**, по каждому плану: {gains}.")
@@ -217,7 +284,7 @@ def report():
 """)
     overview()
     for stage in ORDER:
-        folder = v.ROOT / "second" if stage == "second" else v.ROOT
+        folder = v.ROOT / "second" if stage in v.SUPPLEMENT else v.ROOT
         for project in LABEL:
             file = folder / "ratings" / (project + "-" + stage + ".json")
             if file.exists():
