@@ -8,7 +8,7 @@ At the point where inputs meet, pick a contribution the design expects to reuse.
 
 Trace two consecutive updates. Change a shared dependency between computation and use. Which version did each input already incorporate? Refreshing a price table does not update a subtotal converted using yesterday's rate. A second conversion could be just as wrong. A result delivered later can still reflect earlier inputs: check when work began, not just when it finished. For stateless code compare two input paths under different conventions.
 
-Keep the producer and consumer, the conflicting versions or the protection that prevents a conflict, and the repair. If a new operation needs different inputs, show where they come from. Passing an extra argument at the last call cannot fix the earlier computation by itself. Include the short example in the plan if it changes the design.
+Keep the producer and consumer, the conflicting versions or the protection that prevents a conflict, and the repair. If one value changes between phases, find every related value that has to change with it, including previously derived quantities. If a new operation needs different inputs, show where they come from. Passing an extra argument at the last call cannot fix the earlier computation by itself. Include the short example in the plan if it changes the design.
 
 **Next tool: project, not another card.** Check the producer of a reused input or in-flight result against the version needed by its consumer.
 

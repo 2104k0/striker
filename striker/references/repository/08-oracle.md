@@ -12,6 +12,8 @@ For a stateful or iterative design, use a second independent check: vary the sch
 
 Standard of proof, not a prescribed model: two cells isolated from the environment, initially at 40 and 10 °C, have heat capacities 2 and 3 J/K and conductance 0.2 W/K between them. For explicit one-second steps, the same old temperatures determine both updates. Transfer 0.2 × (40 − 10) = 6 J: expect 37 and 12 °C. The next transfer is 5 J, not 6 J (both stale) or 5.4 J (one stale). Checking only total heat would also accept doing nothing. Show both an individual result and an invariant from the actual problem.
 
+Match each explicit promise to a real boundary test. If the promise involves different actors, processes or lifetimes, reproduce the change between them; resetting local state is not an end-to-end substitute. Count the upstream operations with a controlled source.
+
 Choose a few high-power tests, not a catalogue. Keep enough concrete detail for the implementer to write them without guessing what success means.
 
 **Next tool: project, not another card.** Locate and read a real assertion or fixture closest to the requested behaviour.

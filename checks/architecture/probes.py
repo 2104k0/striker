@@ -63,6 +63,15 @@ def jsb(path=None):
     xy = (2 - 3) * cos(pi / 4) * sin(pi / 4)
     require(isclose(xy, -0.5), "tensor rotation")
     print(f"JSBSim | rotated off-diagonal matrix entry Jxy={xy:.1f}, not 0")
+    conversion = 32.174049
+    if path:
+        see("src/FGJSBBase.h", "slugtolb = 32.174049", "lbtoslug = 1.0/slugtolb")
+    first = (100 / conversion) * (4 / 12) ** 2
+    second = (50 / conversion) * (8 / 12) ** 2
+    expected = 20 + 2 + first + second
+    require(abs(expected - 23.03605) > 1e-6, "rounded absolute oracle")
+    print(f"JSBSim | fixed assembly Jyy={expected:.10f}, absolute error vs 23.03605: "
+          f"{abs(expected - 23.03605):.8f}")
     # Point contribution only: structural x in inches, body distance in feet.
     # This is not a claim that the full engine was run on such an aircraft.
     tank, previous_cg, new_cg = 24, 0, 12

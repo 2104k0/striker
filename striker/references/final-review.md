@@ -21,7 +21,7 @@ Rebuild the public plan around the decisions the reader must make, not the order
 
 ## Implementation design — repository only
 
-Write the actual engineering plan now, in the user's language. Unless they chose a format, use the five sections below. Start from the result of the implementation proof you just completed. Include that worked case and the mechanism that makes its prediction possible. Supply the facts and decisions in the answer, not a list of future questions or checks. Cover every independent requirement; one example cannot stand for a different contract.
+Write the actual engineering plan now, in the user's language. Unless they chose a format, use the six sections below. Start from the result of the implementation proof you just completed. Include that worked case and the mechanism that makes its prediction possible. Supply the facts and decisions in the answer, not a list of future questions or checks. Cover every independent requirement; one example cannot stand for a different contract.
 
 ### 1. Decision and scope
 
@@ -36,14 +36,22 @@ Walk the same real operation before and after the change. Use a small table or p
 This is the core of the answer. Give an interface and **ordered pseudocode or equations** for the hard operation. Account for each input, transformation and effect. Match the actual driver. Show what happens on both the first and the following update. Work through the applicable case, not just its happy path:
 
 - **Quantitative or coupled work:** specify conventions, units, reference points, unknowns, rates and interactions. Match each independent unknown to a determining equation or rule. A formula for the total is insufficient if the components evolve. Show how interactions reach each participant, which state advances once and which version of every reused contribution enters the calculation. Keep reporting separate from the update. Address any old calculation that would now produce the wrong response, including auxiliary paths. Show an independent numerical check and the effect of refining the step.
-- **Shared or concurrent work:** specify identity, authority, version scope, visibility and the exact operation establishing order. Trace a contested handoff with the final update arriving **during** the transition. Use a short timeline showing who catches it, what enforces readiness, how pending or stale work is reconciled and how terminal state becomes visible. A promise that a guard exists is not proof: show its exact scope. Cover partial work, replacement, cancellation and access changes where relevant. Explain safe refusal if recovery is impossible.
+- **Protocol:** required whenever participants can progress or fail independently, including a change of observer or process. Give both sides of the protocol. Define the object, the specific operation on it, the authority of each participant, version scope, visibility and completion. Name the exact action enforcing each ordering assumption. Specify what survives cancellation, expiry, loss of a participant or loss of permission. Trace the last retrievable result through cleanup. A local timeout or wait is not proof of what another participant did.
 - **Other transformations:** specify state, order, invariant, boundary input and exact resulting output. Demonstrate the difference if a conversion, validation or ordering step is skipped.
 
-### 4. Falsifiable checks
+### 4. Break the proposed design
 
-Give implementation-ready fixtures: actual inputs and actions → independently derived expectation → observation point → defect detected. Check the underlying work as well as the visible result. Include the complete operation, a failure at the boundary, and a legacy control. Include a separate discriminating case for any promise with a different failure mode. Tie these to real test entry points or identify proposed scaffolding.
+Include **one worked failure trace** through the full capability. Show the starting values, the exact sequence and the externally visible outcome under both the tempting shortcut and the corrected design. This is a demonstration of the mechanism, not a list of risks.
 
-### 5. Delivery and failure limits
+- For a protocol, put the **last** change during a handoff, let an older action return late and assume no more traffic. Give a short timeline: action → state each side can observe → exact result. What makes the receiver ready? How are actions during the gap covered? What detects an omission, rejects an obsolete completion and prevents repeated effects? Show why the ordinary guard still applies on the exceptional path or how that path is protected. If necessary, choose a barrier or a recoverable record of changes. Reordering two calls or comparing counters is not proof by itself.
+- For coupled updates, change a shared input between stages. Calculate the expected next state, not just a simple total. Show that every related term uses the same reference and version. If the last stage fails, restore or reject the **whole** inconsistent update. Give a second independent check on an asymmetric case where simplifying assumptions do not cancel out.
+- Otherwise use the input or resource limit most likely to expose a wrong result and work through to the visible failure.
+
+### 5. Falsifiable checks
+
+Give implementation-ready fixtures: actual inputs and actions → independently derived expectation → observation point → defect detected. Check the underlying work as well as the visible result. Include the complete operation, a failure at the boundary, and a legacy control. For each distinct promise give its own observable pass condition. Use actual distinct participants for a cross-boundary test, controlled input, forced timing and a count at the source of the effect. Do not use a local simulation alone as evidence for a system-wide claim. Tie these to real test entry points or identify proposed scaffolding.
+
+### 6. Delivery and failure limits
 
 Map each increment to integration points, verification, a concrete decision on failure and a usable rollback. Account for mixed states, initialization and recovery where applicable. Bound the full workload including blocked and exceptional work. Give a realistic measurement and how it would change the design. Distinguish requirements from proposals and observed results from predictions.
 
