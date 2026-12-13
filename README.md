@@ -2,7 +2,7 @@
 
 **Plan the next move, test the strongest alternative and decide what would change your mind.**
 
-Striker is an Agent Skill for Codex and OpenCode. One model checks an engineering decision against evidence. For architecture work in an existing repository, it builds the plan while tracing the real implementation. The aim is better decisions: what to do next, what to defer and what to do if the first test fails or proves inconclusive. It needs no external model, API key or background agent. It does not change model settings or grant permission to implement a plan.
+Striker is an Agent Skill for Codex and OpenCode. One model checks an engineering decision against evidence. For architecture work in an existing repository, it builds the plan while tracing the real implementation. The aim is better decisions: what to do next, what to defer and what to do if the first test fails or proves inconclusive. It uses the host model and requires no additional API key, model or background agent. It does not change model settings or grant permission to implement a plan.
 
 > **Beta.** The checker verifies structure, not truth. One model can repeat its own mistake. Judge a review by the evidence that changed or sustained the decision, not the number of cards.
 
@@ -32,7 +32,7 @@ I need a working build every evening. Plan only.
 
 | Route | Cards including final | Choose it for |
 | --- | ---: | --- |
-| `repository` | 13 | Default for an architectural change, large feature, redesign or migration in code the agent can inspect. |
+| `repository` | 14 | Default for an architectural change, large feature, redesign or migration in code the agent can inspect. |
 | `full` | 6–18 | Other architecture, open-ended planning, interdependent decisions and complex implementation. |
 | `decision` | 5 | A bounded choice with known dependencies, or an explicit request for this route. |
 | `compact` | 3 | One decisive check on a small, reversible task. |
@@ -49,13 +49,13 @@ In OpenCode Plan, open the target checkout, start a new chat and ask:
 в текущем репозитории. Код пока не меняй.
 ```
 
-[Start with one operation](striker/references/repository/01-path.md), not a directory survey. The twelve linked cards develop three small pieces of evidence: how the code runs today, the proposed replacement and a test that can tell them apart. Each card is read separately; the model chooses the code to inspect, not a workflow server.
+[Start with one operation](striker/references/repository/01-path.md), not a directory survey. The thirteen linked cards develop three small pieces of evidence: how the code runs today, the proposed replacement and a test that can tell them apart. Each card asks for a separate turn; the model chooses the code to inspect, not a workflow server.
 
 Carry one case through three checkpoints: the actual constraint, the operation that replaces it, and an independent regression. When a host and the request allow progress, the model can share a short factual finding at these points. The final plan still stands alone.
 
-Follow secondary inputs to their real producers. Compare two updates around a change in shared state. Ask who owns each effect, which old computation must stop, and whether a convenient summary is enough to drive the next step. Work through the most difficult operation the user requested. Try a failure at the handoff, check the resource bound and show how the new path and old clients can coexist. The shared final card has a dedicated engineering check for this route.
+Follow secondary inputs to their real producers. Compare two updates around a change in shared state. Ask who owns each effect, which old computation must stop, and whether a convenient summary is enough to drive the next step. Work through the most difficult operation the user requested. Try a failure at the handoff, check the resource bound and show how the new path and old clients can coexist. Before the final review, [try to execute the proposed solution on paper](striker/references/repository/11-closure.md). A balance over several unknowns can be true without giving a way to compute them. A transfer can look complete while the last concurrent change is still missing. The final card asks for a working design that resolves the relevant case.
 
-Use the default when you want an engineering plan. Request `full` explicitly for the broader generic route, or `decision` for one bounded choice. To audit what happened, inspect successful card reads **and** the intervening source checks; opening every file is not proof of good work.
+Use the default when you want an engineering plan. Request `full` explicitly for the broader generic route, or `decision` for one bounded choice. To audit what happened, inspect successful card reads **and** the intervening source checks; opening every file is not proof of good work. The [local OpenCode trace checker](checks/architecture/check_session.py) reports both. Use the same version throughout an in-progress review: the route checker rejects missing steps after a chain changes.
 
 ### Broader planning
 

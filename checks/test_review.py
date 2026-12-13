@@ -18,7 +18,7 @@ REPOSITORY = [
     "repository/04-rival.md", "repository/05-contract.md",
     "repository/05b-operation.md", "repository/06-failure.md",
     "repository/07-resources.md", "repository/08-oracle.md", "repository/09-delivery.md",
-    "repository/10-objection.md",
+    "repository/10-objection.md", "repository/11-closure.md",
 ]
 COMPACT = ["compact/01-scope.md", "compact/02-decisive-check.md"]
 FINAL = "final-review.md"
@@ -86,7 +86,7 @@ class ReviewLintTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout.splitlines(), [
             "framing: 5", "viability: 5", "tradeoffs: 3", "evolution: 4",
-            "repository: 12", "decision: 4",
+            "repository: 13", "decision: 4",
             "compact: 2", "final: 1",
         ])
 
@@ -328,7 +328,7 @@ class ReviewLintTests(unittest.TestCase):
         for args in (["--routes"], ["--next", str(self.answer)], ["--answer", str(self.answer)]):
             result = self.run_lint(*args, skill=clone)
             self.assertEqual(result.returncode, 2)
-            self.assertIn("repository: expected 12 linked cards, found 2", result.stderr)
+            self.assertIn("repository: expected 13 linked cards, found 2", result.stderr)
             self.assertEqual(result.stdout, "")
 
     def test_repository_has_its_own_route_and_requires_conditions(self):
@@ -360,7 +360,7 @@ class ReviewLintTests(unittest.TestCase):
         accepted = prefix + record(FINAL, C1="supported | Exercised failed writes on the staged copy.")
         result = self.run_journal(accepted)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("12 direction cards", result.stdout)
+        self.assertIn("13 direction cards", result.stdout)
         self.assertEqual(self.run_lint("--next", str(self.answer)).stdout.strip(), "complete")
 
     def test_repository_final_must_refresh_supported_findings_and_anchor_answer(self):

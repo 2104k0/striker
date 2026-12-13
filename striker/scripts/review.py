@@ -10,7 +10,7 @@ FULL = ("framing", "viability", "tradeoffs", "evolution")
 # Change these counts deliberately when adding or retiring a linked card.
 CARD_COUNTS = {
     "framing": 5, "viability": 5, "tradeoffs": 3, "evolution": 4,
-    "repository": 12, "decision": 4, "compact": 2, "final": 1,
+    "repository": 13, "decision": 4, "compact": 2, "final": 1,
 }
 KEYS = tuple(CARD_COUNTS)
 REPOSITORY_START = "repository/01-path.md"

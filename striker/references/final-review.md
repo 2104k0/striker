@@ -21,7 +21,7 @@ Rebuild the public plan around the decisions the reader must make, not the order
 
 ## Implementation design — repository only
 
-Write the actual engineering plan now, in the user's language. Unless they chose a format, use the five sections below. Supply the facts, worked cases and decisions in the answer, not a list of future questions or checks. Cover every independent requirement; one example cannot stand for a different contract.
+Write the actual engineering plan now, in the user's language. Unless they chose a format, use the five sections below. Start from the result of the implementation proof you just completed. Include that worked case and the mechanism that makes its prediction possible. Supply the facts and decisions in the answer, not a list of future questions or checks. Cover every independent requirement; one example cannot stand for a different contract.
 
 ### 1. Decision and scope
 
@@ -35,8 +35,8 @@ Walk the same real operation before and after the change. Use a small table or p
 
 This is the core of the answer. Give an interface and **ordered pseudocode or equations** for the hard operation. Account for each input, transformation and effect. Match the actual driver. Show what happens on both the first and the following update. Work through the applicable case, not just its happy path:
 
-- **Quantitative or coupled work:** specify conventions, units, reference points, unknowns, rates and interactions. One consistent formulation for the full operation. Show how effects reach all participants and which state advances once. Keep reporting separate from the update. Address any old calculation that would now produce the wrong response, including auxiliary paths. Show an independent numerical check and the effect of refining the step.
-- **Shared or concurrent work:** specify identity, authority, version scope, visibility and the exact operation establishing order. Trace a contested handoff with the final update arriving **during** the transition. Show who catches it, what prevents stale or repeated effects and how the terminal state becomes visible. Cover partial work, replacement, cancellation and access changes where relevant. Explain safe refusal if recovery is impossible.
+- **Quantitative or coupled work:** specify conventions, units, reference points, unknowns, rates and interactions. Match each independent unknown to a determining equation or rule. A formula for the total is insufficient if the components evolve. Show how interactions reach each participant, which state advances once and which version of every reused contribution enters the calculation. Keep reporting separate from the update. Address any old calculation that would now produce the wrong response, including auxiliary paths. Show an independent numerical check and the effect of refining the step.
+- **Shared or concurrent work:** specify identity, authority, version scope, visibility and the exact operation establishing order. Trace a contested handoff with the final update arriving **during** the transition. Use a short timeline showing who catches it, what enforces readiness, how pending or stale work is reconciled and how terminal state becomes visible. A promise that a guard exists is not proof: show its exact scope. Cover partial work, replacement, cancellation and access changes where relevant. Explain safe refusal if recovery is impossible.
 - **Other transformations:** specify state, order, invariant, boundary input and exact resulting output. Demonstrate the difference if a conversion, validation or ordering step is skipped.
 
 ### 4. Falsifiable checks
@@ -47,4 +47,4 @@ Give implementation-ready fixtures: actual inputs and actions → independently 
 
 Map each increment to integration points, verification, a concrete decision on failure and a usable rollback. Account for mixed states, initialization and recovery where applicable. Bound the full workload including blocked and exceptional work. Give a realistic measurement and how it would change the design. Distinguish requirements from proposals and observed results from predictions.
 
-Before sending, re-evaluate the example with the stated units and the exact operations above. Could the tests pass while a required effect is missing or duplicated? Resolve contradictions across sections. Omit the review process, conditions list, card names, status IDs, speculative extensions and repeated summaries. Deliver the plan itself.
+Before sending, re-evaluate the example with the stated inputs and the exact operations above. Could the cheapest broken implementation still satisfy it? Check every independently requested capability against a specific mechanism and test, especially the last increment. Could the tests pass while a required effect is missing or duplicated? Resolve contradictions across sections. Omit the review process, conditions list, card names, status IDs, speculative extensions and repeated summaries. Deliver the plan itself.
