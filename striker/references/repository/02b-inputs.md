@@ -6,4 +6,6 @@ Trace two consecutive updates. Change a shared dependency between computation an
 
 Keep the producer and consumer, the conflicting versions or the protection that prevents a conflict, and the repair. If a new operation needs different inputs, show where they come from. Passing an extra argument at the last call cannot fix the earlier computation by itself. Include the short example in the plan if it changes the design.
 
+**Handoff 1 — current behaviour.** Complete one actual trace now, including the version seen by the consumer and one subtle exclusion, transformation or ordering constraint. The note should give the decisive file/symbol, present behaviour and gap. Keep these details available for the next operation.
+
 [Next card](03-invariant.md)

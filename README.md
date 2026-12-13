@@ -51,6 +51,8 @@ In OpenCode Plan, open the target checkout, start a new chat and ask:
 
 [Start with one operation](striker/references/repository/01-path.md), not a directory survey. The twelve linked cards develop three small pieces of evidence: how the code runs today, the proposed replacement and a test that can tell them apart. Each card is read separately; the model chooses the code to inspect, not a workflow server.
 
+Carry one case through three checkpoints: the actual constraint, the operation that replaces it, and an independent regression. When a host and the request allow progress, the model can share a short factual finding at these points. The final plan still stands alone.
+
 Follow secondary inputs to their real producers. Compare two updates around a change in shared state. Ask who owns each effect, which old computation must stop, and whether a convenient summary is enough to drive the next step. Work through the most difficult operation the user requested. Try a failure at the handoff, check the resource bound and show how the new path and old clients can coexist. The shared final card has a dedicated engineering check for this route.
 
 Use the default when you want an engineering plan. Request `full` explicitly for the broader generic route, or `decision` for one bounded choice. To audit what happened, inspect successful card reads **and** the intervening source checks; opening every file is not proof of good work.

@@ -50,6 +50,15 @@ def jsb(path=None):
     require(momentum(omega) == 0 and momentum(0) == 3, "angular momentum")
     print(f"JSBSim | fixed J, internal motion: root {omega:g}, child {omega + relative:g} rad/s; "
           f"fixing root at 0 would give H={momentum(0)} instead of 0")
+    # Same aggregate tensor, two responses to a torque on the root.
+    # H=[[110,10],[10,10]], generalized load [100,0]. Eliminate the free joint.
+    a, b, torque = 100, 10, 100
+    free = torque / ((a + b) - b**2 / b)
+    locked = torque / (a + b)
+    error = (free - locked) / free
+    require(free == 1 and isclose(error, 1 / 11), "joint response")
+    print(f"JSBSim | root acceleration: free={free:g}, locked={locked:.6f} rad/s²; "
+          f"underestimate relative to free={100 * error:.2f}%")
     # Rotate a local principal tensor diag(2, 3, 4) +45 degrees about z.
     xy = (2 - 3) * cos(pi / 4) * sin(pi / 4)
     require(isclose(xy, -0.5), "tensor rotation")

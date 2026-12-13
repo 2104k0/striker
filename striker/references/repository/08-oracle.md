@@ -8,4 +8,6 @@ For a stateful or iterative design, use a second independent check: vary the sch
 
 Choose a few high-power tests, not a catalogue. Keep enough concrete detail for the implementer to write them without guessing what success means.
 
+**Handoff 3 — discriminator.** Finish one runnable-on-paper example for the complete operation, not its first slice. The note should give a concrete setup and expected observation that the cheaper or broken design would miss. The final plan must include the expected result, not just instructions to check it.
+
 [Next card](09-delivery.md)
