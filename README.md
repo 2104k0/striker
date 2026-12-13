@@ -8,22 +8,38 @@ Striker is an Agent Skill for Codex and OpenCode. One model checks an engineerin
 
 ## Try it
 
+**OpenCode CLI on Linux:** from the target project's root, point this command at a separate checkout of this branch. Use a configured model and a clean, trusted OpenCode profile. No permanent skill installation or second model is required.
+
+```sh
+python3 -B /path/to/striker/checks/draft-first/run_opencode.py \
+  --model "$PROVIDER_MODEL" \
+  'Хочу добавить возобновление прерванного импорта. Составь инженерный план в этом проекте. Код не меняй.'
+```
+
+Set `PROVIDER_MODEL` to your own OpenCode provider/model ID. The [launcher](checks/draft-first/run_opencode.py) runs ordinary Plan first, saves the complete text, makes the local skill available for the review, and continues the same chat. It prints private paths for both versions and returns the saved file on stdout after checking the trace. Add `--check-only` to check discovery without requesting a plan, or `--direct` for one request where the skill itself creates the initial file. Only the two-stage mode keeps Striker invisible to the initial planner.
+
+This sends the request and inspected source to **your configured model**. The second pass can be expensive. The helper supplies per-process permissions, not an OS sandbox. Use trusted checkouts and settings; do not put credentials in the question. See [setup, restrictions and manual workflow](checks/draft-first/replay.md).
+
+### Manual installation
+
 Copy the entire [`striker/`](striker/) directory, not just `SKILL.md`, to **one** location:
 
 - `.agents/skills/striker/` for a project shared between Codex and OpenCode;
 - `~/.agents/skills/striker/` for a user-wide install;
 - `.opencode/skills/striker/` for OpenCode only in a project.
 
-Avoid duplicate copies. Start a fresh session in the project. In [Codex](https://learn.chatgpt.com/docs/build-skills#where-codex-loads-local-skills), explicitly mention `$striker`. This package disables implicit invocation in Codex. In [OpenCode](https://opencode.ai/docs/skills/), explicitly ask the agent to load the `striker` skill; give it read access and permission to edit only a private scratch file named `answer.md` outside the project. Set up that file or pass a fresh permitted path as described below. OpenCode has its own discovery and permission rules.
+Avoid duplicate copies. Start a fresh session in the project. In [Codex](https://learn.chatgpt.com/docs/build-skills#where-codex-loads-local-skills), explicitly mention `$striker`. This package disables implicit invocation in Codex. In [OpenCode](https://opencode.ai/docs/skills/), explicitly ask the agent to load the `striker` skill; give it read access and permission to edit only a private scratch file named `answer.md` outside the project. Set up that file or pass a fresh permitted path as described below. Replace `/review/answer.md` in the examples with your own permitted scratch path. OpenCode has its own discovery and permission rules.
 
 ```text
-$striker I have three days to fix frame stalls in a Rust engine. Should I change
+$striker Use the authorized temporary file /review/answer.md.
+I have three days to fix frame stalls in a Rust engine. Should I change
 the ECS, split rendering onto another thread, or try something smaller?
 I need a working build every evening. Plan only.
 ```
 
 ```text
-Вызови навык striker. За три дня нужно убрать рывки камеры, сохранив
+Вызови навык striker. Временный файл плана: /review/answer.md.
+За три дня нужно убрать рывки камеры, сохранив
 совместимость старых сцен. Что проверить первым, когда сменить подход
 и что должно работать к концу каждого дня? Пока без изменений кода.
 ```
