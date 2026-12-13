@@ -62,6 +62,66 @@ def run(binary, cwd):
         print("closed pipe", mode, "exit", expected_code)
 
 
+def before_eof(binary, cwd):
+    """The producer waits for the match before sending EOF. No sleeps."""
+    from selectors import DefaultSelector, EVENT_READ
+    from time import monotonic
+
+    prefix = [str(binary), "--no-config", "--sort", "path", "--line-buffered"]
+    for threads in ("-j1", "-j4"):
+        for machine in (False, True):
+            args = prefix + [threads] + (["--json"] if machine else [])
+            # Two explicit inputs: the search is not a single-file shortcut.
+            args += ["hit", "-", "first/none"]
+            with subprocess.Popen(args, cwd=cwd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                  stderr=subprocess.PIPE, env={"HOME": str(cwd), "LC_ALL": "C"}) as proc:
+                try:
+                    proc.stdin.write(b"hit\n")
+                    proc.stdin.flush()
+                    # Keep stdin open until the user can see the first match.
+                    seen = b""
+                    expires = monotonic() + 5.0
+                    with DefaultSelector() as selector:
+                        selector.register(proc.stdout, EVENT_READ)
+                        while True:
+                            if not selector.select(max(0, expires - monotonic())):
+                                raise TimeoutError("No match before EOF")
+                            chunk = os.read(proc.stdout.fileno(), 4096)
+                            assert chunk, "stdout closed before first match"
+                            seen += chunk
+                            if not machine and seen.endswith(b":hit\n"):
+                                break
+                            if machine and any(json.loads(line)["type"] == "match"
+                                               for line in seen.split(b"\n")[:-1]):
+                                break
+                    rest, errors = proc.communicate(timeout=5)
+                    assert not errors and proc.returncode == 0
+                    if machine:
+                        types = [json.loads(line)["type"] for line in (seen + rest).splitlines()]
+                        assert types == ["begin", "match", "end", "summary"], types
+                    else:
+                        assert (seen + rest).endswith(b":hit\n")
+                    print(threads, "JSON" if machine else "text", "match before stdin EOF")
+                finally:
+                    if proc.poll() is None:
+                        proc.kill()
+
+        # No input (not even EOF) will be sent on the second path.
+        # The existing quiet search exits on the first input. A speculative
+        # worker stuck reading stdin cannot be stopped by a flag alone.
+        args = prefix + [threads, "--quiet", "hit", "second/y", "-"]
+        with subprocess.Popen(args, cwd=cwd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE, env={"HOME": str(cwd), "LC_ALL": "C"}) as proc:
+            try:
+                code = proc.wait(timeout=5)
+                assert code == 0, code
+                assert not proc.stdout.read() and not proc.stderr.read()
+                print(threads, "quiet exits before second input supplies any data")
+            finally:
+                if proc.poll() is None:
+                    proc.kill()
+
+
 if __name__ == "__main__":
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("binary", type=Path)
@@ -71,3 +131,4 @@ if __name__ == "__main__":
     print(version.decode())
     with TemporaryDirectory() as work:
         run(exe, Path(work))
+        before_eof(exe, Path(work))
