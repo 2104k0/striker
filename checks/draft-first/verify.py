@@ -153,7 +153,7 @@ def validate_trace(r, question, revision, pack, installed):
         require(snapshots[0]["n"] == 0 and snapshots[0]["cause"] == "plan", f"{name}: initial snapshot")
     info["saved_first"] = bool(marks and snapshots[0]["n"] < marks[0]
                                and all(s["n"] > marks[0] for s in snapshots[1:]))
-    reads = [(s["n"], t.get("matches", [])) for s in steps for t in s["tools"]
+    reads = [(s["n"], t) for s in steps for t in s["tools"]
              if t["tool"] == "read" and t["ok"] and t.get("path") == WORK]
     writes = [i for i, t, _, ok in calls if t in audit.WRITE and ok]
     early = [i for i in writes if marks and i <= marks[0]]
@@ -162,9 +162,13 @@ def validate_trace(r, question, revision, pack, installed):
     if kind == "direct":
         initial_write = next((t for s in steps for t in s["tools"] if t["tool"] in audit.WRITE and t["ok"]), {})
         require(initial_write.get("content_sha256") == r["draft_sha256"], f"{name}: direct write mismatch")
-    info["read_original"] = bool(marks and any(snapshots[0]["n"] < n < marks[0] and "before" in m
-                                                 for n, m in reads))
-    info["read_updated"] = any(n > max(marks + writes, default=0) and "after" in m for n, m in reads)
+    def full_read(label, in_window):
+        candidates = [t for n, t in reads if in_window(n)]
+        return (any(label in t.get("matches", []) for t in candidates)
+                or audit.complete(t["ranges"][label] for t in candidates if label in t.get("ranges", {})))
+
+    info["read_original"] = bool(marks and full_read("before", lambda n: snapshots[0]["n"] < n < marks[0]))
+    info["read_updated"] = full_read("after", lambda n: n > max(marks + writes, default=0))
     info["changes"] = len(snapshots) - 1
     return info
 
@@ -207,6 +211,14 @@ def inspect_run(path, installed, frozen):
     answer = path.with_suffix(".md")
     if info is not None:
         require(file_hash(answer) == r["saved_sha256"], f"{name}: saved plan changed")
+        draft = path.with_name(tag + ("-before.md" if phase == "direct" else "-draft.md"))
+        lengths = {label: len(audit.lines(file.read_text(encoding="utf-8")))
+                   for label, file in (("before", draft), ("after", answer))}
+        for s in r["steps"]:
+            for t in s["tools"]:
+                for label, (a, b, total) in t.get("ranges", {}).items():
+                    require(t["tool"] == "read" and t["ok"] and t["path"] == WORK
+                            and total == lengths[label] and 1 <= a <= b <= total, f"{name}: invalid read range")
         if phase == "direct":
             require(file_hash(path.with_name(tag + "-before.md")) == r["draft_sha256"],
                     f"{name}: initial write changed")

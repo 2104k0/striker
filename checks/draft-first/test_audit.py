@@ -75,6 +75,36 @@ class TraceTests(unittest.TestCase):
         self.assertFalse(result["changed"])
         self.assertTrue(result["chat_matches"])
 
+    def test_chunked_read_of_large_plans(self):
+        def read(number, line):
+            return turn("read", {"filePath": self.path, "offset": number},
+                        f"<content>\n{number}: {line}\n</content>")
+
+        draft = reply("first\nsecond")
+        first = read(1, "first")
+        second = read(2, "second")
+        last = read(2, "last")
+        self.edit = turn("edit", {"filePath": self.path, "oldString": "second", "newString": "last"})
+        review = self.request + first + second + self.cards + self.edit + first + last + reply("new")
+        result = audit.audit(draft, review, b"first\nlast", self.path)
+        self.assertTrue(result["changed"])
+        for bad in (self.request + first + self.cards + self.edit + first + last,
+                    self.request + first + second + self.cards + self.edit + last,
+                    self.request + first + second + self.cards + self.edit + first + second):
+            with self.assertRaisesRegex(ValueError, "Missing full read"):
+                audit.audit(draft, bad + reply("new"), b"first\nlast", self.path)
+
+    def test_incomplete_or_inconsistent_ranges(self):
+        for parts in ([], [(1, 2, 3)], [(2, 3, 3)], [(1, 1, 3), (3, 3, 3)],
+                      [(1, 1, 2), (2, 3, 3)], [(0, 3, 3)], [(1, 4, 3)]):
+            self.assertFalse(audit.complete(parts))
+        self.assertTrue(audit.complete([(2, 3, 3), (1, 2, 3)]))
+        short = "<content>\n1: first\n\n(Showing lines 1-1 of 2. Use offset=2 to continue.)"
+        self.assertFalse(audit.shows_text(short, "first"))
+        self.assertFalse(audit.shows_text("<content>\n1: first\n2: second\n", "first"))
+        self.assertIsNone(audit.matching_range("<content>\n1: a\n3: c\n", "a\nb\nc"))
+        self.assertTrue(audit.shows_text("<content>\n1: a\n2: \n3: c\n", "a\r\n\r\nc\n"))
+
     def test_snapshot_matches_bytes_not_rendering(self):
         with self.assertRaisesRegex(ValueError, "snapshot"):
             audit.audit(self.plan, self.review, b"Better plan", self.path, snapshot=b"Complete plan\\n")

@@ -5,6 +5,7 @@ import argparse
 from hashlib import sha256
 import json
 from pathlib import Path
+import re
 import runpy
 import sys
 
@@ -70,12 +71,45 @@ def trace_metrics(calls, chain):
     }
 
 
+def lines(text):
+    return text.replace("\r\n", "\n").removesuffix("\n").split("\n")
+
+
+def matching_range(output, text):
+    """Match OpenCode's numbered read lines to the exact expected document."""
+    wanted = lines(text)
+    rendered = output.replace("\r\n", "\n").partition("<content>\n")[2]
+    first = last = None
+    for row in rendered.split("\n"):
+        m = re.fullmatch(r"([1-9][0-9]*): (.*)", row)
+        if not m:
+            break
+        n = int(m[1])
+        if n > len(wanted) or wanted[n - 1] != m[2] or (last is not None and n != last + 1):
+            return None
+        first = first or n
+        last = n
+    if first is None:
+        return None
+    footer = re.search(r"\n\((?:End of file - total |Showing lines \d+-\d+ of )(\d+)\b", rendered)
+    if footer and int(footer[1]) != len(wanted):
+        return None
+    return first, last, len(wanted)
+
+
+def complete(ranges):
+    """Accept several read calls only when their union covers exactly one version."""
+    end = total = 0
+    for first, last, length in sorted(ranges):
+        if not (1 <= first <= last <= length and first <= end + 1) or total not in (0, length):
+            return False
+        end, total = max(end, last), length
+    return end == total > 0
+
+
 def shows_text(output, text):
-    # Number each line the way OpenCode's read renders the file. The raw snapshot
-    # hash, not this presentation, distinguishes trailing newlines and CRLF.
-    lines = text.replace("\r\n", "\n").removesuffix("\n").split("\n")
-    numbered = "\n".join(f"{n}: {line}" for n, line in enumerate(lines, 1))
-    return "<content>\n" + numbered + "\n" in output.replace("\r\n", "\n")
+    covered = matching_range(output, text)
+    return bool(covered and complete([covered]))
 
 
 def audit(plan, review, saved, location, skill=SKILL, snapshot=None):
@@ -115,10 +149,10 @@ def audit(plan, review, saved, location, skill=SKILL, snapshot=None):
             calls.append((i, name, path, ok))
         elif path == location and name == "read":
             if ok:
-                if before and shows_text(state["output"], before):
-                    before_reads.append(i)
-                if shows_text(state["output"], saved.decode("utf-8")):
-                    after_reads.append(i)
+                if before and (part := matching_range(state["output"], before)):
+                    before_reads.append((i, part))
+                if part := matching_range(state["output"], saved.decode("utf-8")):
+                    after_reads.append((i, part))
             calls.append((i, "draft", path, ok))
         elif "/striker/references/" in path:
             key = path.split("/striker/references/", 1)[1]
@@ -143,8 +177,9 @@ def audit(plan, review, saved, location, skill=SKILL, snapshot=None):
     writes = [i for i, t, _, ok in calls if t in WRITE and ok]
     require([i for i in writes if i <= card_steps[0]] == ([] if plan is not None else [first_save]),
             "Draft was changed before the first review question")
-    require(any(first_save < i < card_steps[0] for i in before_reads), "Missing full read of the original draft")
-    require(any(i > max(card_steps + writes) for i in after_reads),
+    require(complete(part for i, part in before_reads if first_save < i < card_steps[0]),
+            "Missing full read of the original draft")
+    require(complete(part for i, part in after_reads if i > max(card_steps + writes)),
             "Missing full read after final card and last edit")
     if snapshot is not None:
         require(snapshot == before.encode("utf-8"), "Initial file snapshot not identical to the draft")
