@@ -169,12 +169,14 @@ def check_log(text, answer, declared, *, next_card=False):
         declared = {key: [card for card in cards if card != CONDITIONS_CARD] for key, cards in declared.items()}
     mode = field(settings, "Mode")
     directions = field(settings, "Directions")
+    if protocol == "4" and mode != "repository":
+        raise ValueError("Protocol 4 is reserved for the repository route.")
     if mode == "repository":
         if protocol != "4" or directions != "repository":
             raise ValueError("Repository requires Protocol: 4 and Directions: repository.")
         selected = ["repository"]
     elif mode == "decision":
-        if protocol not in ("3", "4") or directions != "decision":
+        if protocol != "3" or directions != "decision":
             raise ValueError("Decision requires Protocol: 3 and Directions: decision.")
         selected = ["decision"]
     elif mode == "compact" and directions == "compact":
@@ -220,6 +222,14 @@ def check_log(text, answer, declared, *, next_card=False):
                     pending = [item for item, (status, _) in conditions.items() if status in ("pending", "recheck")]
                     if pending:
                         raise ValueError(f"Conditions still need a current finding: {', '.join(pending)}.")
+                if mode == "repository":
+                    # Earlier findings can describe a superseded design. Reclose
+                    # each condition explicitly against the current answer.
+                    stale = [item for item in conditions if item not in fields]
+                    if stale:
+                        raise ValueError(f"Refresh every condition at final review: {', '.join(stale)}.")
+                    if last_final[0] is None:
+                        raise ValueError("Final repository review needs a current answer excerpt.")
                 reviewed_once = True
             else:
                 if completed == len(queued) or heading != queued[completed]:

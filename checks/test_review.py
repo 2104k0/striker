@@ -13,9 +13,12 @@ FRAMING = ["01-framing/04.md", "01-framing/01-outcome.md", "01-framing/02.md", "
 CONDITIONS = "01-framing/05-critical-conditions.md"
 DECISION = ["decision/01-boundary.md", "decision/02-rivals.md", "decision/03-probe.md", "decision/04-sequence.md"]
 REPOSITORY = [
-    "repository/01-path.md", "repository/02-ownership.md", "repository/03-invariant.md",
-    "repository/04-rival.md", "repository/05-contract.md", "repository/06-failure.md",
+    "repository/01-path.md", "repository/02-ownership.md", "repository/02b-inputs.md",
+    "repository/03-invariant.md",
+    "repository/04-rival.md", "repository/05-contract.md",
+    "repository/05b-operation.md", "repository/06-failure.md",
     "repository/07-resources.md", "repository/08-oracle.md", "repository/09-delivery.md",
+    "repository/10-objection.md",
 ]
 COMPACT = ["compact/01-scope.md", "compact/02-decisive-check.md"]
 FINAL = "final-review.md"
@@ -83,7 +86,7 @@ class ReviewLintTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout.splitlines(), [
             "framing: 5", "viability: 5", "tradeoffs: 3", "evolution: 4",
-            "repository: 9", "decision: 4",
+            "repository: 12", "decision: 4",
             "compact: 2", "final: 1",
         ])
 
@@ -317,7 +320,8 @@ class ReviewLintTests(unittest.TestCase):
         for version in (None, 1, 2, 3):
             self.assert_rejected(journal("repository", "repository", protocol=version), "Protocol: 4")
         self.assert_rejected(journal("repository", "framing", protocol=4), "Directions: repository")
-        self.assert_rejected(journal("full", "framing, repository", protocol=4), "Full directions")
+        self.assert_rejected(journal("full", "framing, repository", protocol=3), "Full directions")
+        self.assert_rejected(journal("decision", "decision", protocol=4), "reserved for")
         self.assert_rejected(
             journal("repository", "repository", protocol=4) + record(REPOSITORY[0]),
             "Declare the decisive conditions",
@@ -341,8 +345,37 @@ class ReviewLintTests(unittest.TestCase):
         accepted = prefix + record(FINAL, C1="supported | Exercised failed writes on the staged copy.")
         result = self.run_journal(accepted)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("9 direction cards", result.stdout)
+        self.assertIn("12 direction cards", result.stdout)
         self.assertEqual(self.run_lint("--next", str(self.answer)).stdout.strip(), "complete")
+
+    def test_repository_final_must_refresh_supported_findings_and_anchor_answer(self):
+        early = record(REPOSITORY[1], C1="supported | Inspected the original save operation.")
+        prefix = self.repository() + early + "".join(map(record, REPOSITORY[2:]))
+        self.assert_rejected(prefix + record(FINAL), "Refresh every condition at final review: C1")
+        self.assert_rejected(
+            prefix + record(FINAL, Target="request: unverifiable", C1="supported | Inspected latest draft."),
+            "current answer excerpt",
+        )
+        self.assert_rejected(
+            prefix + record(FINAL, Target="answer: obsolete", C1="supported | Inspected latest draft."),
+            "excerpt is missing",
+        )
+
+    def test_rewording_a_qualification_requires_an_updated_condition(self):
+        old = record(REPOSITORY[1], C1="conditional | Earlier qualification.")
+        for fields, valid in [
+            ({}, False),
+            ({"C1": "conditional | " + ANSWER.strip()}, True),
+            ({"C1": "recheck | Affected wording changed."}, True),
+        ]:
+            text = self.repository() + old + record(REPOSITORY[2], **fields)
+            self.log.write_text(text, encoding="utf-8")
+            step = self.run_lint("--next", str(self.answer))
+            if valid:
+                self.assertEqual(step.returncode, 0, step.stderr)
+            else:
+                self.assertEqual(step.returncode, 2)
+                self.assertIn("qualification for C1", step.stderr)
 
     def test_repository_expansion_keeps_the_existing_register(self):
         extra = "\n## Route update\nAdd: framing\nReason: Check an external dependency.\n"

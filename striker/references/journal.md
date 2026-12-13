@@ -41,6 +41,8 @@ The **first repository or decision card** or **last framing card** registers ind
 - `C1: conditional | exact public qualification naming the missing evidence and dependent decision`
 - `C1: recheck | changed premise invalidating the earlier finding`
 
+When a public qualification changes wording, update the matching Cn field and the text together in that card's record, even if the underlying premise remains true. Otherwise mark the condition for recheck. Protocol 4 is for repository only: at final restate the status and evidence or exact qualification for every declared ID, including those already supported. A final confirmation must target the current answer, not the request. The checker validates order and current wording, not the truth of your claims.
+
 A proposed test can support a **plan to test**, not the premise being tested. Keep unmeasured outcomes conditional. If a premise changes, mark affected IDs for recheck and resolve them against current evidence. If further depth is needed, after recording the active card append `## Route update` with `Add:` listing unselected full directions in table order and `Reason:` naming the new risk. Complete already queued cards before additions. In context-only mode adjust the queue directly.
 
 After interruption, read both files. Resume at the last complete record; repair an interrupted edit only from evidence you can recover, otherwise recheck. If the journal is unrecoverable, restart explicitly from the saved draft. Use `--next` to resume when available.

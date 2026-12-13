@@ -32,7 +32,7 @@ I need a working build every evening. Plan only.
 
 | Route | Cards including final | Choose it for |
 | --- | ---: | --- |
-| `repository` | 10 | Default for an architectural change, large feature, redesign or migration in code the agent can inspect. |
+| `repository` | 13 | Default for an architectural change, large feature, redesign or migration in code the agent can inspect. |
 | `full` | 6–18 | Other architecture, open-ended planning, interdependent decisions and complex implementation. |
 | `decision` | 5 | A bounded choice with known dependencies, or an explicit request for this route. |
 | `compact` | 3 | One decisive check on a small, reversible task. |
@@ -49,7 +49,7 @@ In OpenCode Plan, open the target checkout, start a new chat and ask:
 в текущем репозитории. Код пока не меняй.
 ```
 
-[Start with one operation](striker/references/repository/01-path.md), not a directory survey. The nine linked checks follow its real caller and consumer, identify state ownership and the invariant, challenge the architecture with a smaller alternative, design one usable integration slice, then check failure, resource bounds, tests and rollout. A shared final card reviews the plan as a whole. Each card is read separately; the model chooses the code to inspect, not a workflow server. The first implementation step should address the actual missing guarantee, not rebuild a capability that already exists.
+[Start with one operation](striker/references/repository/01-path.md), not a directory survey. The twelve linked checks follow its real caller and consumer, identify state ownership and the invariant, challenge the architecture with a smaller alternative, design one usable integration slice, then check failure, resource bounds, tests and rollout. Trace secondary inputs into the same result, work through the operation behind the proposed interface and actively look for code that disproves the plan. A shared final card reviews the plan as a whole. Each card is read separately; the model chooses the code to inspect, not a workflow server. The first implementation step should address the actual missing guarantee, not rebuild a capability that already exists.
 
 Use the default when you want an engineering plan. Request `full` explicitly for the broader generic route, or `decision` for one bounded choice. To audit what happened, inspect successful card reads **and** the intervening source checks; opening every file is not proof of good work.
 
@@ -67,7 +67,7 @@ The user gets the answer, not the journal. In a read-only planning session, Stri
 
 ## Verification
 
-The optional Python 3 helper only reads files. After an append, `--next` checks the recorded prefix, latest excerpt and current qualifications against the draft. It prints the next relative card path or `complete`; on a malformed record it exits with code 2 instead of advancing. `--answer` requires a completed journal. Protocol 4 adds `repository`. [File-mode instructions](striker/references/journal.md) include its header. Protocols 1–3 remain readable; older routes use protocol 3 for new journals.
+The optional Python 3 helper only reads files. After an append, `--next` checks the recorded prefix, latest excerpt and current qualifications against the draft. It prints the next relative card path or `complete`; on a malformed record it exits with code 2 instead of advancing. `--answer` requires a completed journal. Protocol 4 adds `repository` and requires every condition to be explicitly closed again at final review. [File-mode instructions](striker/references/journal.md) include its header. Protocols 1–3 remain readable; older routes use protocol 3 for new journals.
 
 ```sh
 python striker/scripts/review.py --next path/to/answer.md
