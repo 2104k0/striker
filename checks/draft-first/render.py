@@ -1,0 +1,183 @@
+#!/usr/bin/env python3
+"""Regenerate tables.md from public trace and rating records, or check it for drift."""
+
+import argparse
+from contextlib import redirect_stdout
+from io import StringIO
+from statistics import mean
+import sys
+
+import verify as v
+
+
+LABEL = {"jsb": "JSBSim", "owui": "Open WebUI", "rg": "ripgrep", "httpx": "HTTPX"}
+STAGE = {"confirm": "проверка", "s10": "прямой запуск s10", "x01": "штатная команда x01",
+         "second": "обычная повторная проверка против карточек"}
+ORDER = ["confirm", "second", "v10", "v11", "v12", "s10", "x01"]
+
+
+def num(x):
+    return f"{x:,}".replace(",", " ")
+
+
+def path(name):
+    project, tag = name.split("-", 1)
+    return ("second/" if tag.startswith("n") else "") + project + "/" + tag
+
+
+def head(line):
+    print("| " + line + " |")
+    print("| " + " | ".join(["---"] * (1 + line.count("|"))) + " |")
+
+
+def row(*args):
+    print("| " + " | ".join(map(str, args)) + " |")
+
+
+def source(tool):
+    return (tool["ok"] and tool["tool"] in {"grep", "glob", "read", "list"}
+            and not tool.get("path", "").startswith(("@skill/", v.WORK)))
+
+
+def phase_table(labels, records):
+    head("Этап | Трасса | Шагов | Ошибок HTTP / потока | Вход | Из них кеш | Выход | Мин | Обращений к проекту")
+    for label, name in labels:
+        rec = records[name]
+        if rec["phase"] == "before":
+            continue
+        steps = rec["steps"]
+        count = sum(source(t) for step in steps for t in step["tools"])
+        usage = [num(sum(step[k] for step in steps)) for k in ("input", "cached", "output")]
+        row("D1+R1" if rec["phase"] == "direct" else label, f"[{name}]({path(name)}.json)",
+            len(steps), len(rec["http_errors"]), *usage, f"{rec['elapsed_s'] / 60:.1f}", count)
+    print()
+
+
+def file_table(names, records):
+    head("Файл | Цепочка | Каждая отдельно | Чтение D до / R после | Источник на 2,7,10,12 | Интервалы с правкой | Правки / ошибки | Снимки изменений | Чат")
+    yes = {True: "да", False: "**нет**"}
+    for i, name in enumerate(names, 1):
+        rec = records[name]
+        p = rec["project"]
+        marks = [step["n"] for step in rec["steps"] for t in step["tools"] if t.get("sha256")]
+        sources = {step["n"] for step in rec["steps"] for t in step["tools"] if source(t)}
+        with redirect_stdout(StringIO()):
+            flags = v.validate_trace(rec, v.exam(p), v.PROJECTS[p], rec["package_sha256"], None)
+        checks = [str(j) for j in (2, 7, 10, 12) if len(marks) > j
+                  and any(marks[j - 1] < x < marks[j] for x in sources)]
+        sequence = f"{flags['cards']} / {flags['card_turns']}"
+        if not (flags["ordered"] and flags["active_first"] and flags["saved_first"]):
+            sequence += " **сбой**"
+        chat = "совпадает" if rec["chat_matches"] else f"[отличается]({path(name)}-chat.md)"
+        writes = flags["writes"] - int(rec["phase"] == "direct")
+        reads = yes[flags["read_original"]] + " / " + yes[flags["read_updated"]]
+        row(f"[R{i}]({path(name)}.md) · [правки](changes/{name}.json)",
+            sequence, yes[flags["isolated"]], reads, ", ".join(checks) or "нет",
+            flags["edit_intervals"], f"{writes} / {flags['write_errors']}", flags["changes"], chat)
+    print()
+
+
+def second_table(groups, records, scores):
+    head("Пара | N−D | R−D | R−N | Токены D+N | Токены D+R | Правки N | Чат N")
+    for i, (n, d, r) in enumerate(zip(*groups), 1):
+        rec = records[n]
+        chat = "совпадает" if rec["chat_matches"] else f"[отличается]({path(n)}-chat.md)"
+        extra = v.usage(records[d])
+        row(i, f"{scores[n]-scores[d]:+.2f}", f"{scores[r]-scores[d]:+.2f}",
+            f"{scores[r]-scores[n]:+.2f}", num(extra + v.usage(rec)), num(extra + v.usage(records[r])),
+            f"[{len(rec['snapshots']) - 1}](second/changes/{n}.json)", chat)
+    print()
+
+
+def panel(p, stage, file):
+    extra = stage == "second"
+    folder = "../architecture/" + p if p in ("jsb", "owui") else p
+    if extra:
+        groups = [[p + "-" + pattern.format(i) for i in (1, 2)]
+                  for pattern in ("n0{}", "f0{}-draft", "f0{}")]
+    else:
+        groups = v.conditions(p, stage)
+    labels = [(letter + str(i), name) for letter, names in zip("NDR" if extra else "CDR", groups)
+              for i, name in enumerate(names, 1)]
+    records = {}
+    for _, name in labels:
+        if name.endswith("-before"):
+            direct = v.load(v.ROOT / (path(name.removesuffix("-before")) + ".json"))
+            records[name] = dict(answer_sha256=direct["draft_sha256"], phase="before",
+                                 steps=direct["steps"][:direct["snapshots"][0]["n"]])
+        else:
+            records[name] = v.load(v.ROOT / (path(name) + ".json"))
+    grades = v.validate_ratings(v.load(file), sum(groups, []), records)
+    print(f"## {LABEL[p]} · {STAGE.get(stage, 'разработка ' + stage)}\n")
+    print(f"[Запрос]({folder}/question.md) · [Рубрика]({folder}/rubric.md) · "
+          f"[Оценки, SHA-256 и порядок]({file.relative_to(v.ROOT).as_posix()})\n")
+    head("План | Среднее /20 | По рецензентам | Группа 1 | 2 | 3 | 4 | 5")
+    scores = {}
+    for label, name in labels:
+        vectors = grades[name]
+        totals = list(map(sum, vectors))
+        scores[name] = mean(totals)
+        parts = [mean(sum(g[j:j+2]) for g in vectors) for j in range(0, 10, 2)]
+        row(f"[{label}]({path(name)}.md)", f"{scores[name]:.2f}", " · ".join(map(str, totals)),
+            *(f"{x:.2f}" for x in parts))
+    print()
+    if extra:
+        second_table(groups, records, scores)
+    else:
+        result = v.summarize(grades, records, groups)
+        c, d, r = result["means"]
+        total, draft, both = result["tokens"]
+        gains = ", ".join(f"{x:+.2f}" for x in result["pair_gains"])
+        print(f"R−C **{r-c:+.2f}** ({100*result['relative']:+.1f}%). "
+              f"R−D **{r-d:+.2f}**, по каждому плану: {gains}.")
+        print(f"Токены: контроль {num(total)}, черновик {num(draft)}, "
+              f"весь путь до готового файла {num(both)} ({both/total:.2f}× контроля).\n")
+    phase_table(labels, records)
+    if not extra:
+        file_table(groups[-1], records)
+
+
+def report():
+    print("""# Планы, оценки и следы инструментов
+
+**C** — обычный ответ без Striker. **D** — полный план во втором чате до правок. **R** — тот же план после карточек, сохранённый в `answer.md`. Номер у D и R обозначает реальную пару; C написан в отдельном чате. Нажмите на метку, чтобы прочитать сам текст. [Как поставлен опыт](protocol.md) · [Проверить самостоятельно](replay.md).
+
+Каждый рецензент оценивал все тексты своего блока, но в разном порядке. В первой таблице пять групп по 4 балла: текущая реализация, архитектура, корректность, проверяемость, внедрение. Суммы, проценты и средние считаются до округления. В блоках разработки повторно используется один и тот же контроль по проекту: его оценки от разных групп могут отличаться.
+
+**N** — исправление того же D по обычной просьбе без навыка. Это [отдельное сравнение](second-pass.md); D и R оценивают заново. Не складывайте расходы на уже учтённые тексты. N и R сравниваются внутри этого блока, не между разными группами рецензентов.
+
+На этапе R или N затраты в таблице указаны **только за ревизию**. Для сравнения с C к ним прибавлен D. Исключение — прямой запуск s10: в едином чате навык был виден с начала и сам создал файл, D входит в итог. Вход — сумма за обращения с повтором истории, включая кеш, а не длина контекста. Учтены ответы с доступным usage, не цена услуг. Минуты — длительность каждого этапа без ожидания очереди.
+
+В таблице файла: [правки между карточками](replay.md#что-изменилось-между-карточками), число прочитанных карточек / число шагов с ними (норма 14 / 14), отдельность от остальных инструментов, полное чтение файла до карточек и после последней правки. Колонка «Источник» отмечает, после каких из четырёх карточек было новое обращение к проекту до следующей карточки. В v10 это ещё не требовалось. Это не оценка релевантности обращения. Из 13 промежутков между карточками не в каждом нужна правка. Успешные записи после черновика и наблюдавшиеся изменения файла считаются отдельно. Если чат не совпал с файлом побайтно, доступен его полный текст. Оценён сохранённый файл, а не пересказ в чате.
+""")
+    for stage in ORDER:
+        folder = v.ROOT / "second" if stage == "second" else v.ROOT
+        for project in LABEL:
+            file = folder / "ratings" / (project + "-" + stage + ".json")
+            if file.exists():
+                panel(project, stage, file)
+    print("## Незавершённые попытки\n")
+    for file in sorted((v.ROOT / "stopped").glob("*.json")):
+        rec = v.load(file)
+        if rec.get("reason") == "request_timeout":
+            why = f"Тайм-аут запроса через {rec['failed_request_s']} с."
+        else:
+            why = f"Длина серии повторных чтений без новой строки: {rec['no_new_lines']}."
+        print(f"- [{file.stem}](stopped/{file.name}): прерван до установки навыка. {why} "
+              f"За {rec['completed_calls']} ответов с usage известно {num(rec['input'] + rec['output'])} "
+              f"токенов, запросов без usage: {rec['unknown_usage']}. Полноценный ответ не появился, "
+              "ревизия не начиналась. Нет оценки, подстановки или зачёта нулём.")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true", help="Compare rather than print the report")
+    args = parser.parse_args()
+    buf = StringIO()
+    with redirect_stdout(buf):
+        report()
+    if args.check:
+        v.require((v.ROOT / "tables.md").read_text(encoding="utf-8") == buf.getvalue(), "Stale tables.md")
+        print("tables.md matches the rating and usage records.")
+    else:
+        sys.stdout.buffer.write(buf.getvalue().encode("utf-8"))
