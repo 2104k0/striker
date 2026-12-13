@@ -84,12 +84,12 @@ def invoke(exe, model, prompt, env, agent, session=None, observe=None, record=No
     return events
 
 
-def warn_about_progress(events):
+def warn_about_progress(events, filename="before.md"):
     # capture() has already required exactly one public text in the final stop step.
     earlier = sum(json.loads(line)["type"] == "text" for line in events if line.strip()) - 1
     if earlier:
         print(f"Plan emitted {earlier} earlier text block(s). Only the final answer was saved; "
-              "check before.md against the original chat for omitted material.", file=sys.stderr)
+              f"check {filename} against the original chat for omitted material.", file=sys.stderr)
 
 
 def warn_about_review(result):
@@ -99,6 +99,42 @@ def warn_about_review(result):
     if result["changed"] and not result["edit_intervals"]:
         print("No successful edit between card reads. The file changed only after the last card.",
               file=sys.stderr)
+
+
+def clean_revision(project, expected=None):
+    """Check a trusted Git checkout at stage boundaries. Do not write the index."""
+    def git(*args):
+        try:
+            return subprocess.check_output(
+                ["git", "--no-optional-locks", "-c", "core.fsmonitor=false", *args],
+                cwd=project, stdin=subprocess.DEVNULL,
+            ).strip()
+        except (OSError, subprocess.CalledProcessError) as exc:
+            raise ValueError("--compare needs Git and a trusted checkout with a commit") from exc
+
+    if git("rev-parse", "--show-prefix"):
+        raise ValueError("Use --compare at the repository root")
+    revision = git("rev-parse", "--verify", "HEAD").decode("ascii")
+    if git("status", "--porcelain", "--untracked-files=normal"):
+        raise ValueError("--compare requires a clean checkout before and after each stage")
+    if expected is not None and revision != expected:
+        raise ValueError("HEAD changed while comparing plans")
+    return revision
+
+
+def control(exe, args, plain, originals):
+    print("Extra control: plain OpenCode Plan in a separate chat", file=sys.stderr, flush=True)
+    events = invoke(exe, args.model, args.question, plain, "plan",
+                    record=originals / "control.jsonl" if args.keep_events else None)
+    sid, text = capture.capture(events)
+    if any(tool not in audit.READ - {"skill"} for _, tool, _ in audit.steps(map(json.loads, events))):
+        raise ValueError("Unexpected tool in the control")
+    path = originals / "control.md"
+    with path.open("xb") as file:
+        file.write(text.encode("utf-8"))
+    print(f"Control: {path}", file=sys.stderr, flush=True)
+    warn_about_progress(events, path.name)
+    return sid
 
 
 def run(args):
@@ -113,6 +149,10 @@ def run(args):
         raise ValueError("Run from the target project's root, outside the Striker checkout")
     check_path(project)
     check_path(skill)
+    compare = getattr(args, "compare", False)
+    if compare and args.direct:
+        raise ValueError("--compare requires the two-stage workflow, not --direct")
+    commit = clean_revision(project) if compare else None
     base = json.loads(os.environ.get("OPENCODE_CONFIG_CONTENT") or "{}")
     if not isinstance(base, dict) or set(base) & {"permission", "agent", "skills", "tools"}:
         raise ValueError("Use a clean CLI profile without conflicting inline permissions or agents")
@@ -173,10 +213,20 @@ def run(args):
     if args.direct:
         prompt = f"Вызови навык striker. Временный файл плана: {target}. {args.question}"
     else:
+        if compare:
+            with (originals / "commit.txt").open("x", encoding="ascii") as file:
+                file.write(commit + "\n")
+            first = control(exe, args, plain, originals)
+            clean_revision(project, commit)
+            audit.catalog(inventory(exe, plain), False)
         print("1/2 OpenCode Plan", file=sys.stderr, flush=True)
         draft = invoke(exe, args.model, args.question, plain, "plan",
                        record=originals / "plan.jsonl" if args.keep_events else None)
         session, text = capture.capture(draft)
+        if compare:
+            if session == first:
+                raise ValueError("Control and draft must use separate chats")
+            clean_revision(project, commit)
         initial = text.encode("utf-8")
         with target.open("xb") as file:
             file.write(initial)
@@ -201,6 +251,10 @@ def run(args):
     if initial is None:
         raise ValueError("Missing complete draft before review")
     result = audit.audit(draft, events, saved, str(target), snapshot=initial)
+    if compare:
+        clean_revision(project, commit)
+        if (originals / "control.md").read_bytes() == initial:
+            print("Control and draft were identical in two separate chats.", file=sys.stderr)
     print(f"Checked {result['cards']} card turns; changed={result['changed']}; "
           f"chat equals file={result['chat_matches']}", file=sys.stderr)
     print(f"Source lookup first after cards {result['source_first']} of {result['checkpoints']}; "
@@ -212,6 +266,8 @@ def run(args):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", required=True, help="Your configured OpenCode provider/model")
+    parser.add_argument("--compare", action="store_true",
+                        help="Also generate a plain control in a separate chat (extra usage; clean Git root)")
     parser.add_argument("--direct", action="store_true", help="Single request with the skill visible up front")
     parser.add_argument("--keep-events", action="store_true",
                         help="Save private raw tool events next to before.md; these may include source code")
