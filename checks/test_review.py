@@ -12,6 +12,11 @@ SKILL = Path(__file__).resolve().parents[1] / "striker"
 FRAMING = ["01-framing/04.md", "01-framing/01-outcome.md", "01-framing/02.md", "01-framing/03.md"]
 CONDITIONS = "01-framing/05-critical-conditions.md"
 DECISION = ["decision/01-boundary.md", "decision/02-rivals.md", "decision/03-probe.md", "decision/04-sequence.md"]
+REPOSITORY = [
+    "repository/01-path.md", "repository/02-ownership.md", "repository/03-invariant.md",
+    "repository/04-rival.md", "repository/05-contract.md", "repository/06-failure.md",
+    "repository/07-resources.md", "repository/08-oracle.md", "repository/09-delivery.md",
+]
 COMPACT = ["compact/01-scope.md", "compact/02-decisive-check.md"]
 FINAL = "final-review.md"
 ANSWER = "Откат сохраняет исходный CSV.\n"
@@ -77,7 +82,8 @@ class ReviewLintTests(unittest.TestCase):
         result = self.run_lint("--routes", skill=clone)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout.splitlines(), [
-            "framing: 5", "viability: 5", "tradeoffs: 3", "evolution: 4", "decision: 4",
+            "framing: 5", "viability: 5", "tradeoffs: 3", "evolution: 4",
+            "repository: 9", "decision: 4",
             "compact: 2", "final: 1",
         ])
 
@@ -301,6 +307,49 @@ class ReviewLintTests(unittest.TestCase):
             self.assert_rejected(prefix + record(FINAL, C1="supported" + sep + "all good"), "supporting evidence")
             self.assert_rejected(prefix + record(FINAL, C1="conditional" + sep + "Missing text."), "qualification")
         self.assert_rejected(prefix + record(FINAL, C1="supported no separator"), "valid condition status")
+
+    def repository(self):
+        return journal("repository", "repository", protocol=4) + record(
+            REPOSITORY[0], **{"Condition C1": "Uncommitted changes must not displace a valid export."},
+        )
+
+    def test_repository_has_its_own_route_and_requires_conditions(self):
+        for version in (None, 1, 2, 3):
+            self.assert_rejected(journal("repository", "repository", protocol=version), "Protocol: 4")
+        self.assert_rejected(journal("repository", "framing", protocol=4), "Directions: repository")
+        self.assert_rejected(journal("full", "framing, repository", protocol=4), "Full directions")
+        self.assert_rejected(
+            journal("repository", "repository", protocol=4) + record(REPOSITORY[0]),
+            "Declare the decisive conditions",
+        )
+        self.assert_rejected(self.repository() + record(REPOSITORY[2]), "Expected " + REPOSITORY[1])
+        self.assert_rejected(self.repository() + record(FINAL), "Complete " + REPOSITORY[1])
+
+    def test_repository_next_visits_every_card_then_closes_conditions(self):
+        prefix = journal("repository", "repository", protocol=4)
+        for card in [*REPOSITORY, FINAL]:
+            self.log.write_text(prefix, encoding="utf-8")
+            step = self.run_lint("--next", str(self.answer))
+            self.assertEqual(step.returncode, 0, step.stderr)
+            self.assertEqual(step.stdout.strip(), "references/" + card)
+            if card == REPOSITORY[0]:
+                prefix = self.repository()
+            elif card != FINAL:
+                prefix += record(card)
+        self.assert_rejected(prefix + record(FINAL), "current finding: C1")
+        self.assert_rejected(prefix + record(FINAL, C1="conditional | Not in the text."), "qualification")
+        accepted = prefix + record(FINAL, C1="supported | Exercised failed writes on the staged copy.")
+        result = self.run_journal(accepted)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("9 direction cards", result.stdout)
+        self.assertEqual(self.run_lint("--next", str(self.answer)).stdout.strip(), "complete")
+
+    def test_repository_expansion_keeps_the_existing_register(self):
+        extra = "\n## Route update\nAdd: framing\nReason: Check an external dependency.\n"
+        prefix = self.repository() + extra + "".join(map(record, [*REPOSITORY[1:], *FRAMING, CONDITIONS]))
+        self.assert_rejected(prefix + record(FINAL), "current finding: C1")
+        result = self.run_journal(prefix + record(FINAL, C1="supported | Confirmed the write boundary."))
+        self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_protocol_three_keeps_both_original_routes(self):
         for log in (journal(protocol=3) + "".join(map(record, [*COMPACT, FINAL])),

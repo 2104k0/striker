@@ -1,0 +1,46 @@
+# File mode: journal format
+
+Use this header for a code-backed architecture plan:
+
+```text
+# Striker review log
+
+## Route
+Protocol: 4
+Mode: repository
+Directions: repository
+Reason: Establish the current data path and test the proposed integration against it.
+```
+
+For earlier routes use `Protocol: 3`, with mode/directions `decision` / `decision`, `compact` / `compact` or `full` / `framing, viability, tradeoffs, evolution`. Omit unused optional full directions and explain material omissions in Reason. Keep the route header once. Every opened card, including confirmations and final, needs a finding.
+
+Use the exact card path **without** `references/` as the heading. Each field is a single line. Copy excerpts verbatim in their **original language**; no translation, commentary or ellipses inside an excerpt. Keep the literal `answer:` or `request:` prefix after `Target:` followed by an exact excerpt, without extra quotes. Example:
+
+```text
+## 01-framing/05-critical-conditions.md
+Status: confirmed
+Basis: derived
+Target: answer: Validate the staged export before replacing the original.
+Check: Traced a malformed last row through the proposed publication sequence.
+Result: Validation fails before replacement, leaving the original intact.
+Condition C1: Any failed validation must preserve the original bytes.
+```
+
+Use `observed` for inspected evidence, `derived` for calculations or deductions, `predicted` for an untested forecast. Mark the basis of the decisive finding. Choose one status:
+
+- `confirmed` — state why the wording survives.
+- `corrected` — edit the draft. Add `Before:` and `After:` with exact changed excerpts (include surrounding text for an insertion). Explain the effect.
+- `unresolved` — qualify the public answer; add `Qualifier:` with that exact public wording.
+- `not-applicable` — show which prerequisite is absent. Never use on final.
+
+### Conditions and changes
+
+The **first repository or decision card** or **last framing card** registers independent conditions as `Condition C1:`, `Condition C2:`, etc., each with a failure boundary. Add a new ID only for a genuinely independent failure condition, not for each new suggestion or check. Reuse existing IDs for the same condition; never redeclare. `Condition C1:` defines the test once; subsequent findings start with `C1:`, not `Condition C1:`. A simple compact run needs no IDs. Record each finding as one field per ID:
+
+- `C1: supported | evidence for the current wording`
+- `C1: conditional | exact public qualification naming the missing evidence and dependent decision`
+- `C1: recheck | changed premise invalidating the earlier finding`
+
+A proposed test can support a **plan to test**, not the premise being tested. Keep unmeasured outcomes conditional. If a premise changes, mark affected IDs for recheck and resolve them against current evidence. If further depth is needed, after recording the active card append `## Route update` with `Add:` listing unselected full directions in table order and `Reason:` naming the new risk. Complete already queued cards before additions. In context-only mode adjust the queue directly.
+
+After interruption, read both files. Resume at the last complete record; repair an interrupted edit only from evidence you can recover, otherwise recheck. If the journal is unrecoverable, restart explicitly from the saved draft. Use `--next` to resume when available.

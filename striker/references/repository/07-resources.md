@@ -1,0 +1,9 @@
+# Bound the whole operation
+
+Identify the limiting resource on the real path. Inspect the loop, retention policy, allocation, scheduling or configuration that controls it. Define the size of the work and how it can grow. Include a realistic worst mix: skewed input, a slow consumer, multiple active instances, or an expensive fallback if relevant.
+
+Estimate the dominant time, space or operational cost of the proposed change. Include the work around the core algorithm, and account for what remains pending while the system is blocked. Name a bound, the mechanism enforcing it and the observable behaviour at exhaustion. A faster kernel does not prove a system-level latency promise.
+
+If the budget is unknown, give a decisive measurement on a stated workload and how it changes the choice. Keep user constraints, estimates and proposed engineering targets distinct. Do not invent benchmark results, dates or arbitrary release cutoffs.
+
+[Next card](08-oracle.md)

@@ -2,7 +2,7 @@
 
 **Plan the next move, test the strongest alternative and decide what would change your mind.**
 
-Striker is an Agent Skill for Codex and OpenCode. One model drafts a usable answer, tests the assumptions behind it and returns a revised plan. The aim is better decisions: what to do next, what to defer and what to do if the first test fails or proves inconclusive. It needs no external model, API key or background agent. It does not change model settings or grant permission to implement a plan.
+Striker is an Agent Skill for Codex and OpenCode. One model checks an engineering decision against evidence. For architecture work in an existing repository, it builds the plan while tracing the real implementation. The aim is better decisions: what to do next, what to defer and what to do if the first test fails or proves inconclusive. It needs no external model, API key or background agent. It does not change model settings or grant permission to implement a plan.
 
 > **Beta.** The checker verifies structure, not truth. One model can repeat its own mistake. Judge a review by the evidence that changed or sustained the decision, not the number of cards.
 
@@ -32,11 +32,30 @@ I need a working build every evening. Plan only.
 
 | Route | Cards including final | Choose it for |
 | --- | ---: | --- |
-| `full` | 6–18 | Default for architecture, open-ended planning, interdependent decisions and complex implementation. |
+| `repository` | 10 | Default for an architectural change, large feature, redesign or migration in code the agent can inspect. |
+| `full` | 6–18 | Other architecture, open-ended planning, interdependent decisions and complex implementation. |
 | `decision` | 5 | A bounded choice with known dependencies, or an explicit request for this route. |
 | `compact` | 3 | One decisive check on a small, reversible task. |
 
-Let the skill choose, or name the route. **A two-day plan can still require the full review.** On `full` the model checks the framing, then follows the relevant directions in order. A plan with feasibility constraints, live alternatives and long-term consequences should use all four:
+Let the skill choose, or explicitly name the route. A short deadline does not make an architectural decision simple.
+
+### Working in a repository
+
+In OpenCode Plan, open the target checkout, start a new chat and ask:
+
+```text
+Вызови навык striker. Хочу добавить отмену уже запущенного импорта
+без потери подтверждённых данных. Составь инженерный план реализации
+в текущем репозитории. Код пока не меняй.
+```
+
+[Start with one operation](striker/references/repository/01-path.md), not a directory survey. The nine linked checks follow its real caller and consumer, identify state ownership and the invariant, challenge the architecture with a smaller alternative, design one usable integration slice, then check failure, resource bounds, tests and rollout. A shared final card reviews the plan as a whole. Each card is read separately; the model chooses the code to inspect, not a workflow server. The first implementation step should address the actual missing guarantee, not rebuild a capability that already exists.
+
+Use the default when you want an engineering plan. Request `full` explicitly for the broader generic route, or `decision` for one bounded choice. To audit what happened, inspect successful card reads **and** the intervening source checks; opening every file is not proof of good work.
+
+### Broader planning
+
+**A two-day plan can still require the full review.** On `full` the model checks the framing, then follows the relevant directions in order. A plan with feasibility constraints, live alternatives and long-term consequences should use all four:
 
 1. **Framing:** What decision is due now? What needs evidence before committing?
 2. **Viability:** What actually causes the problem? Can the proposed test distinguish success from a misleading proxy? Do the independent limits and deadlines hold?
@@ -48,7 +67,7 @@ The user gets the answer, not the journal. In a read-only planning session, Stri
 
 ## Verification
 
-The optional Python 3 helper only reads files. After an append, `--next` checks the recorded prefix, latest excerpt and current qualifications against the draft. It prints the next relative card path or `complete`; on a malformed record it exits with code 2 instead of advancing. `--answer` requires a completed journal. Protocol 3 adds `decision`; old protocol 1 and 2 journals remain readable.
+The optional Python 3 helper only reads files. After an append, `--next` checks the recorded prefix, latest excerpt and current qualifications against the draft. It prints the next relative card path or `complete`; on a malformed record it exits with code 2 instead of advancing. `--answer` requires a completed journal. Protocol 4 adds `repository`. [File-mode instructions](striker/references/journal.md) include its header. Protocols 1–3 remain readable; older routes use protocol 3 for new journals.
 
 ```sh
 python striker/scripts/review.py --next path/to/answer.md

@@ -6,7 +6,8 @@ import re
 from pathlib import Path
 
 FULL = ("framing", "viability", "tradeoffs", "evolution")
-KEYS = (*FULL, "decision", "compact", "final")
+KEYS = (*FULL, "repository", "decision", "compact", "final")
+REPOSITORY_START = "repository/01-path.md"
 FINAL = "final-review.md"
 DECISION_START = "decision/01-boundary.md"
 CONDITIONS_CARD = "01-framing/05-critical-conditions.md"
@@ -34,7 +35,7 @@ def read(path):
 def routes(skill):
     entries = ENTRY.findall(read(skill / "SKILL.md"))
     if tuple(key for key, _ in entries) != KEYS:
-        raise ValueError("The route table in SKILL.md must contain all seven keys in order.")
+        raise ValueError("The route table in SKILL.md must contain all eight keys in order.")
     references = (skill / "references").resolve()
     resolved = {}
     seen = set()
@@ -61,6 +62,8 @@ def routes(skill):
                 break
             path = (path.parent / following[0]).resolve()
         resolved[key] = chain
+    if resolved["repository"][0] != REPOSITORY_START:
+        raise ValueError(f"Repository must start with {REPOSITORY_START}.")
     if resolved["decision"][0] != DECISION_START:
         raise ValueError(f"Decision must start with {DECISION_START}.")
     if resolved["final"] != [FINAL]:
@@ -158,7 +161,7 @@ def check_log(text, answer, declared, *, next_card=False):
         raise ValueError("Start the journal with one Route block.")
     field(settings, "Reason")
     protocol = settings.get("Protocol", "1")
-    if protocol not in ("1", "2", "3"):
+    if protocol not in ("1", "2", "3", "4"):
         raise ValueError(f"Unsupported journal protocol: {protocol}.")
     track_conditions = protocol != "1"
     if not track_conditions:
@@ -166,8 +169,12 @@ def check_log(text, answer, declared, *, next_card=False):
         declared = {key: [card for card in cards if card != CONDITIONS_CARD] for key, cards in declared.items()}
     mode = field(settings, "Mode")
     directions = field(settings, "Directions")
-    if mode == "decision":
-        if protocol != "3" or directions != "decision":
+    if mode == "repository":
+        if protocol != "4" or directions != "repository":
+            raise ValueError("Repository requires Protocol: 4 and Directions: repository.")
+        selected = ["repository"]
+    elif mode == "decision":
+        if protocol not in ("3", "4") or directions != "decision":
             raise ValueError("Decision requires Protocol: 3 and Directions: decision.")
         selected = ["decision"]
     elif mode == "compact" and directions == "compact":
@@ -177,7 +184,7 @@ def check_log(text, answer, declared, *, next_card=False):
         if selected[0] != "framing":
             raise ValueError("Full review starts with framing.")
     else:
-        raise ValueError("Select decision, full or compact and its valid directions.")
+        raise ValueError("Select repository, decision, full or compact and its valid directions.")
 
     queued = [card for key in selected for card in declared[key]]
     conditions = {}
@@ -220,9 +227,9 @@ def check_log(text, answer, declared, *, next_card=False):
                     raise ValueError(f"Expected {expected}.")
                 latest_excerpt = receipt(fields, final=False)
                 if track_conditions:
-                    # Framing added after a decision already has a register.
-                    starts_register = heading == DECISION_START or (
-                        heading == CONDITIONS_CARD and mode != "decision"
+                    # A route with its own register need not redeclare it after expansion.
+                    starts_register = heading in (REPOSITORY_START, DECISION_START) or (
+                        heading == CONDITIONS_CARD and mode not in ("decision", "repository")
                     )
                     if starts_register and not any(key.startswith("Condition ") for key in fields):
                         raise ValueError("Declare the decisive conditions in this record.")
