@@ -1,0 +1,28 @@
+{
+  "jsb-dev": [
+    [
+      "jsb-v1",
+      "jsb-b01",
+      "jsb-v2",
+      "jsb-v0"
+    ],
+    [
+      "jsb-b01",
+      "jsb-v0",
+      "jsb-v1",
+      "jsb-v2"
+    ],
+    [
+      "jsb-v0",
+      "jsb-v2",
+      "jsb-b01",
+      "jsb-v1"
+    ],
+    [
+      "jsb-v2",
+      "jsb-v1",
+      "jsb-v0",
+      "jsb-b01"
+    ]
+  ]
+}
