@@ -17,6 +17,8 @@ import changes
 
 ROOT = Path(__file__).resolve().parent
 PROJECTS = {
+    "rg": "3e85c6c148fdce38a99ceeb9d2780dc7b03b4a4f",
+    "httpx": "e347fb5e93b91f7cf63a575f595f33db8d90fe20",
     "jsb": "b67c47b0530c66e3a15d2c40d6c210f1272a911b",
     "owui": "f8e9e6cef585b4bb83029d717ac4bef47ddb2a28",
 }
