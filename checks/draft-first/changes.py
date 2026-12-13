@@ -33,11 +33,26 @@ def replay(initial, edits, snapshots):
     return versions
 
 
+def files(run):
+    """Locate a review, its real starting text (possibly shared) and its edits."""
+    require(re.fullmatch(r"[a-z]+-[svfxn][0-9]+", run), "Expected a review ID")
+    project, tag = run.split("-")
+    shelf, origin = ROOT, tag
+    if tag.startswith("n"):
+        shelf, origin = ROOT / "second", "f" + tag[1:]
+    elif tag in ("f13", "x13"):
+        shelf, origin = ROOT.parent / "focus", "f13"
+    suffix = "-before.md" if tag.startswith("s") else "-draft.md"
+    start = ROOT if tag.startswith("n") else shelf
+    return (shelf / project / (tag + ".json"), start / project / (origin + suffix),
+            shelf / "changes" / (run + ".json"))
+
+
 def checked_versions(trace_path, trace):
-    stem = trace_path.stem
-    suffix = "-before.md" if trace["phase"] == "direct" else "-draft.md"
-    first = trace_path.with_name(stem + suffix).read_bytes().decode("utf-8")
-    edits = json.loads((ROOT / "changes" / (trace["run"] + ".json")).read_bytes())
+    expected, draft, delta = files(trace["run"])
+    require(expected == trace_path.resolve(), "Wrong trace for this run")
+    first = draft.read_bytes().decode("utf-8")
+    edits = json.loads(delta.read_bytes())
     versions = replay(first, edits, trace["snapshots"])
     require(versions[-1].encode("utf-8") == trace_path.with_suffix(".md").read_bytes(),
             "Last snapshot differs from the published result")
@@ -64,10 +79,9 @@ def main():
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--card", type=int, help="Diff after the Nth card and before the next, starting at 1")
     group.add_argument("--snapshot", type=int, help="Emit the complete observed version N; 0 = original")
+    group.add_argument("--diff", action="store_true", help="Diff the full original and final files")
     args = parser.parse_args()
-    require(re.fullmatch(r"[a-z]+-[svfx][0-9]+", args.run), "Expected a review ID")
-    project, tag = args.run.split("-")
-    path = ROOT / project / (tag + ".json")
+    path, _, _ = files(args.run)
     trace = json.loads(path.read_bytes())
     require(trace["run"] == args.run, "Wrong trace")
     versions = checked_versions(path, trace)
@@ -75,18 +89,23 @@ def main():
         require(0 <= args.snapshot < len(versions), "No such snapshot")
         sys.stdout.buffer.write(versions[args.snapshot].encode("utf-8"))
         return
-    windows = list(intervals(trace))
-    if args.card is not None:
+    ordinary = "-n" in args.run
+    if ordinary and args.card is not None:
+        parser.error("The plain second pass has no cards; use --diff or --snapshot")
+    if args.diff or ordinary:
+        name, a, b = args.run, 0, len(versions) - 1
+    else:
+        windows = list(intervals(trace))
+        if args.card is None:
+            for i, step, name, a, b in windows:
+                print(f"{i:2}  step {step:3}  {name:23} snapshots {a} -> {b}")
+            return
         require(1 <= args.card <= len(windows), "No such card")
         _, _, name, a, b = windows[args.card - 1]
-        # Render only; --snapshot preserves exact bytes including the last newline.
-        lines = unified_diff(versions[a].splitlines(), versions[b].splitlines(),
-                             f"before {name} #{a}", f"after {name} #{b}", lineterm="")
-        for line in lines:
-            print(line)
-        return
-    for i, step, name, a, b in windows:
-        print(f"{i:2}  step {step:3}  {name:23} snapshots {a} -> {b}")
+    # Render only; --snapshot preserves exact bytes including the last newline.
+    for line in unified_diff(versions[a].splitlines(), versions[b].splitlines(),
+                             f"before {name} #{a}", f"after {name} #{b}", lineterm=""):
+        print(line)
 
 
 if __name__ == "__main__":
