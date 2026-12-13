@@ -317,6 +317,18 @@ def stopped(path):
     require(r["agent"] == "plan" and not r["completed_answer"] and not r["observed_striker"]
             and r["skill_in_messages"] == r["skill_in_tools"] == 0 and r["temperature"] == 0
             and r["catalog"] == ["customize-opencode"] and r["model"] == MODEL, f"{name}: interrupted controls")
+    if r.get("reason") == "request_timeout":
+        steps = r["steps"]
+        require(r["exit_status"] != 0 and r["opencode_error"] == "The operation timed out."
+                and r["request_timeout_ms"] == 420000 and r["failed_request_s"] >= 419
+                and r["requests"] == r["completed_calls"] + 1 == len(steps) + 1
+                and r["unknown_usage"] == 1, f"{name}: timeout evidence")
+        require([s["n"] for s in steps] == list(range(1, len(steps) + 1))
+                and all(0 <= s["cached"] <= s["input"] and s["output"] >= 0 for s in steps)
+                and all(sum(s[k] for s in steps) == r[k] for k in ("input", "output", "cached")),
+                f"{name}: invalid partial usage")
+        print(f"{name}: no answer, request timed out, {usage(r)} known tokens")
+        return r
     require(r["rule_commit"] == "153f0ad236c3d023c3b4d05e4a7149c5de9e3267"
             and r["requests"] == r["completed_calls"] + r["unknown_usage"] and r["unknown_usage"] >= 0
             and 0 <= r["cached"] <= r["input"] and r["output"] > 0, f"{name}: rule or usage")
