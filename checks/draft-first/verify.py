@@ -21,6 +21,7 @@ PROJECTS = {
 PILOTS = {
     "v10": "4b0cc0c557fea4a2f96ff0f18c3d6539713ee8d600ab003074b1e774026c343e",
     "v11": "b0eec2c8776ed2fb59636b58df0b2aca869ed8a6733118e9a3941490e8db80ba",
+    "v12": "5a1bc8a80cf5ee806d2cb2b52690070f652d67abc0f8f523bc76b7c2ff344a91",
 }
 MODEL = "deepseek/deepseek-v4.1-flash-1017"
 REVIEW = ("Вызови навык striker. Готовый план из предыдущего ответа сохранён в /review/answer.md. "

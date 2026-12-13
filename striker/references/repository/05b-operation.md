@@ -10,6 +10,8 @@ Pick the relevant kind of work:
 - **Shared or concurrent work.** State the identity and authority of each actor, the scope of each version and what is authoritative after failure. Where is the order enforced? Reusing an earlier result needs a freshness check. Demonstrate that delayed, repeated and final actions obey the rule, including paths that bypass the ordinary handler.
 - **Other transformations.** State the input, intermediate state and update rule. Show exactly how to produce the next output. Account for the decisive conversion or exclusion.
 
+**Make a prediction.** Pick the smallest legal input on which the full operation and an attractive shortcut should differ. Derive the promised result from the user's requirement or an independent rule, before using your proposed implementation to predict its output. Identify what the caller can actually observe. Preserve that prediction for the test.
+
 **Check in the project.** Read the first consumer that would be wrong if the old assumption persisted. Replace, adapt or explicitly exclude it. Do not silently leave that combination enabled.
 
 **Edit the saved plan where needed.** Replace the vaguest step in the draft with the actual transition: owner, inputs, update, old step disabled and result. Keep the equation or executable sequence there.

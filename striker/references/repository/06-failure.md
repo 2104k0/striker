@@ -6,6 +6,8 @@ For concurrent work, place a competing update **in the gap** and make it the las
 
 Standard of proof, not a prescribed architecture: a new index built from a snapshot can miss a deletion during the build. Reading a newer counter after the snapshot is unsafe. A snapshot tied to a log position plus retained changes from that same cut allows the builder to apply the deletion before switching readers. If retention expires, the builder must not publish the incomplete index. Find the equivalent boundary in this project.
 
+Check the first call, a pause or interruption and the first call after restart where relevant. Identify which state must be initialized, retained, invalidated or reconstructed. If recovery proposes using prior work, show why it is still valid for the new inputs. Otherwise stop at the last consistent state and describe what the user sees. A failure policy that changes the normal guarantee must also change the acceptance condition.
+
 **Check in the project.** Find the actual exceptional path or guard. Trace the effect through it and repair the weakest point. Keep the concrete failure and resolution for the plan.
 
 **Edit the saved plan where needed.** Repair the failure path in the design and its test rather than appending a warning. A recovery claim needs both a retrievable state and a check on the actor allowed to use it. If work might already have happened, specify how to tell rather than blindly repeating it.
