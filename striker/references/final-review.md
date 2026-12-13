@@ -13,7 +13,7 @@ A CLI plan may promise that invalid input leaves the user's CSV unchanged while 
 
 ### When the deliverable is a plan
 
-Rebuild the public plan around the decisions the reader must make, not the order of the cards. Lead with what to do next, why it beats the strongest alternative and what to defer. Connect each consequential step to a prerequisite, observable result and next decision. Show how a failed **or inconclusive** check changes the remaining work while preserving a usable fallback. Distinguish user requirements, measured facts, derived bounds and proposed timeboxes. Replace superseded advice instead of appending exceptions. Give each decision rule one authoritative formulation, especially in the timeline and fallback. Remove duplicate checklists; keep enough detail to begin without another design meeting.
+Rebuild the public plan around the decisions the reader must make, not the order of the cards. Lead with what to do next, why it beats the strongest alternative and what to defer. Connect each consequential step to a prerequisite, observable result and next decision. Show how a failed **or inconclusive** check changes the remaining work while preserving a usable fallback. Distinguish user requirements, measured facts, derived bounds and proposed timeboxes. Cut new work that has no time slot or displaces a required check. Keep future extensions out of the critical path. Replace superseded advice instead of appending exceptions. Give each decision rule one authoritative formulation, especially in the timeline and fallback. Remove duplicate checklists; keep enough detail to begin without another design meeting.
 
 ## Record before finishing
 
