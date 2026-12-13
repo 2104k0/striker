@@ -1,0 +1,68 @@
+"""Compile the tested JSBSim revision in a temporary directory, run the CG fixture.
+
+Requires a local Git checkout, Python 3.12+, GCC/G++ with C++17 and system
+Expat headers/library. No build scripts, package downloads or aircraft assets.
+"""
+from argparse import ArgumentParser
+from concurrent.futures import ThreadPoolExecutor
+from io import BytesIO
+from pathlib import Path
+import os
+import shutil
+import subprocess
+import tarfile
+import tempfile
+
+REV = "b67c47b0530c66e3a15d2c40d6c210f1272a911b"
+HERE = Path(__file__).resolve().parent
+
+
+def reproduce(repo, work):
+    data = subprocess.check_output(
+        ["git", "--no-replace-objects", "-C", str(repo), "archive", "--format=tar", REV, "src"]
+    )
+    with tarfile.open(fileobj=BytesIO(data), mode="r:") as tar:
+        if not all(m.isfile() or m.isdir() for m in tar):
+            raise ValueError("Unexpected links in the pinned source tree")
+        tar.extractall(work, filter="data")
+    src = work / "src"
+    sources = sorted(p for p in src.rglob("*")
+                     if p.suffix in (".cpp", ".cxx") and p.name != "JSBSim.cpp"
+                     and p.name in (p.parent / "CMakeLists.txt").read_text(encoding="utf-8"))
+    sources += [src / "models/atmosphere/MSIS" / f for f in ("nrlmsise-00.c", "nrlmsise-00_data.c")]
+    if len(sources) != 105:
+        raise ValueError("Unexpected number of library source files")
+    cpp = ["g++", "-std=c++17", "-O0", "-I", str(src), "-DSYSTEM_EXPAT",
+           '-DJSBSIM_VERSION="1.3.4.dev1"']
+
+    def build(source):
+        obj = work / ("_".join(source.relative_to(src).parts) + ".o")
+        compiler = ["gcc", "-O0"] if source.suffix == ".c" else cpp
+        subprocess.run(compiler + ["-c", str(source), "-o", str(obj)], cwd=work, check=True)
+        return str(obj)
+
+    print(f"Compiling {len(sources)} source files at {REV}...", flush=True)
+    with ThreadPoolExecutor(2) as pool:
+        objects = list(pool.map(build, sources))
+    shutil.copyfile(HERE / "fixture.xml", work / "fixture.xml")
+    exe = work / "witness"
+    subprocess.run(cpp + [str(HERE / "witness.cpp"), *objects, "-o", str(exe), "-lexpat", "-lm"],
+                   cwd=work, check=True)
+    result = subprocess.run([str(exe)], cwd=work, env=dict(os.environ, JSBSIM_DEBUG="0"),
+                            timeout=15, capture_output=True, text=True)
+    print(result.stdout.strip())
+    expected = [
+        "initial cg_in=0 Jyy=18 expected=18",
+        "first cg_in=12 Jyy=15 expected=12",
+        "second cg_in=12 Jyy=12 expected=12",
+    ]
+    if result.returncode != 1 or result.stdout.splitlines()[-3:] != expected:
+        raise RuntimeError(f"Different result ({result.returncode}): {result.stderr}")
+    print("Reproduced the first-step discrepancy, not an engine correctness pass.")
+
+
+if __name__ == "__main__":
+    parser = ArgumentParser(description=__doc__)
+    parser.add_argument("checkout", type=Path)
+    with tempfile.TemporaryDirectory() as tmp:
+        reproduce(parser.parse_args().checkout, Path(tmp))

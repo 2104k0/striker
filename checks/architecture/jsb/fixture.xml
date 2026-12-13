@@ -1,0 +1,25 @@
+<?xml version="1.0"?>
+<fdm_config version="2.0" name="Three inert masses" release="ALPHA">
+  <fileheader/>
+  <metrics/>
+  <mass_balance>
+    <ixx unit="SLUG*FT2">10</ixx>
+    <iyy unit="SLUG*FT2">10</iyy>
+    <izz unit="SLUG*FT2">10</izz>
+    <emptywt unit="LBS">32.174049</emptywt>
+    <location name="CG" unit="IN"><x>0</x><y>0</y><z>0</z></location>
+    <pointmass name="payload">
+      <weight unit="LBS">32.174049</weight>
+      <location unit="IN"><x>-24</x><y>0</y><z>0</z></location>
+    </pointmass>
+  </mass_balance>
+  <ground_reactions/>
+  <propulsion>
+    <tank type="FUEL" name="stationary">
+      <location unit="IN"><x>24</x><y>0</y><z>0</z></location>
+      <capacity unit="LBS">32.174049</capacity>
+      <contents unit="LBS">32.174049</contents>
+    </tank>
+  </propulsion>
+  <aerodynamics/>
+</fdm_config>
