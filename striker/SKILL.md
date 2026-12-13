@@ -46,7 +46,7 @@ Reason: Compare viable designs, verify their constraints, and protect existing d
 ## Review one card at a time
 
 1. Read only the next named file relative to this skill in its own tool call. Wait for the result. Follow its single next link; at a chain's end continue with the next selected direction, then final. Reopen cards for each new request.
-2. Identify a concrete observation that would change the draft. Check it using a source, calculation, trace or representative test. Reuse an earlier result only for the same scope. Correct the public draft and dependent claims together.
+2. Identify a concrete observation that would change the draft. Check it using a source, calculation, trace or representative test. Reuse an earlier result only for the same scope. Correct the public draft and dependent claims together. A check need not add text: keep supporting details in the log unless they change what the reader should do or believe.
 3. **Stop after each card.** In file mode, save any corrections to `answer.md` and append that card’s record to `review-log.md` in a separate call. Both must succeed before the next read. Never batch records at the end. Every opened card, including a confirmation and final, needs a finding. Record verifiable facts, not a reasoning transcript.
 4. If the Python helper is available in file mode, finish each append call with `python <skill>/scripts/review.py --next <scratch>/answer.md`. It validates the saved prefix and prints the next path or `complete`, never the next card’s text. Fix malformed records before proceeding. Without it, check the same fields manually.
 
@@ -73,7 +73,7 @@ Use `observed` for inspected evidence, `derived` for calculations or deductions,
 
 ### Conditions and changes
 
-The **first decision card** or **last framing card** registers independent conditions as `Condition C1:`, `Condition C2:`, etc., each with a failure boundary. Add newly discovered conditions on later cards. Reuse IDs, never redeclare. `Condition C1:` defines the test once; subsequent findings start with `C1:`, not `Condition C1:`. A simple compact run needs no IDs. Record each finding as one field per ID:
+The **first decision card** or **last framing card** registers independent conditions as `Condition C1:`, `Condition C2:`, etc., each with a failure boundary. Add a new ID only for a genuinely independent failure condition, not for each new suggestion or check. Reuse existing IDs for the same condition; never redeclare. `Condition C1:` defines the test once; subsequent findings start with `C1:`, not `Condition C1:`. A simple compact run needs no IDs. Record each finding as one field per ID:
 
 - `C1: supported | evidence for the current wording`
 - `C1: conditional | exact public qualification naming the missing evidence and dependent decision`
