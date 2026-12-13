@@ -107,10 +107,14 @@ def panel(p, stage, file):
                                  steps=direct["steps"][:direct["snapshots"][0]["n"]])
         else:
             records[name] = v.load(v.ROOT / (path(name) + ".json"))
-    grades = v.validate_ratings(v.load(file), sum(groups, []), records)
+    skipped = v.omissions(p, stage)
+    grades = v.validate_ratings(v.load(file), sum(groups, []), records, skipped)
     print(f"## {LABEL[p]} · {STAGE.get(stage, 'разработка ' + stage)}\n")
     print(f"[Запрос]({folder}/question.md) · [Рубрика]({folder}/rubric.md) · "
           f"[Оценки, SHA-256 и порядок]({file.relative_to(v.ROOT).as_posix()})\n")
+    if skipped:
+        print("**Неполная серия.** В исходной перестановке без текста: "
+              + ", ".join(sorted(skipped)) + ". У каждого рецензента эти места пропущены.\n")
     head("План | Среднее /20 | По рецензентам | Группа 1 | 2 | 3 | 4 | 5")
     scores = {}
     for label, name in labels:
@@ -131,7 +135,8 @@ def panel(p, stage, file):
         print(f"R−C **{r-c:+.2f}** ({100*result['relative']:+.1f}%). "
               f"R−D **{r-d:+.2f}**, по каждому плану: {gains}.")
         print(f"Токены: контроль {num(total)}, черновик {num(draft)}, "
-              f"весь путь до готового файла {num(both)} ({both/total:.2f}× контроля).\n")
+              f"весь путь до готового файла {num(both)} "
+              f"({result['per_plan'][2]/result['per_plan'][0]:.2f}× контроля на готовый план).\n")
     phase_table(labels, records)
     if not extra:
         file_table(groups[-1], records)
@@ -159,7 +164,9 @@ def report():
     print("## Незавершённые попытки\n")
     for file in sorted((v.ROOT / "stopped").glob("*.json")):
         rec = v.load(file)
-        if rec.get("reason") == "request_timeout":
+        if rec.get("reason") == "repeated_read_groups":
+            why = f"Повторяющиеся группы чтения разных файлов: {rec['identical_groups']} шагов подряд."
+        elif rec.get("reason") == "request_timeout":
             why = f"Тайм-аут запроса через {rec['failed_request_s']} с."
         else:
             why = f"Длина серии повторных чтений без новой строки: {rec['no_new_lines']}."

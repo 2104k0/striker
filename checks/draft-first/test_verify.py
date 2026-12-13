@@ -56,6 +56,24 @@ class PresentationChecks(unittest.TestCase):
     def test_balanced(self):
         self.assertEqual(len(self.check(self.rows)), 6)
 
+    def test_missing_draft_preserves_six_slots_without_grades(self):
+        rows = deepcopy(self.rows)
+        names = self.names[:4]
+        omitted = {"e": "e", "f": "e"}
+        records = {k: self.records[k] for k in names}
+        for row in rows:
+            for i, item in enumerate(row):
+                if item["run"] in omitted:
+                    row[i] = {"run": item["run"], "omitted": "e"}
+        grades = verify.validate_ratings(rows, names, records, omitted)
+        self.assertEqual(list(grades), names)
+        self.assertTrue(all(len(g) == 6 for g in grades.values()))
+        with self.assertRaisesRegex(ValueError, "Existing text"):
+            verify.validate_ratings(rows, names, self.records, omitted)
+        next(item for item in rows[0] if "omitted" in item)["grades"] = [0] * 10
+        with self.assertRaisesRegex(ValueError, "invalid empty"):
+            verify.validate_ratings(rows, names, records, omitted)
+
     def test_wrong_text_or_grade(self):
         for changes in ({"sha256": verify.audit.digest("other")}, {"grades": [1] * 9},
                         {"grades": [0] * 9 + [3]}, {"grades": [True] * 10}):

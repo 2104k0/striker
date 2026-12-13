@@ -244,6 +244,20 @@ def inspect_run(path, installed, frozen):
     return r
 
 
+def omissions(project, phase):
+    """Keep the original six slots. A missing first answer also blocks its review."""
+    if phase != "confirm":
+        return {}
+    skipped = {}
+    for path in (ROOT / "stopped").glob(project + "-*.json"):
+        tag = path.stem
+        if re.fullmatch(project + r"-b[0-9]+", tag):
+            skipped[tag] = tag
+        elif re.fullmatch(project + r"-f[0-9]+-draft", tag):
+            skipped[tag] = skipped[tag.removesuffix("-draft")] = tag
+    return skipped
+
+
 def conditions(project, phase):
     if phase == "confirm":
         controls = ["b02", "b03"] if project in {"jsb", "owui"} else ["b01", "b02"]
@@ -251,20 +265,28 @@ def conditions(project, phase):
     else:
         controls, reviewed = ["d01"], [phase]
     drafts = [s + ("-before" if s.startswith("s") else "-draft") for s in reviewed]
-    return [[project + "-" + tag for tag in group] for group in (controls, drafts, reviewed)]
+    skipped = omissions(project, phase)
+    return [[project + "-" + tag for tag in group if project + "-" + tag not in skipped]
+            for group in (controls, drafts, reviewed)]
 
 
-def validate_ratings(rows, names, records):
-    n = len(names)
+def validate_ratings(rows, names, records, omitted=None):
+    omitted = omitted or {}
+    require(not (set(omitted) & set(records)), "Existing text cannot be omitted")
+    members = set(names) | set(omitted)
+    n = len(names) + len(omitted)
     require(n in {3, 6} and len(rows) == n, "Missing reviewer")
     result = {name: [] for name in names}
     orders = []
     for row in rows:
         order = [item["run"] for item in row]
-        require(len(order) == n and set(order) == set(names), "Wrong members")
+        require(len(order) == n and set(order) == members, "Wrong members")
         orders.append(order)
         for item in row:
             name = item["run"]
+            if name in omitted:
+                require(item == {"run": name, "omitted": omitted[name]}, f"{name}: invalid empty slot")
+                continue
             r = records[name]
             require(item["sha256"] == r.get("saved_sha256", r["answer_sha256"]),
                     f"{name}: rating for different text")
@@ -272,7 +294,7 @@ def validate_ratings(rows, names, records):
             require(len(scores) == 10 and all(type(x) is int and 0 <= x <= 2 for x in scores),
                     f"{name}: invalid grade")
             result[name].append(scores)
-    require(all(set(col) == set(names) for col in zip(*orders)), "Unbalanced positions")
+    require(all(set(col) == members for col in zip(*orders)), "Unbalanced positions")
     if n == 6:
         adj = Counter((a, b) for order in orders for a, b in zip(order, order[1:]))
         require(len(adj) == n * (n - 1) and set(adj.values()) == {1}, "Unbalanced neighbours")
@@ -289,6 +311,8 @@ def summarize(grades, records, groups):
     complete = t[2] if records[r[0]]["phase"] == "direct" else t[1] + t[2]
     return {
         "means": v, "tokens": [t[0], t[1], complete],
+        "counts": list(map(len, groups)),
+        "per_plan": [t[0] / len(c), t[1] / len(d), complete / len(r)],
         "relative": v[2] / v[0] - 1 if v[0] else None,
         "pair_gains": [means[rev] - means[first] for first, rev in zip(d, r)],
         "alternatives": [means[y] - means[x] for x, y in product(c, r)],
@@ -299,13 +323,16 @@ def combined(rows):
     c, d, r = (mean(col) for col in zip(*(s["means"] for s in rows)))
     costs = [sum(col) for col in zip(*(s["tokens"] for s in rows))]
     alternatives = [mean(combo) for combo in product(*(s["alternatives"] for s in rows))]
-    # All scores are multiples of 1/6 and project weights multiples of 1/4.
+    unit = [mean(col) for col in zip(*(s["per_plan"] for s in rows))]
+    if any(len(set(s["counts"])) != 1 for s in rows):
+        print("Incomplete, descriptive only. Counts by group:", [s["counts"] for s in rows])
+    # Each project has the same weight. Do not round individual text scores.
     # Do not let a rounding error turn an exact tie into a win.
     count = sum(x > 1e-8 for x in alternatives)
     ties = sum(abs(x) <= 1e-8 for x in alternatives)
     require(abs(mean(alternatives) - (r - c)) < 1e-8, "Combination arithmetic")
     print(f"C={c:.3f}, D={d:.3f}, R={r:.3f}/20; R-C={r-c:+.3f} ({100*(r/c-1):+.2f}%); "
-          f"R-D={r-d:+.3f}; tokens={costs} ({costs[2]/costs[0]:.3f}x)")
+          f"R-D={r-d:+.3f}; tokens={costs}; equal-weight tokens per completed plan {unit[2]/unit[0]:.3f}x")
     print(f"One-run combinations (not confidence): {count} better, {ties} tied, "
           f"{len(alternatives)-count-ties} worse; {min(alternatives):+.3f} to {max(alternatives):+.3f}")
 
@@ -319,6 +346,27 @@ def stopped(path):
     require(r["agent"] == "plan" and not r["completed_answer"] and not r["observed_striker"]
             and r["skill_in_messages"] == r["skill_in_tools"] == 0 and r["temperature"] == 0
             and r["catalog"] == ["customize-opencode"] and r["model"] == MODEL, f"{name}: interrupted controls")
+    if r.get("reason") == "repeated_read_groups":
+        groups = r["group_digests"]
+        repeated = r["identical_groups"]
+        files, steps = r["files"], r["steps"]
+        fingerprint = audit.digest(json.dumps(files, ensure_ascii=False, sort_keys=True, separators=(",", ":")))
+        require(r["rule_commit"] == "39e096a8c908960bafc4613175468e3de626dcdf"
+                and len(groups) == r["detected_step"] <= len(steps) and 150 <= repeated <= len(groups)
+                and all(g == fingerprint for g in groups[-repeated:])
+                and (len(groups) == repeated or groups[-repeated-1] != fingerprint),
+                f"{name}: repeated group evidence")
+        require(len({t[0] for t in files}) >= 2 and files == sorted(files)
+                and all(1 <= lo <= hi and hash_ok(a) and hash_ok(b) for _, lo, hi, a, b in files),
+                f"{name}: invalid read signatures")
+        require(r["requests"] == r["completed_calls"] + r["unknown_usage"] and r["unknown_usage"] >= 0
+                and r["completed_calls"] == len(steps)
+                and [s["n"] for s in steps] == list(range(1, len(steps) + 1))
+                and all(0 <= s["cached"] <= s["input"] and s["output"] >= 0 for s in steps)
+                and all(sum(s[k] for s in steps) == r[k] for k in ("input", "output", "cached")),
+                f"{name}: invalid partial usage")
+        print(f"{name}: {repeated} identical groups; no answer, {usage(r)} known tokens")
+        return r
     if r.get("reason") == "request_timeout":
         steps = r["steps"]
         require(r["exit_status"] != 0 and r["opencode_error"] == "The operation timed out."
@@ -439,7 +487,7 @@ def main(pilots_only=False):
             continue
         groups = conditions(project, phase)
         names = sum(groups, [])
-        grades = validate_ratings(load(path), names, records)
+        grades = validate_ratings(load(path), names, records, omissions(project, phase))
         summary = summarize(grades, records, groups)
         panels[path.stem] = summary
         if phase in PILOTS:
