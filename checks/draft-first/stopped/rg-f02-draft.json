@@ -1,0 +1,213 @@
+{
+  "run": "rg-f02-draft",
+  "project": "rg",
+  "revision": "3e85c6c148fdce38a99ceeb9d2780dc7b03b4a4f",
+  "model": "deepseek/deepseek-v4.1-flash-1017",
+  "prompt": "Хочу, чтобы в ripgrep поиск с `--sort path` работал параллельно, но выдавал результаты в том же порядке и формате, что сейчас. Нужна поддержка `--json`, медленного stdout и досрочной остановки без неограниченного роста памяти. Составь инженерный план реализации в текущем репозитории. Код пока не меняй.",
+  "catalog": [
+    "customize-opencode"
+  ],
+  "temperature": 0,
+  "agent": "plan",
+  "phase": "draft",
+  "session_sha256": "09b8a4a319b0fb37d4fba11251768f92b057b266c90d8585597e2376478f2608",
+  "system_sha256": [
+    "d4edea5b1a3b1085f0fa1412a826a9b1977a7000bb6941d851edc83c2eb072bc"
+  ],
+  "user_sha256": [
+    "57c9e5a6a0dcf8c0011f20adf1ea8e08887aa003c85619f03a3721eaccb7e103"
+  ],
+  "start_utc": "2026-12-13T22:55:57.454+00:00",
+  "stopped_utc": "2026-12-13T23:11:14.212+00:00",
+  "reason": "request_timeout",
+  "opencode_error": "The operation timed out.",
+  "transport_error": "ClientConnectionResetError",
+  "failed_request_s": 420.01,
+  "request_timeout_ms": 420000,
+  "exit_status": 1,
+  "skill_in_messages": 0,
+  "skill_in_tools": 0,
+  "observed_striker": false,
+  "completed_answer": false,
+  "requests": 25,
+  "completed_calls": 24,
+  "unknown_usage": 1,
+  "input": 1073767,
+  "cached": 864089,
+  "output": 12456,
+  "tools": {
+    "read": 28,
+    "glob": 9,
+    "grep": 17
+  },
+  "steps": [
+    {
+      "n": 1,
+      "input": 3930,
+      "output": 122,
+      "cached": 3929,
+      "sec": 25.14
+    },
+    {
+      "n": 2,
+      "input": 5418,
+      "output": 96,
+      "cached": 3840,
+      "sec": 7.07
+    },
+    {
+      "n": 3,
+      "input": 16185,
+      "output": 167,
+      "cached": 3840,
+      "sec": 5.2
+    },
+    {
+      "n": 4,
+      "input": 20087,
+      "output": 92,
+      "cached": 5376,
+      "sec": 12.09
+    },
+    {
+      "n": 5,
+      "input": 24342,
+      "output": 101,
+      "cached": 16128,
+      "sec": 4.34
+    },
+    {
+      "n": 6,
+      "input": 28200,
+      "output": 261,
+      "cached": 19968,
+      "sec": 17.65
+    },
+    {
+      "n": 7,
+      "input": 30984,
+      "output": 1380,
+      "cached": 24320,
+      "sec": 42.36
+    },
+    {
+      "n": 8,
+      "input": 38294,
+      "output": 149,
+      "cached": 28160,
+      "sec": 15.11
+    },
+    {
+      "n": 9,
+      "input": 42171,
+      "output": 224,
+      "cached": 30976,
+      "sec": 7.08
+    },
+    {
+      "n": 10,
+      "input": 42872,
+      "output": 214,
+      "cached": 3840,
+      "sec": 14.3
+    },
+    {
+      "n": 11,
+      "input": 43520,
+      "output": 297,
+      "cached": 42752,
+      "sec": 11.77
+    },
+    {
+      "n": 12,
+      "input": 43911,
+      "output": 267,
+      "cached": 38144,
+      "sec": 7.68
+    },
+    {
+      "n": 13,
+      "input": 47610,
+      "output": 2134,
+      "cached": 43520,
+      "sec": 68.01
+    },
+    {
+      "n": 14,
+      "input": 50663,
+      "output": 373,
+      "cached": 41984,
+      "sec": 10.74
+    },
+    {
+      "n": 15,
+      "input": 51219,
+      "output": 137,
+      "cached": 43776,
+      "sec": 15.63
+    },
+    {
+      "n": 16,
+      "input": 51720,
+      "output": 68,
+      "cached": 50432,
+      "sec": 3.03
+    },
+    {
+      "n": 17,
+      "input": 53248,
+      "output": 199,
+      "cached": 51200,
+      "sec": 15.33
+    },
+    {
+      "n": 18,
+      "input": 60387,
+      "output": 222,
+      "cached": 47360,
+      "sec": 8.05
+    },
+    {
+      "n": 19,
+      "input": 64561,
+      "output": 111,
+      "cached": 60160,
+      "sec": 14.05
+    },
+    {
+      "n": 20,
+      "input": 66157,
+      "output": 2091,
+      "cached": 53248,
+      "sec": 64.93
+    },
+    {
+      "n": 21,
+      "input": 68881,
+      "output": 135,
+      "cached": 51712,
+      "sec": 6.74
+    },
+    {
+      "n": 22,
+      "input": 69892,
+      "output": 1017,
+      "cached": 64512,
+      "sec": 39.23
+    },
+    {
+      "n": 23,
+      "input": 73194,
+      "output": 2514,
+      "cached": 66048,
+      "sec": 70.53
+    },
+    {
+      "n": 24,
+      "input": 76321,
+      "output": 85,
+      "cached": 68864,
+      "sec": 4.89
+    }
+  ]
+}
