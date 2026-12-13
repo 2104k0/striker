@@ -1,0 +1,3 @@
+# The benchmark compares byte-level hashes across checkouts, including on Windows.
+striker/** text=auto eol=lf
+checks/architecture/** text=auto eol=lf
