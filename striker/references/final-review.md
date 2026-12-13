@@ -4,18 +4,6 @@ Read the original request and its latest clarifications, then read the current p
 
 For a **repository** plan, use the engineering check below, then “Record before finishing”. Otherwise use the general check.
 
-## Engineering check
-
-Build a design another engineer could implement and falsify, not a roadmap of named components. Use all three handoffs in the finished plan; correct any superseded detail and keep the decisive source anchors close to their claims. If length is open, spend the space on implementation detail, not another summary. Do not ask whether a capability the user explicitly requested is needed, or offer “A or B” in place of assigning an owner. Give a default under explicit assumptions and name only the evidence that would change it. Write in the user's language and format. Remove repeated sections, not the difficult mechanism. No review diary, condition IDs or checklist.
-
-- Lead with the recommended change, what already works and why the cheaper alternative fails or is sufficient. Tie today's behaviour to inspected files and symbols. Label new interfaces and unverified assumptions. Never infer absence from a single search.
-- Compare **one complete operation today and after the change**. Keep the actual order, versions and transformations visible. If an input was computed earlier, show why it is still valid. At each changed seam name the owner, what is reused and what is replaced. A derived view must not also drive an effect already handled elsewhere.
-- Include the hard part of the **requested end state**. Write down the main interface and the sequence behind it in enough detail to reproduce the example. Do not leave an essential term, dependency or transition implicit. Show its governing rule and a worked transition: inputs → algorithm or protocol → resulting state and visible effect. Define terms, assumptions and limits. Check the highest-risk combination of modes or versions if supported, otherwise a boundary input. Do not promote a convenient approximation, intermediate milestone or unmeasured speed to the full guarantee.
-- Trace a realistic fault on either side of the critical handoff. If participants can overlap, show exactly what prevents a conflicting update in between. State the observable failure, handling of partial work, safe return or explicit refusal, and what stays compatible. Give a defensible resource bound or a measurement that can change the choice.
-- Connect delivery stages to real integration points and tests. Give a repeatable fixture with an independent expectation, an end-to-end check of the hardest behaviour and a control on the old path. Give concrete example inputs and the calculated or enumerated outcome, not just invariants or test names. Observe both the underlying effect and the visible result, even for manual verification. State what failure stops or changes and how to back out. Leave open only decisions whose missing evidence would actually change the plan.
-
-Read the opening recommendation against the mechanism, tests and rollout. Resolve incompatible ownership, scope or version choices. Re-read the latest request. Add and check any missed condition. Drop unjustified release vetoes: if missing a proposed target still meets the user’s requirement, distinguish the target from a hard constraint. Resolve mismatches in the design, examples and tests together, not in an appended caveat. Reopen narrow source fragments only to settle consequential uncertainty. A proposed check is not an observed result.
-
 ## General check
 
 1. Pick a consequential item used in more than one place. Trace it from its first use to the final decision. Compare version choices, deployment conditions, data and measurement roles, resource limits, acceptance criteria, or the evidence status of a result where they recur. Start with a claim changed during review or one that could invalidate the recommendation. For a short answer, compare its single claim and any qualification directly with the user's requirement.
@@ -30,6 +18,24 @@ A CLI plan may promise that invalid input leaves the user's CSV unchanged while 
 ### When the deliverable is a plan
 
 Rebuild the public plan around the decisions the reader must make, not the order of the cards. Lead with what to do next, why it beats the strongest alternative and what to defer. Connect each consequential step to a prerequisite, observable result and next decision. Show how a failed **or inconclusive** check changes the remaining work while preserving a usable fallback. Distinguish user requirements, measured facts, derived bounds and proposed timeboxes. Cut new work that has no time slot or displaces a required check. Keep future extensions out of the critical path. Replace superseded advice instead of appending exceptions. Give each decision rule one authoritative formulation, especially in the timeline and fallback. Remove duplicate checklists; keep enough detail to begin without another design meeting.
+
+## Engineering check
+
+Deliver an implementation design, not a component list or a promise to design it later. The implementer should be able to write the first failing test and the critical operation without another architecture meeting. Use the user's language and format. Keep the following evidence in the **answer**, even if it appeared in an earlier progress message. Omit the review process and card names.
+
+**One decision.** Lead with what to build and why. Use the actual path the user needs. What already works? Name the concrete input or execution where the closest existing alternative fails. Protect unrelated modes. Distinguish inspected code (file and symbol) from proposed names and assumptions.
+
+**One complete operation, before and after.** Reconstruct the present order from the driver, including indirect calls or transformed inputs that matter. Give the new interface and ordered pseudocode, equations or equivalent precise trace. At each changed step: actual input and version → owner and update → externally visible effect. What no longer runs? Which old consumer needs an adapter, bypass or explicit rejection? Provide a default, not unresolved alternatives. An initial slice is not the requested end state.
+
+**Make the hard case executable on paper.** Follow the relevant branch, combining them only when necessary:
+
+- Coupled computation: define variables, conventions and reference points. Trace two steps, including initialization, inputs computed earlier and when each state advances. Show how interactions reach all affected participants exactly once. Work out a small independent numerical prediction. Check boundary conditions, units and the effect of refining the step. Do not infer the full response from a restricted or fixed-input example.
+- Shared or concurrent work: identify the operation, actors and authority, ordering rule, durable boundary if any, and visible completion. Write down a specific interleaving with an update during handoff and **no subsequent update**. What enforces the order, rejects stale or partial results and prevents repeated effects? Include the exceptional or terminal path, revocation where applicable, the fate of unfinished work and the first action after failure.
+- Other transformations: show the state, invariant and actual update on a boundary input. Demonstrate which observable would change if a conversion, validation or ordering step were skipped.
+
+**Proof and release.** Attach tests to stages, not an unprioritized backlog. Provide a focused reproducer, a vertical increment and the first stage that satisfies the full request. Give actual fixture inputs, precise expected outcomes and an independent oracle. Observe the cause as well as the visible result, including an end-to-end fault case and a legacy control. Bound the full workload, including blocked or exceptional work. State how the bound is enforced or measured and what would change the design. Show the compatibility boundary and a workable rollback. Do not claim tests ran or convert an estimate into a guarantee.
+
+Check your own example one last time against the **same** proposed algorithm. Does a required term, transition or value come from nowhere? Is an old effect still applied? Does any alternative in the text contradict the chosen contract? Repair the design and tests together, not by adding a caveat. Keep the hard mechanism; cut repeated summaries, invented cutoffs and questions already answered by the request.
 
 ## Record before finishing
 
