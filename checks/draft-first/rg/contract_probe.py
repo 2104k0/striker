@@ -1,0 +1,73 @@
+"""Linux contract test for the *unmodified* ripgrep checkout (not a speed test)."""
+from argparse import ArgumentParser
+import json
+import os
+from pathlib import Path
+import subprocess
+from tempfile import TemporaryDirectory
+
+
+def run(binary, cwd):
+    def invoke(threads, *flags, sink=subprocess.PIPE):
+        args = [str(binary), "--no-config", "--sort", "path", f"-j{threads}", *flags,
+                "hit", "second", "first", "first/a+"]
+        result = subprocess.run(args, cwd=cwd, stdin=subprocess.DEVNULL, stdout=sink,
+                                stderr=subprocess.PIPE, timeout=10,
+                                env={"HOME": str(cwd), "LC_ALL": "C"})
+        assert not result.stderr, result.stderr
+        return result
+
+    # Argument order, component ordering, one miss, one repeated input.
+    for path in ("first/a/b", "first/a+", "first/none", "second/y"):
+        file = cwd / path
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_bytes(b"absent\n" if file.name == "none" else b"hit\n")
+    expected = ["second/y", "first/a/b", "first/a+", "first/a+"]
+    heading = "\n\n".join(f"{p}\nhit" for p in expected) + "\n"
+
+    def json_search(n, quiet):
+        result = invoke(n, "--json", *(["--quiet"] if quiet else []))
+        assert result.returncode == 0
+        events = [json.loads(line) for line in result.stdout.splitlines()]
+        expected_types = ([] if quiet else ["begin", "match", "end"] * 4) + ["summary"]
+        assert [x["type"] for x in events] == expected_types
+        paths = [x["data"]["path"]["text"] for x in events if x["type"] == "begin"]
+        assert paths == ([] if quiet else expected)
+        stats = events[-1]["data"]["stats"]
+        assert (stats["matches"], stats["searches"], stats["searches_with_match"]) == (4, 5, 4)
+        assert stats["bytes_searched"] == 23 and (stats["bytes_printed"] == 0) == quiet
+        for event in events:
+            if event["type"] in ("summary", "end"):
+                del event["data"]["stats"]["elapsed"]
+        del events[-1]["data"]["elapsed_total"]
+        return events
+
+    for n in (1, 4):
+        result = invoke(n, "--heading", "--color=never")
+        assert result.returncode == 0 and result.stdout == heading.encode()
+    for quiet in (False, True):
+        assert json_search(1, quiet) == json_search(4, quiet)
+    print("order:", expected, "files searched: 5, matches: 4, quiet JSON: summary only")
+
+    # No reader exists even when the child starts: unlike 'head', this has no
+    # scheduling race. These statuses are for this exact input and build.
+    for mode, expected_code in (("--line-buffered", 1), ("--block-buffered", 0), ("--quiet", 0)):
+        read_end, write_end = os.pipe()
+        os.close(read_end)
+        try:
+            codes = [invoke(n, mode, sink=write_end).returncode for n in (1, 4)]
+        finally:
+            os.close(write_end)
+        assert codes == [expected_code] * 2
+        print("closed pipe", mode, "exit", expected_code)
+
+
+if __name__ == "__main__":
+    parser = ArgumentParser(description=__doc__)
+    parser.add_argument("binary", type=Path)
+    exe = parser.parse_args().binary.resolve(strict=True)
+    version = subprocess.check_output([str(exe), "--version"], timeout=10).splitlines()[0]
+    assert b"3e85c6c148" in version, "Build ripgrep from the pinned checkout"
+    print(version.decode())
+    with TemporaryDirectory() as work:
+        run(exe, Path(work))
