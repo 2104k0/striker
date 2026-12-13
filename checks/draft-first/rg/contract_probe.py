@@ -122,6 +122,36 @@ def before_eof(binary, cwd):
                     proc.kill()
 
 
+def separator_stats(binary, cwd):
+    # Same displayed payload length whichever of the two files finishes first.
+    import re
+    for name in ("left", "right"):
+        (cwd / name).write_bytes(b"hit\n")
+
+    def get(*settings):
+        result = subprocess.run(
+            [str(binary), "--no-config", "--color=never", "--heading", "--stats",
+             *settings, "hit", "left", "right"],
+            cwd=cwd, stdin=subprocess.DEVNULL, capture_output=True, timeout=10,
+            env={"HOME": str(cwd), "LC_ALL": "C"}, check=True,
+        )
+        assert not result.stderr
+        sides = (b"left\nhit\n", b"right\nhit\n")
+        payload = next(b"\n".join(order) for order in (sides, sides[::-1])
+                       if result.stdout.startswith(b"\n".join(order)))
+        stats = result.stdout[len(payload):]
+        total = re.search(rb"(?m)^(\d+) bytes printed$", stats)
+        assert total, result.stdout
+        return len(payload), int(total[1])
+
+    original = get("--sort", "path", "-j1")
+    requested = get("--sort", "path", "-j4")
+    parallel = get("-j4")
+    print("heading bytes / reported bytes:", original, requested, parallel)
+    assert requested == original == (20, 20)
+    assert parallel == (20, 19)
+
+
 if __name__ == "__main__":
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("binary", type=Path)
@@ -132,3 +162,4 @@ if __name__ == "__main__":
     with TemporaryDirectory() as work:
         run(exe, Path(work))
         before_eof(exe, Path(work))
+        separator_stats(exe, Path(work))

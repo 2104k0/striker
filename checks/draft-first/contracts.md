@@ -245,3 +245,15 @@ python3 -B -I httpx/flush_probe.py "$HTTPX"
 - 20 байт → конец raw → закрытие потока → `DecodingError: Zstandard data is incomplete`.
 
 Почему: [iter_raw](https://github.com/encode/httpx/blob/e347fb5e93b91f7cf63a575f595f33db8d90fe20/httpx/_models.py#L950-L959) и [aiter_raw](https://github.com/encode/httpx/blob/e347fb5e93b91f7cf63a575f595f33db8d90fe20/httpx/_models.py#L1054-L1063) успевают закрыть источник. Только потом [iter_bytes](https://github.com/encode/httpx/blob/e347fb5e93b91f7cf63a575f595f33db8d90fe20/httpx/_models.py#L894-L905) и [aiter_bytes](https://github.com/encode/httpx/blob/e347fb5e93b91f7cf63a575f595f33db8d90fe20/httpx/_models.py#L994-L1005) вызывают [flush декодера](https://github.com/encode/httpx/blob/e347fb5e93b91f7cf63a575f595f33db8d90fe20/httpx/_decoders.py#L194-L200). Если требуется не сохранять ответы при ошибке декодирования, транспортной обёртки, размера и `close` недостаточно. Публикацию придётся подтвердить выше, после успешного чтения; для сознательного чтения raw без декодирования нужен отдельный критерий. Скрипт проверяет границу в HTTPX, а не несуществующий дисковый кеш.
+
+## ripgrep: байты разделителя тоже входят в статистику
+
+[Та же проверка `contract_probe.py`](rg/contract_probe.py) запускает настоящий ripgrep с `--no-config --color=never --heading --stats hit left right`. В каждом файле по строке `hit\n`. Отдельно измеряем длину части с совпадениями и читаем число `bytes printed` из сводки. Имена разной длины, но сумма одинакова при перестановке.
+
+| Аргументы | Реальные байты | bytes printed |
+| --- | ---: | ---: |
+| `--sort path -j1` | 20 | 20 |
+| `--sort path -j4` (всё ещё один поток) | 20 | 20 |
+| `-j4` без сортировки | 20 | 19 |
+
+Между `left\nhit\n` и `right\nhit\n` есть ещё один перевод строки: 9 + 1 + 10. У последовательного поиска [принтер сам выводит разделитель](https://github.com/BurntSushi/ripgrep/blob/3e85c6c148fdce38a99ceeb9d2780dc7b03b4a4f/crates/printer/src/standard.rs#L1379-L1390) и [учитывает байты](https://github.com/BurntSushi/ripgrep/blob/3e85c6c148fdce38a99ceeb9d2780dc7b03b4a4f/crates/printer/src/standard.rs#L866-L873). [При нескольких потоках](https://github.com/BurntSushi/ripgrep/blob/3e85c6c148fdce38a99ceeb9d2780dc7b03b4a4f/crates/core/flags/hiargs.rs#L656-L665) разделитель печатается снаружи. Значит, при новом параллельном режиме с сортировкой недостаточно получить правильную строку и сложить счётчики воркеров: нужно учесть и фактически вставленную границу между непустыми результатами. Это тест обычного текста, не JSON.
