@@ -17,7 +17,7 @@ REV = "b67c47b0530c66e3a15d2c40d6c210f1272a911b"
 HERE = Path(__file__).resolve().parent
 
 
-def reproduce(repo, work, root_mass=False, transfer=False):
+def reproduce(repo, work, root_mass=False, transfer=False, frames=False):
     data = subprocess.check_output(
         ["git", "--no-replace-objects", "-C", str(repo), "archive", "--format=tar", REV, "src"]
     )
@@ -60,7 +60,7 @@ def reproduce(repo, work, root_mass=False, transfer=False):
         raise RuntimeError(f"Different result ({result.returncode}): {result.stderr}")
     print("Reproduced the first-step discrepancy, not an engine correctness pass.")
 
-    for name, enabled in (("root_mass", root_mass), ("transfer", transfer)):
+    for name, enabled in (("root_mass", root_mass), ("transfer", transfer), ("frames", frames)):
         if not enabled:
             continue
         test = HERE.parent.parent / "draft-first/jsb" / (name + ".cpp")
@@ -76,6 +76,7 @@ if __name__ == "__main__":
     parser.add_argument("checkout", type=Path)
     parser.add_argument("--root-mass", action="store_true", help="Also test the root-only reaction denominator")
     parser.add_argument("--transfer", action="store_true", help="Also test tensor origin and axis signs")
+    parser.add_argument("--frames", action="store_true", help="Also test the two velocity derivatives")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
-        reproduce(args.checkout, Path(tmp), args.root_mass, args.transfer)
+        reproduce(args.checkout, Path(tmp), args.root_mass, args.transfer, args.frames)

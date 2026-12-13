@@ -89,9 +89,62 @@ def second_table(groups, records, scores):
     print()
 
 
-def panel(p, stage, file):
+def overview():
+    """Equal weights across projects. Controls and extra rereviews are NOT paired."""
+    trials, second = {}, {}
+    for p in LABEL:
+        file = v.ROOT / "ratings" / (p + "-confirm.json")
+        if not file.exists():
+            return
+        groups, _, records, grades, _ = panel_data(p, "confirm", file)
+        axes = [[mean(sum(g[i:i+2]) for name in arm for g in grades[name])
+                 for i in range(0, 10, 2)] for arm in groups]
+        trials[p] = v.summarize(grades, records, groups), axes
+        extra = v.ROOT / "second" / "ratings" / (p + "-second.json")
+        if extra.exists():
+            arms, _, source, scores, _ = panel_data(p, "second", extra)
+            second[p] = v.summarize(scores, source, arms)
+    sets = [(LABEL[p], [p]) for p in LABEL]
+    sets.extend([("Только новые", ["rg", "httpx"]), ("Все", list(LABEL))])
+
+    print("## Что даёт путь от запроса до готового плана\n")
+    print("Среднее внутри проекта, затем равный вес каждому проекту. Дробь в последней колонке — "
+          "отношение средних затрат на **один завершённый** план с учётом черновика. "
+          "Незавершённые попытки перечислены отдельно.\n")
+    head("Проект | Число C/D/R | C | D | R | R−C | К C | R−D | Токены (D+R)/C")
+    for title, projects in sets:
+        group = [trials[p][0] for p in projects]
+        counts = "/".join(str(sum(col)) for col in zip(*(s["counts"] for s in group)))
+        c, d, r = map(mean, zip(*(s["means"] for s in group)))
+        base, _, full = map(mean, zip(*(s["per_plan"] for s in group)))
+        row(title, counts, f"{c:.2f}", f"{d:.2f}", f"{r:.2f}", f"{r-c:+.2f}",
+            f"{100 * (r / c - 1):+.1f}%" if c else "—", f"{r-d:+.2f}", f"{full/base:.2f}×")
+    print("\n## Что изменилось внутри одного и того же плана\n")
+    print("Разность R−D. У каждой группы максимум 4; последняя колонка — сумма по архитектуре, "
+          "корректности и проверкам (критерии 3–8 из 10, максимум 12).\n")
+    head("Проект | Код | Архитектура | Корректность | Проверяемость | Внедрение | Итого 3–8")
+    for title, projects in sets:
+        pairs = [trials[p][1][1:] for p in projects]
+        gains = [mean(b[j]-a[j] for a, b in pairs) for j in range(5)]
+        row(title, *(f"{value:+.2f}" if abs(value) > 1e-8 else "0.00"
+                     for value in [*gains, sum(gains[1:4])]))
+    print()
+    if set(second) == {"rg", "httpx"}:
+        print("## Против дополнительного прохода без навыка\n")
+        print("Другая группа рецензентов, те же D и R. Обе правки стартуют из копий той же истории. "
+              "Бюджет после развилки не уравнивался.\n")
+        head("Проект | D | N | R | N−D | R−D | R−N")
+        for title, projects in sets:
+            if not set(projects) <= set(second):
+                continue
+            n, d, r = map(mean, zip(*(second[p]["means"] for p in projects)))
+            row(title, f"{d:.2f}", f"{n:.2f}", f"{r:.2f}", f"{n-d:+.2f}",
+                f"{r-d:+.2f}", f"{r-n:+.2f}")
+        print()
+
+
+def panel_data(p, stage, file):
     extra = stage == "second"
-    folder = "../architecture/" + p if p in ("jsb", "owui") else p
     if extra:
         groups = [[p + "-" + pattern.format(i) for i in (1, 2)]
                   for pattern in ("n0{}", "f0{}-draft", "f0{}")]
@@ -109,6 +162,13 @@ def panel(p, stage, file):
             records[name] = v.load(v.ROOT / (path(name) + ".json"))
     skipped = v.omissions(p, stage)
     grades = v.validate_ratings(v.load(file), sum(groups, []), records, skipped)
+    return groups, labels, records, grades, skipped
+
+
+def panel(p, stage, file):
+    extra = stage == "second"
+    folder = "../architecture/" + p if p in ("jsb", "owui") else p
+    groups, labels, records, grades, skipped = panel_data(p, stage, file)
     print(f"## {LABEL[p]} · {STAGE.get(stage, 'разработка ' + stage)}\n")
     print(f"[Запрос]({folder}/question.md) · [Рубрика]({folder}/rubric.md) · "
           f"[Оценки, SHA-256 и порядок]({file.relative_to(v.ROOT).as_posix()})\n")
@@ -155,6 +215,7 @@ def report():
 
 В таблице файла: [правки между карточками](replay.md#что-изменилось-между-карточками), число прочитанных карточек / число шагов с ними (норма 14 / 14), отдельность от остальных инструментов, полное чтение файла до карточек и после последней правки. Колонка «Источник» отмечает, после каких из четырёх карточек было новое обращение к проекту до следующей карточки. В v10 это ещё не требовалось. Это не оценка релевантности обращения. Из 13 промежутков между карточками не в каждом нужна правка. Успешные записи после черновика и наблюдавшиеся изменения файла считаются отдельно. Если чат не совпал с файлом побайтно, доступен его полный текст. Оценён сохранённый файл, а не пересказ в чате.
 """)
+    overview()
     for stage in ORDER:
         folder = v.ROOT / "second" if stage == "second" else v.ROOT
         for project in LABEL:
