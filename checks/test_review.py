@@ -316,6 +316,21 @@ class ReviewLintTests(unittest.TestCase):
             REPOSITORY[0], **{"Condition C1": "Uncommitted changes must not displace a valid export."},
         )
 
+    def test_truncated_repository_chain_cannot_report_success(self):
+        clone = self.root / "striker"
+        shutil.copytree(SKILL, clone)
+        second = clone / "references" / REPOSITORY[1]
+        text = second.read_text(encoding="utf-8")
+        second.write_text(text.replace("[Next card]", "[Next]"), encoding="utf-8")
+        prefix = self.repository() + record(REPOSITORY[1])
+        self.log.write_text(prefix + record(FINAL, C1="supported | Exercised failed writes."),
+                            encoding="utf-8")
+        for args in (["--routes"], ["--next", str(self.answer)], ["--answer", str(self.answer)]):
+            result = self.run_lint(*args, skill=clone)
+            self.assertEqual(result.returncode, 2)
+            self.assertIn("repository: expected 12 linked cards, found 2", result.stderr)
+            self.assertEqual(result.stdout, "")
+
     def test_repository_has_its_own_route_and_requires_conditions(self):
         for version in (None, 1, 2, 3):
             self.assert_rejected(journal("repository", "repository", protocol=version), "Protocol: 4")

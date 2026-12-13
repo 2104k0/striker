@@ -1,9 +1,9 @@
-# Is a supposedly raw input already carrying an assumption?
+# Challenge the input you intend to reuse
 
-At the point where inputs meet, pick a less obvious contributor that the design proposes to reuse unchanged. **Open its producer now, not only the call that consumes it.** Follow helpers far enough to find which state, defaults and transformations were used. Contrast with a second contributor or the subsequent reader. Include a binding, callback or indirect update if one exists.
+At the point where inputs meet, take a contributor that looks safe to reuse unchanged. **Open its producer now.** If the producer delegates the conversion, follow the helper to the state it reads. Find where that state changes relative to the call. A familiar type does not imply a raw input.
 
-Construct a concrete before/after case: change a shared dependency between computation and use. Could either input already include an effect the new layer will apply again, or still refer to the old version while the other sees the new one? In a synchronous program, order can still matter. In an asynchronous one, a correct read followed by a correct write is not necessarily a correct transaction.
+Work a two-update example. Label the relevant values at N and N+1. Change a shared dependency between computation and use. Which version did each input actually incorporate? For instance, refreshing a price table does not update a subtotal already converted using yesterday's rate. A second conversion could be just as wrong. For a stateless transform compare two input paths under different conventions instead.
 
-Choose the point that fixes the meaning of the whole result. State what is sampled, recomputed, versioned or invalidated there, and how the existing consumer stays correct. If the current code already guarantees consistency, identify the mechanism and keep it. Surface a consequential discrepancy in the plan with both ends of the code path.
+Keep the decisive producer and reader, the conflicting values or the protection that prevents a conflict, and the repair: choose a common sampling point, recompute from raw data, invalidate, version or keep the existing guarantee. If this changes the design, include the short example in the plan.
 
 [Next card](03-invariant.md)

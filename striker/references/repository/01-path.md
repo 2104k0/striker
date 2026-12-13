@@ -1,9 +1,9 @@
-# Follow one real operation, not a feature name
+# Locate the first point where the paths must differ
 
-Begin with the user-visible difference. Choose an input or state transition for which “supported” has a specific observable meaning. If two meanings require different mechanisms, state which one the plan must deliver; do not silently substitute the easier one.
+Choose a concrete input or user action. What would count as success, and what easier behaviour could look like success in a demo but fail the request? Plan for the requested end state even if the first increment is smaller.
 
-Do not try to finish the whole design in this pass. Start at the actual entry point in this checkout. Find the selected implementation, the producer of the relevant value and the consumer that makes the result visible. Read the bodies and call sites. Check the branch or configuration that selects them: a matching type, comment, wrapper or neighbouring mode can lead to the wrong subsystem.
+Inspect the real entry point and the active branch leading to the observable result. Start with symbol searches and a few focused reads. Do not audit all variants now. Verify the branch or configuration that selects them. A matching name, comment, wrapper or neighbouring mode can lead to the wrong subsystem.
 
-Once you can name the active path and first missing guarantee, continue to the next card. Reserve deeper source checks for the questions that follow. Keep a short baseline in the draft: **already happens → missing guarantee → first point where the paths must differ**, anchored to real files and symbols. Turn the decisive user promises into independent conditions with a failure observation each. In file mode declare these as Condition C1, C2, etc. in this record.
+**Stop the initial survey here.** You need the outline of one path, not every implementation detail. Leave its dependencies and failure paths for later cards. Carry forward: **already happens → missing guarantee → first point of divergence**, with file and symbol anchors. In either mode track each independent promise, the failure that would disprove it and its current status. In file mode declare these as Condition C1, C2, etc. in this record.
 
 [Next card](02-ownership.md)

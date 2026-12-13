@@ -6,7 +6,13 @@ import re
 from pathlib import Path
 
 FULL = ("framing", "viability", "tradeoffs", "evolution")
-KEYS = (*FULL, "repository", "decision", "compact", "final")
+# A removed or malformed Next link must not silently shorten the route.
+# Change these counts deliberately when adding or retiring a linked card.
+CARD_COUNTS = {
+    "framing": 5, "viability": 5, "tradeoffs": 3, "evolution": 4,
+    "repository": 12, "decision": 4, "compact": 2, "final": 1,
+}
+KEYS = tuple(CARD_COUNTS)
 REPOSITORY_START = "repository/01-path.md"
 FINAL = "final-review.md"
 DECISION_START = "decision/01-boundary.md"
@@ -61,6 +67,8 @@ def routes(skill):
             if not following:
                 break
             path = (path.parent / following[0]).resolve()
+        if len(chain) != CARD_COUNTS[key]:
+            raise ValueError(f"{key}: expected {CARD_COUNTS[key]} linked cards, found {len(chain)}.")
         resolved[key] = chain
     if resolved["repository"][0] != REPOSITORY_START:
         raise ValueError(f"Repository must start with {REPOSITORY_START}.")
