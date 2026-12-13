@@ -12,6 +12,7 @@ import re
 from statistics import mean
 
 import audit
+import changes
 
 
 ROOT = Path(__file__).resolve().parent
@@ -213,6 +214,7 @@ def inspect_run(path, installed, frozen):
     answer = path.with_suffix(".md")
     if info is not None:
         require(file_hash(answer) == r["saved_sha256"], f"{name}: saved plan changed")
+        changes.checked_versions(path, r)
         draft = path.with_name(tag + ("-before.md" if phase == "direct" else "-draft.md"))
         lengths = {label: len(audit.lines(file.read_text(encoding="utf-8")))
                    for label, file in (("before", draft), ("after", answer))}
