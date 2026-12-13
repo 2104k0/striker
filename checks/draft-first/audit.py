@@ -5,6 +5,7 @@ import argparse
 from hashlib import sha256
 import json
 from pathlib import Path
+import posixpath
 import re
 import runpy
 import sys
@@ -112,9 +113,42 @@ def shows_text(output, text):
     return bool(covered and complete([covered]))
 
 
+def visible_root(review, skill):
+    """Use the mount reported by OpenCode. A repo may legitimately be named striker."""
+    roots = set()
+    for _, name, state in steps(map(json.loads, review)):
+        if name == "skill" and state["status"] == "completed" and state["input"]["name"] == "striker":
+            match = re.search(r"^Base directory for this skill: (.+)$", state["output"], re.MULTILINE)
+            if match:
+                roots.add(posixpath.normpath(match.group(1).rstrip("\r").replace("\\", "/")))
+    require(len(roots) <= 1, "Multiple skill roots in this session")
+    return next(iter(roots), skill.resolve().as_posix())
+
+
+def checkpoints(calls, chain, skill):
+    """Count tool evidence, not the relevance or correctness of the lookup."""
+    marks = [step for step, tool, _, ok in calls if tool == "card" and ok]
+    slots = [j for j, key in enumerate(chain, 1)
+             if "**Source checkpoint." in (skill / "references" / key).read_text(encoding="utf-8")]
+    first, any_source = [], []
+    for j in slots:
+        lower = marks[j - 1]
+        upper = marks[j] if j < len(marks) else float("inf")
+        gap = [(i, tool, ok) for i, tool, _, ok in calls if lower < i < upper]
+        if any(tool == "source" and ok for _, tool, ok in gap):
+            any_source.append(j)
+            if gap[0][1] == "source" and gap[0][2]:
+                first.append(j)
+    return {"checkpoints": slots, "source_first": first, "source_in_interval": any_source}
+
+
 def audit(plan, review, saved, location, skill=SKILL, snapshot=None):
     """plan=None checks a single direct invocation; otherwise a same-chat continuation."""
     review_session, chat_text = capture.capture(review)
+    root = visible_root(review, skill)
+
+    def skill_path(path):
+        return path == root or path.startswith(root + "/")
     before = None
     if plan is not None:
         session, before = capture.capture(plan)
@@ -123,7 +157,7 @@ def audit(plan, review, saved, location, skill=SKILL, snapshot=None):
             require(name in READ - {"skill"}, "Draft used a skill or a non-read tool")
             args = state["input"]
             path = str(args.get("filePath", args.get("path", ""))).replace("\\", "/")
-            require("/striker/" not in path, "Skill path during the draft")
+            require(not skill_path(posixpath.normpath(path)), "Skill path during the draft")
     chain = card_routes(skill)
     body = (skill / "SKILL.md").read_text(encoding="utf-8").split("---\n", 2)[-1].strip()
     calls, card_steps, activations = [], [], []
@@ -134,6 +168,7 @@ def audit(plan, review, saved, location, skill=SKILL, snapshot=None):
         ok = state["status"] == "completed"
         args = state["input"]
         path = str(args.get("filePath", args.get("path", ""))).replace("\\", "/")
+        path = posixpath.normpath(path)
         if name in WRITE:
             if ok:
                 require(path == location, f"Write outside authorized file at step {i}")
@@ -154,8 +189,8 @@ def audit(plan, review, saved, location, skill=SKILL, snapshot=None):
                 if part := matching_range(state["output"], saved.decode("utf-8")):
                     after_reads.append((i, part))
             calls.append((i, "draft", path, ok))
-        elif "/striker/references/" in path:
-            key = path.split("/striker/references/", 1)[1]
+        elif path.startswith(root + "/references/"):
+            key = path.removeprefix(root + "/references/")
             require(name == "read" and before and first_save < i, "Reference access before initial draft")
             require(key in chain, f"Expected the repository route; unexpected reference at step {i}")
             if ok:
@@ -166,14 +201,14 @@ def audit(plan, review, saved, location, skill=SKILL, snapshot=None):
                 card_steps.append(i)
             calls.append((i, "card", key, ok))
         else:
-            require("/striker/" not in path and not path.endswith("/striker"),
-                    f"Unexpected skill directory access at step {i}")
+            require(not skill_path(path), f"Unexpected skill directory access at step {i}")
             calls.append((i, "source", path, ok))
     require(before and saved and saved.strip(), "Missing or empty working file")
     require(len(activations) == 1 and card_steps and activations[0] < card_steps[0], "Activation order")
     metrics = trace_metrics(calls, chain)
     require(metrics["ordered"] and metrics["isolated"] and metrics["read_before_cards"],
             "Expected a draft read followed by the fixed chain, one card alone per turn")
+    metrics.update(checkpoints(calls, chain, skill))
     writes = [i for i, t, _, ok in calls if t in WRITE and ok]
     require([i for i in writes if i <= card_steps[0]] == ([] if plan is not None else [first_save]),
             "Draft was changed before the first review question")

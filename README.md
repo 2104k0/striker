@@ -2,7 +2,7 @@
 
 **Plan the next move, test the strongest alternative and decide what would change your mind.**
 
-Striker is an Agent Skill for Codex and OpenCode. One model checks an engineering decision against evidence. It starts with the complete answer you would otherwise receive, saves it outside the project, and edits that draft against the real implementation one card at a time. The aim is better decisions: what to do next, what to defer and what to do if the first test fails or proves inconclusive. It uses the host model and requires no additional API key, model or background agent. It does not change model settings or grant permission to implement a plan.
+Striker is an Agent Skill for Codex and OpenCode. One model checks an engineering decision against evidence. It starts with the complete answer you would otherwise receive, saves it outside the project, and edits that draft against the real implementation one card at a time. The aim is better decisions: what to do next, what to defer and what to do if the first test fails or proves inconclusive. It uses the host model and requires no additional API key, model or background agent. The skill itself does not change model settings or grant permission to implement a plan. The optional CLI launcher sets temperature 0 for both phases of this run, without modifying persistent settings.
 
 > **Beta.** The checker verifies structure, not truth. One model can repeat its own mistake. Judge a review by the evidence that changed or sustained the decision, not the number of cards.
 
@@ -16,7 +16,7 @@ python3 -B /path/to/striker/checks/draft-first/run_opencode.py \
   'Хочу добавить возобновление прерванного импорта. Составь инженерный план в этом проекте. Код не меняй.'
 ```
 
-Set `PROVIDER_MODEL` to your own OpenCode provider/model ID. The [launcher](checks/draft-first/run_opencode.py) runs ordinary Plan first, saves the complete text, makes the local skill available for the review, and continues the same chat. It prints private paths for both versions and returns the saved file on stdout after checking the trace. Add `--check-only` to check discovery without requesting a plan, or `--direct` for one request where the skill itself creates the initial file. Only the two-stage mode keeps Striker invisible to the initial planner.
+Set `PROVIDER_MODEL` to your own OpenCode provider/model ID. The [launcher](checks/draft-first/run_opencode.py) runs ordinary Plan first, saves the complete text, makes the local skill available for the review, and continues the same chat. It prints private paths for both versions and returns the saved file on stdout after checking the trace. Add `--check-only` to check discovery without requesting a plan, or `--direct` for one request where the skill itself creates the initial file. Only the two-stage mode keeps Striker invisible to the initial planner. The launcher checks the 14-card repository route only. It reports source lookups separately: opening all the cards does not prove that the plan is correct.
 
 This sends the request and inspected source to **your configured model**. The second pass can be expensive. The helper supplies per-process permissions, not an OS sandbox. Use trusted checkouts and settings; do not put credentials in the question. See [setup, restrictions and manual workflow](checks/draft-first/replay.md).
 

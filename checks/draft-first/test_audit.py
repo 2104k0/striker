@@ -27,7 +27,8 @@ class TraceTests(unittest.TestCase):
         skill = audit.SKILL
         self.path = "/review/answer.md"
         self.plan = reply("Complete plan")
-        self.request = turn("skill", {"name": "striker"}, (skill / "SKILL.md").read_text(encoding="utf-8"))
+        self.request = turn("skill", {"name": "striker"}, (skill / "SKILL.md").read_text(encoding="utf-8")
+                            + "\nBase directory for this skill: /path/striker\n")
         self.working = turn("read", {"filePath": self.path}, "<content>\n1: Complete plan\n</content>")
         self.final_read = turn("read", {"filePath": self.path}, "<content>\n1: Better plan\n</content>")
         self.write = turn("write", {"filePath": self.path, "content": "Complete plan"})
@@ -45,6 +46,26 @@ class TraceTests(unittest.TestCase):
         self.assertTrue(result["changed"] and result["read_after_edits"])
         self.assertFalse(result["chat_matches"])
         self.assertEqual((result["cards"], result["card_turns"], result["writes"]), (14, 14, 1))
+
+    def test_project_and_skill_may_share_the_last_path_component(self):
+        src = turn("read", {"filePath": "/project/striker/src/lib.rs"})
+        audit.audit(src + self.plan, src + self.review, b"Better plan", self.path)
+        forbidden = turn("read", {"filePath": "/path/sub/../striker/SKILL.md"})
+        with self.assertRaisesRegex(ValueError, "Skill path"):
+            audit.audit(forbidden + self.plan, self.review, b"Better plan", self.path)
+
+    def test_source_intervals_not_certified_by_card_count(self):
+        missing = audit.audit(self.plan, self.review, b"Better plan", self.path)
+        self.assertEqual(missing["checkpoints"], [2, 7, 10, 12])
+        self.assertEqual(missing["source_in_interval"], [])
+        src = turn("read", {"filePath": "/project/striker/src/lib.rs"})
+        # Each synthetic turn has three events. Read source first after card 2,
+        # but consult the answer first after card 7.
+        deck = self.cards[:6] + src + self.cards[6:21] + self.working + src + self.cards[21:]
+        events = self.request + self.working + deck + self.edit + self.final_read + reply("x")
+        detail = audit.audit(self.plan, events, b"Better plan", self.path)
+        self.assertEqual(detail["source_first"], [2])
+        self.assertEqual(detail["source_in_interval"], [2, 7])
 
     def test_direct_and_chat_mismatch(self):
         result = audit.audit(None, self.request + self.write + self.review[3:], b"Better plan", self.path)

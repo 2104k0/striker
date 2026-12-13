@@ -121,13 +121,17 @@ def run(args):
         entries = [e for e in catalog if e["name"] == "striker"]
         if len(entries) != 1 or Path(entries[0]["location"]).resolve() != skill / "SKILL.md":
             raise ValueError("OpenCode did not select this checkout's Striker. Check duplicate installations.")
+        audit.catalog(catalog, True)
         return [s["name"] for s in catalog]
 
-    print(f"Private scratch: {target}", file=sys.stderr, flush=True)
     if args.check_only:
-        check_installation()
+        try:
+            check_installation()
+        finally:
+            folder.rmdir()
         print("Skill discovery OK. This does not test write permissions or call the planner.", file=sys.stderr)
         return
+    print(f"Private scratch: {target}", file=sys.stderr, flush=True)
     draft = session = initial = None
     originals = Path(tempfile.mkdtemp(prefix="striker-before-", dir=root))
     baseline = originals / "before.md"
@@ -181,6 +185,11 @@ def run(args):
     result = audit.audit(draft, events, saved, str(target), snapshot=initial)
     print(f"Checked {result['cards']} card turns; changed={result['changed']}; "
           f"chat equals file={result['chat_matches']}", file=sys.stderr)
+    print(f"Source lookup first after cards {result['source_first']} of {result['checkpoints']}; "
+          f"intervals with edits={result['edit_intervals']}", file=sys.stderr)
+    if result["source_first"] != result["checkpoints"]:
+        print("Not every source checkpoint was observed. Review assumptions in the saved plan.",
+              file=sys.stderr)
     sys.stdout.buffer.write(saved)
 
 

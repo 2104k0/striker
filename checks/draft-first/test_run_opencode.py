@@ -1,7 +1,12 @@
 """Check the per-process configuration, without invoking any model."""
 
+from contextlib import redirect_stderr
+from io import StringIO
 from pathlib import Path
+import tempfile
+from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 import run_opencode
 
@@ -30,3 +35,22 @@ class ProfileTests(unittest.TestCase):
         for path in ("/home/demo/repo/answer.md", "/tmp/*/answer.md", "/tmp/[id]/answer.md", "/tmp/other.md"):
             with self.assertRaises(ValueError):
                 run_opencode.config(self.base, self.root, self.skill, Path(path))
+
+    def test_check_only_cleans_temporary_path_and_rejects_extra_catalog_entry(self):
+        args = SimpleNamespace(question="Plan only", model="unused", direct=True, check_only=True)
+        inventory = [{"name": "customize-opencode"},
+                     {"name": "striker", "location": str(run_opencode.audit.SKILL / "SKILL.md")}]
+        with tempfile.TemporaryDirectory() as root:
+            with patch.object(run_opencode.shutil, "which", return_value="unused"), \
+                    patch.object(Path, "cwd", return_value=self.root), \
+                    patch.dict(run_opencode.os.environ, {}, clear=True), \
+                    patch.object(tempfile, "gettempdir", return_value=root), \
+                    patch.object(run_opencode, "inventory", return_value=inventory), \
+                    patch.object(run_opencode, "invoke") as invoke, redirect_stderr(StringIO()):
+                run_opencode.run(args)
+                self.assertEqual(list(Path(root).iterdir()), [])
+                inventory.append({"name": "unrelated"})
+                with self.assertRaisesRegex(ValueError, "Unexpected skill inventory"):
+                    run_opencode.run(args)
+                self.assertEqual(list(Path(root).iterdir()), [])
+                invoke.assert_not_called()
