@@ -6,7 +6,7 @@ For a **repository** plan, use the engineering check below, then “Record befor
 
 ## Engineering check
 
-Deliver a plan another engineer could implement. Preserve the user's language and requested format. Do not narrate the review or paste the route, condition IDs or checklist. Remove repeated sections instead of shortening the difficult mechanism.
+Choose one coherent implementation another engineer can start. Do not ask whether a capability the user explicitly requested is needed, or offer “A or B” in place of assigning an owner. Give a default under explicit assumptions and name only the evidence that would change it. Write in the user's language and format. Remove repeated sections, not the difficult mechanism. No review diary, condition IDs or checklist.
 
 - Lead with the recommended change, what already works and why the cheaper alternative fails or is sufficient. Tie today's behaviour to inspected files and symbols. Label new interfaces and unverified assumptions. Never infer absence from a single search.
 - Compare **one complete operation today and after the change**. Keep the actual order, versions and transformations visible. If an input was computed earlier, show why it is still valid. At each changed seam name the owner, what is reused and what is replaced. A derived view must not also drive an effect already handled elsewhere.
@@ -14,7 +14,7 @@ Deliver a plan another engineer could implement. Preserve the user's language an
 - Trace a realistic fault on either side of the critical handoff. If participants can overlap, show exactly what prevents a conflicting update in between. State the observable failure, handling of partial work, safe return or explicit refusal, and what stays compatible. Give a defensible resource bound or a measurement that can change the choice.
 - Connect delivery stages to real integration points and tests. Give a repeatable fixture with an independent expectation, an end-to-end check of the hardest behaviour and a control on the old path. Observe both the underlying effect and the visible result, even for manual verification. State what failure stops or changes and how to back out. Leave open only decisions whose missing evidence would actually change the plan.
 
-Re-read the latest request. Add and check any missed condition. Drop unjustified release vetoes: if missing a proposed target still meets the user’s requirement, distinguish the target from a hard constraint. Resolve mismatches in the design, examples and tests together, not in an appended caveat. Reopen narrow source fragments only to settle consequential uncertainty. A proposed check is not an observed result.
+Read the opening recommendation against the mechanism, tests and rollout. Resolve incompatible ownership, scope or version choices. Re-read the latest request. Add and check any missed condition. Drop unjustified release vetoes: if missing a proposed target still meets the user’s requirement, distinguish the target from a hard constraint. Resolve mismatches in the design, examples and tests together, not in an appended caveat. Reopen narrow source fragments only to settle consequential uncertainty. A proposed check is not an observed result.
 
 ## General check
 

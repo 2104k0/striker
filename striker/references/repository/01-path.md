@@ -1,9 +1,9 @@
 # Locate the first point where the paths must differ
 
-Choose a concrete input or user action. What would count as success, and what easier behaviour could look like success in a demo but fail the request? Plan for the requested end state even if the first increment is smaller.
+Choose a concrete input or user action. What would count as success, and what easier behaviour could look like success in a demo but fail the request? Treat the user's explicit capability as required, not something to confirm again. A smaller first release is not the end state.
 
-Inspect the real entry point and the active branch leading to the observable result. Start with symbol searches and a few focused reads. Do not audit all variants now. Verify the branch or configuration that selects them. A matching name, comment, wrapper or neighbouring mode can lead to the wrong subsystem.
+**First search:** locate one entry point and the branch selecting the current behaviour by symbol. Check the selection and its immediate effect in code. A matching name, comment, wrapper or neighbouring mode can lead to the wrong subsystem.
 
-**Stop the initial survey here.** You need the outline of one path, not every implementation detail. Leave its dependencies and failure paths for later cards. Carry forward: **already happens → missing guarantee → first point of divergence**, with file and symbol anchors. In either mode track each independent promise, the failure that would disprove it and its current status. In file mode declare these as Condition C1, C2, etc. in this record.
+**End this card as soon as you have that outline.** Leave downstream dependencies, alternative paths and faults to their own cards. After four project tool turns at the latest, carry any unresolved edge into Ownership rather than surveying the entire file. This is a handoff, not a limit on the full investigation. Keep **already happens → missing guarantee → first point of divergence**, with file and symbol anchors. Track each promise, the failure that would disprove it and its status. In file mode declare these as Condition C1, C2, etc.
 
 [Next card](02-ownership.md)

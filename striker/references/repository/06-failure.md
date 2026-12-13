@@ -1,6 +1,6 @@
 # Break the design between two steps
 
-Open the implementation of a real lifecycle transition. Contrast normal initialization, pause, cancellation or reset with an actual exceptional path: interruption, rejected input, shutdown, ownership change, invalid intermediate state, or an unusual but supported operation. Select the failure that can invalidate the most important guarantee. Put it immediately before and immediately after the decisive handoff.
+**Open the implementation of a real lifecycle transition now.** Contrast normal initialization, pause, cancellation or reset with an actual exceptional path: interruption, rejected input, shutdown, ownership change, invalid intermediate state, or an unusual but supported operation. Select the failure that can invalidate the most important guarantee. Put it immediately before and immediately after the decisive handoff.
 
 For a cross-component change, place a competing update **between** the steps. Now suppose it is the last update, so no later one will reveal its loss. Does either side know the other is ready, or has it only initiated the handoff? A local wait does not by itself prove remote readiness. A timeout does not prove that the effect never happened.
 
