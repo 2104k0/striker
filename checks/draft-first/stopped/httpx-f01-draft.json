@@ -1,0 +1,108 @@
+{
+  "run": "httpx-f01-draft",
+  "project": "httpx",
+  "revision": "e347fb5e93b91f7cf63a575f595f33db8d90fe20",
+  "model": "deepseek/deepseek-v4.1-flash-1017",
+  "prompt": "Хочу добавить в HTTPX нативный локальный дисковый кеш HTTP-ответов для Client и AsyncClient с условной повторной проверкой и поддержкой потокового чтения. Кеш не должен публиковать недочитанный ответ или смешивать данные разных пользовательских сессий. Составь инженерный план реализации в текущем репозитории. Код пока не меняй.",
+  "catalog": [
+    "customize-opencode"
+  ],
+  "temperature": 0,
+  "agent": "plan",
+  "phase": "draft",
+  "session_sha256": "aa5ba10d3d908ece95376a504bdf40ff54fc26c5ed89a0cee53f20435d67a999",
+  "system_sha256": [
+    "d4edea5b1a3b1085f0fa1412a826a9b1977a7000bb6941d851edc83c2eb072bc"
+  ],
+  "user_sha256": [
+    "d66ee4d02159165f3cf295ec49abd5a3aa128634ac3a979d16014ad6b56dac43"
+  ],
+  "start_utc": "2026-12-13T22:17:25.018+00:00",
+  "stopped_utc": "2026-12-13T22:26:30.272+00:00",
+  "reason": "request_timeout",
+  "opencode_error": "The operation timed out.",
+  "transport_error": "ClientConnectionResetError",
+  "failed_request_s": 420.19,
+  "request_timeout_ms": 420000,
+  "exit_status": 1,
+  "skill_in_messages": 0,
+  "skill_in_tools": 0,
+  "observed_striker": false,
+  "completed_answer": false,
+  "requests": 10,
+  "completed_calls": 9,
+  "unknown_usage": 1,
+  "input": 405205,
+  "cached": 198050,
+  "output": 1801,
+  "tools": {
+    "read": 26,
+    "glob": 3,
+    "grep": 2
+  },
+  "steps": [
+    {
+      "n": 1,
+      "input": 4003,
+      "output": 101,
+      "cached": 4002,
+      "sec": 25.35
+    },
+    {
+      "n": 2,
+      "input": 4709,
+      "output": 121,
+      "cached": 3840,
+      "sec": 4.23
+    },
+    {
+      "n": 3,
+      "input": 33157,
+      "output": 205,
+      "cached": 3840,
+      "sec": 7.45
+    },
+    {
+      "n": 4,
+      "input": 42148,
+      "output": 207,
+      "cached": 4608,
+      "sec": 16.21
+    },
+    {
+      "n": 5,
+      "input": 47760,
+      "output": 205,
+      "cached": 41984,
+      "sec": 12.22
+    },
+    {
+      "n": 6,
+      "input": 55546,
+      "output": 221,
+      "cached": 3840,
+      "sec": 18.21
+    },
+    {
+      "n": 7,
+      "input": 63655,
+      "output": 239,
+      "cached": 55296,
+      "sec": 9.36
+    },
+    {
+      "n": 8,
+      "input": 74620,
+      "output": 280,
+      "cached": 33024,
+      "sec": 8.15
+    },
+    {
+      "n": 9,
+      "input": 79607,
+      "output": 222,
+      "cached": 47616,
+      "sec": 19.36
+    }
+  ]
+}
