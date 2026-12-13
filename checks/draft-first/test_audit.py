@@ -61,6 +61,20 @@ class TraceTests(unittest.TestCase):
                 audit.audit(self.plan, [x.replace(changed, "truncated") for x in self.review],
                             b"Better plan", self.path)
 
+    def test_read_between_cards_does_not_prove_delivery(self):
+        old = self.request + self.working + self.cards + reply("Complete plan")
+        edited = (self.request + self.working + self.cards[:-3] + self.edit
+                  + self.final_read + self.cards[-3:] + reply("Better plan"))
+        for events, saved in ((old, b"Complete plan"), (edited, b"Better plan")):
+            with self.assertRaisesRegex(ValueError, "after final card"):
+                audit.audit(self.plan, events, saved, self.path)
+
+    def test_explicit_final_read_accepts_an_unchanged_review(self):
+        events = self.request + self.working + self.cards + self.working + reply("Complete plan")
+        result = audit.audit(self.plan, events, b"Complete plan", self.path)
+        self.assertFalse(result["changed"])
+        self.assertTrue(result["chat_matches"])
+
     def test_snapshot_matches_bytes_not_rendering(self):
         with self.assertRaisesRegex(ValueError, "snapshot"):
             audit.audit(self.plan, self.review, b"Better plan", self.path, snapshot=b"Complete plan\\n")

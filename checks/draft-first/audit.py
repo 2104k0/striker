@@ -123,7 +123,7 @@ def audit(plan, review, saved, location, skill=SKILL, snapshot=None):
         elif "/striker/references/" in path:
             key = path.split("/striker/references/", 1)[1]
             require(name == "read" and before and first_save < i, "Reference access before initial draft")
-            require(key in chain, f"Unexpected reference at step {i}")
+            require(key in chain, f"Expected the repository route; unexpected reference at step {i}")
             if ok:
                 card = (skill / "references" / key).read_text(encoding="utf-8")
                 numbered = "\n".join(f"{n}: {line}" for n, line in enumerate(card.splitlines(), 1))
@@ -144,7 +144,8 @@ def audit(plan, review, saved, location, skill=SKILL, snapshot=None):
     require([i for i in writes if i <= card_steps[0]] == ([] if plan is not None else [first_save]),
             "Draft was changed before the first review question")
     require(any(first_save < i < card_steps[0] for i in before_reads), "Missing full read of the original draft")
-    require(any(i > max(writes, default=0) for i in after_reads), "Missing full read after last edit")
+    require(any(i > max(card_steps + writes) for i in after_reads),
+            "Missing full read after final card and last edit")
     if snapshot is not None:
         require(snapshot == before.encode("utf-8"), "Initial file snapshot not identical to the draft")
     return {

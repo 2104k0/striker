@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the standard OpenCode planner, then review the saved plan in the same session."""
+"""Run OpenCode Plan, then review a major repository change via the fixed repository route."""
 
 import argparse
 from contextlib import nullcontext
@@ -191,7 +191,7 @@ if __name__ == "__main__":
     parser.add_argument("--keep-events", action="store_true",
                         help="Save private raw tool events next to before.md; these may include source code")
     parser.add_argument("--check-only", action="store_true", help="Check discovery without requesting a plan")
-    parser.add_argument("question", help="Public planning request, not credentials")
+    parser.add_argument("question", help="Architecture plan for the current repository, not a short decision or credentials")
     try:
         run(parser.parse_args())
     except subprocess.CalledProcessError as exc:
