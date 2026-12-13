@@ -17,7 +17,7 @@ REV = "b67c47b0530c66e3a15d2c40d6c210f1272a911b"
 HERE = Path(__file__).resolve().parent
 
 
-def reproduce(repo, work):
+def reproduce(repo, work, root_mass=False):
     data = subprocess.check_output(
         ["git", "--no-replace-objects", "-C", str(repo), "archive", "--format=tar", REV, "src"]
     )
@@ -60,9 +60,19 @@ def reproduce(repo, work):
         raise RuntimeError(f"Different result ({result.returncode}): {result.stderr}")
     print("Reproduced the first-step discrepancy, not an engine correctness pass.")
 
+    if root_mass:
+        test = HERE.parent.parent / "draft-first/jsb/root_mass.cpp"
+        probe = work / "root_mass"
+        subprocess.run(cpp + [str(test), *objects, "-o", str(probe), "-lexpat", "-lm"],
+                       cwd=work, check=True)
+        subprocess.run([str(probe)], cwd=work, env=dict(os.environ, JSBSIM_DEBUG="0"),
+                       timeout=15, check=True)
+
 
 if __name__ == "__main__":
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("checkout", type=Path)
+    parser.add_argument("--root-mass", action="store_true", help="Also test the root-only reaction denominator")
+    args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
-        reproduce(parser.parse_args().checkout, Path(tmp))
+        reproduce(args.checkout, Path(tmp), args.root_mass)
