@@ -122,11 +122,11 @@ def overview():
         clean = v.strict_groups(groups, records)
         if all(clean):
             strict[p] = v.summarize(grades, records, clean)
-    for p, stage in (("rg", "second"), ("httpx", "again")):
+    for p, stage in (("rg", "second"), ("httpx", "again"), ("rg", "again")):
         extra = v.ROOT / "second" / "ratings" / (p + "-" + stage + ".json")
         if extra.exists():
             arms, _, source, scores, _ = panel_data(p, stage, extra)
-            second[p] = v.summarize(scores, source, arms)
+            second[p, stage] = v.summarize(scores, source, arms)
     sets = [(LABEL[p], [p]) for p in trials]
     pooled = [("Новые с готовым сравнением", [p for p in ("rg", "httpx") if p in trials]),
               ("Все с готовым сравнением", list(trials))]
@@ -148,7 +148,7 @@ def overview():
         row(LABEL[p], "/".join(map(str, info["counts"])), f"{info['means'][0]:.2f}", *(["—"] * 6))
     if missing:
         print("\nБез сравнения в исходной серии: " + ", ".join(LABEL[p] for p in missing)
-              + ". Не входят в среднее. [Дополнительная серия HTTPX](extension.md) считается отдельно.")
+              + ". Не входят в среднее. [Дополнительные серии](extension.md) считаются отдельно.")
     print("\n**Строгий пересчёт без упоминания имени в исходном чате**: те же оценки, те же веса "
           "проектов. Для попавших под исключение D не учитывается и соответствующий R.\n")
     head("Проекты | C | D | R | R−C | К C | R−D")
@@ -159,6 +159,10 @@ def overview():
         c, d, r = map(mean, zip(*(strict[p]["means"] for p in projects)))
         row(title, f"{c:.2f}", f"{d:.2f}", f"{r:.2f}", f"{r-c:+.2f}",
             f"{100 * (r / c - 1):+.1f}%" if c else "—", f"{r-d:+.2f}")
+    if not set(trials) <= strict.keys():
+        absent = ", ".join(LABEL[p] for p in trials if p not in strict)
+        print("\nНет строгого сравнения для " + absent
+              + ". Знак «—» означает нехватку наблюдений, а не нулевую разницу.")
     print("\n## Насколько результат зависит от выбора одного чата\n")
     print("Слева берём по одному C и R на проект всеми возможными способами. Справа сравниваем "
           "каждый R только с его же D. В столбцах со счётом: **лучше / поровну / хуже**. "
@@ -180,13 +184,35 @@ def overview():
         row(title, *(f"{value:+.2f}" if abs(value) > 1e-8 else "0.00"
                      for value in [*gains, sum(gains[1:4])]))
     print()
+    extended = {}
+    for p in LABEL:
+        file = v.ROOT / "ratings" / (p + "-long.json")
+        if file.exists():
+            groups, _, records, grades, _ = panel_data(p, "long", file)
+            extended[p] = v.summarize(grades, records, groups)
+    if extended:
+        print("## Отдельно: 1 200 с на обращение OpenCode\n")
+        print("[Дополнительный протокол](extension.md). Новые обычные ответы и черновики. "
+              "Не входят в исходное среднее. Столбец R−C по одному запуску: лучше / поровну / хуже.\n")
+        head("Проект | Число C/D/R | C | D | R | R−C | К C | R−D | Токены (D+R)/C | Один R−C")
+        for p, info in extended.items():
+            counts = "/".join(map(str, info["counts"]))
+            c, d, r = info["means"]
+            if r is None:
+                row(LABEL[p], counts, f"{c:.2f}", *(["—"] * 7))
+                continue
+            base, _, full = info["per_plan"]
+            row(LABEL[p], counts, f"{c:.2f}", f"{d:.2f}", f"{r:.2f}", f"{r-c:+.2f}",
+                f"{100 * (r / c - 1):+.1f}%" if c else "—", f"{r-d:+.2f}", f"{full/base:.2f}×",
+                " / ".join(map(str, v.counts(info["alternatives"]))))
+        print()
     if second:
         print("## Против дополнительного прохода без навыка\n")
         print("Другая группа рецензентов, те же D и R. Обе правки стартуют из копий той же истории. "
-              "Бюджет после развилки не уравнивался. HTTPX показывается только в отдельной серии с увеличенным тайм-аутом.\n")
+              "Бюджет после развилки не уравнивался. Серии с увеличенным тайм-аутом показаны отдельно.\n")
         head("Проект | D | N | R | N−D | R−D | R−N")
-        for p, info in second.items():
-            title = LABEL[p] + (" (отдельно, 1 200 с)" if p == "httpx" else "")
+        for (p, stage), info in second.items():
+            title = LABEL[p] + (" (отдельно, 1 200 с)" if stage == "again" else "")
             n, d, r = info["means"]
             row(title, f"{d:.2f}", f"{n:.2f}", f"{r:.2f}", f"{n-d:+.2f}",
                 f"{r-d:+.2f}", f"{r-n:+.2f}")

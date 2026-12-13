@@ -69,12 +69,16 @@ class TraceChecks(unittest.TestCase):
                          ["httpx-f03-draft", "httpx-f04-draft"], ["httpx-f03", "httpx-f04"]])
         self.assertFalse(set(verify.omissions("httpx", "long")) & set(verify.omissions("httpx", "confirm")))
         with self.assertRaisesRegex(ValueError, "Extension"):
-            verify.conditions("rg", "long")
+            verify.conditions("owui", "long")
 
     def test_extension_timeout(self):
         for suffix in ("b03", "b04", "f03-draft", "f04", "n03"):
-            trial = {"run": "httpx-" + suffix, "registration": verify.EXTENSION, "request_timeout_ms": 1200000}
+            trial = {"run": "httpx-" + suffix, "registration": verify.EXTENSIONS["httpx"], "request_timeout_ms": 1200000}
             verify.check_timeout(trial)
+            rg = trial | {"run": "rg-" + suffix}
+            with self.assertRaises(ValueError):
+                verify.check_timeout(rg)
+            verify.check_timeout(rg | {"registration": verify.EXTENSIONS["rg"]})
             for delta in ({"registration": "a" * 40}, {"request_timeout_ms": 420000}, {"run": "httpx-b02"}):
                 with self.subTest(suffix=suffix), self.assertRaises(ValueError):
                     verify.check_timeout(trial | delta)

@@ -144,13 +144,15 @@ def check_calendar(r):
     return (digest,)
 
 
-EXTENSION = "2f9a4805cc6bba789392a7ee5c11148e1ac48084"
+EXTENSIONS = {"httpx": "2f9a4805cc6bba789392a7ee5c11148e1ac48084",
+              "rg": "9f295e425c9b77773f37e446acfcd6354e1e680c"}
 
 
 def check_timeout(record):
     name = record["run"]
-    if re.fullmatch(r"httpx-(?:[bn]0[34]|f0[34](?:-draft)?)", name):
-        require(record.get("registration") == EXTENSION and record.get("request_timeout_ms") == 1200000,
+    if re.fullmatch(r"(?:httpx|rg)-(?:[bn]0[34]|f0[34](?:-draft)?)", name):
+        require(record.get("registration") == EXTENSIONS[name.split("-")[0]]
+                and record.get("request_timeout_ms") == 1200000,
                 f"{name}: unregistered extension or wrong timeout")
     else:
         require("registration" not in record and "request_timeout_ms" not in record,
@@ -343,7 +345,7 @@ def slots(project, phase):
     """IDs in the original randomisation, before documented missing results."""
     if phase in SERIES:
         extension = phase in {"long", "again"}
-        require(not extension or project == "httpx", "Extension only registered for HTTPX")
+        require(not extension or project in EXTENSIONS, "Extension not registered for this project")
         suffixes = ("03", "04") if extension else ("01", "02")
         reviewed = ["f" + number for number in suffixes]
         if phase in SUPPLEMENT:
@@ -656,10 +658,14 @@ def main(pilots_only=False):
                 combined([strict[p] for p in projects])
             else:
                 print("Unavailable: an arm has no eligible text.")
-        if "httpx-long" in panels:
-            print("Separate HTTPX extension (not pooled):")
-            if all(panels["httpx-long"]["counts"]):
-                combined([panels["httpx-long"]])
+        for p in EXTENSIONS:
+            key = p + "-long"
+            if key not in panels:
+                print(key, "not available")
+                continue
+            print("Separate extension (not pooled):", p)
+            if all(panels[key]["counts"]):
+                combined([panels[key]])
             else:
                 print("Unavailable: an arm has no eligible text.")
 
