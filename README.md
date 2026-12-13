@@ -1,8 +1,8 @@
 # Striker
 
-**A second pass on an engineering decision, by the same model.**
+**Plan the next move, test the strongest alternative and decide what would change your mind.**
 
-Striker is an Agent Skill for Codex and OpenCode. It starts with a usable draft, tests the assumptions that could change the answer and returns the revised result. It needs no external model, API key or background agent. It does not change model settings or grant permission to implement a plan.
+Striker is an Agent Skill for Codex and OpenCode. One model drafts a usable answer, tests the assumptions behind it and returns a revised plan. The aim is better decisions: what to do next, what to defer and what to do if the first test fails or proves inconclusive. It needs no external model, API key or background agent. It does not change model settings or grant permission to implement a plan.
 
 > **Beta.** The checker verifies structure, not truth. One model can repeat its own mistake. Judge a review by the evidence that changed or sustained the decision, not the number of cards.
 
@@ -32,17 +32,17 @@ I need a working build every evening. Plan only.
 
 | Route | Cards including final | Choose it for |
 | --- | ---: | --- |
-| `decision` | 5 | An architecture choice, roadmap or next few days of work under constraints. |
-| `full` | 6–18 | An audit, complex implementation, or detailed verification of a consequential commitment. |
+| `full` | 6–18 | Default for architecture, open-ended planning, interdependent decisions and complex implementation. |
+| `decision` | 5 | A bounded choice with known dependencies, or an explicit request for this route. |
 | `compact` | 3 | One decisive check on a small, reversible task. |
 
-Let the skill choose, or name the route in the prompt. Additional full directions may be added when a new risk appears. On `decision` the model checks:
+Let the skill choose, or name the route. **A two-day plan can still require the full review.** On `full` the model checks the framing, then follows the relevant directions in order. A plan with feasibility constraints, live alternatives and long-term consequences should use all four:
 
-1. **Starting point:** Which decision is due now? What is measured, what is assumed, and what must not break?
-2. **Strongest rival:** Does a smaller change win under the same constraints? Which input would reverse the choice?
-3. **Discriminating check:** What observation separates the explanations? What if the test fails or remains inconclusive?
-4. **Sequence:** Can one person actually finish the steps, integration and verification? What is cut if the first step runs late?
-5. **Final review:** Does the complete answer still work under the failure case?
+1. **Framing:** What decision is due now? What needs evidence before committing?
+2. **Viability:** What actually causes the problem? Can the proposed test distinguish success from a misleading proxy? Do the independent limits and deadlines hold?
+3. **Tradeoffs:** Compare the strongest feasible rival under the same constraints. What would reverse the choice?
+4. **Evolution:** Can existing data, clients and operations survive the change and a rollback?
+5. **Final review:** Run the revised plan as one person would carry it out. Trace failure or an inconclusive result through the remaining work, then remove contradictions and redundant notes.
 
 The user gets the answer, not the journal. In a read-only planning session, Striker uses the same checks in context; there is no durable journal to lint or resume. With two permitted scratch files, `answer.md` holds only the public draft and `review-log.md` holds the route and findings. Keep these out of project changes.
 
@@ -66,9 +66,11 @@ Use the [decision scenarios and grading criteria](checks/decisions.md) for behav
 
 ## Host checks
 
-In isolated Linux projects, Codex CLI 0.177.4 (`skills/list`) and OpenCode 1.19.6 (`debug skill`) discovered both project and user installs. OpenCode Plan loaded the skill and all five decision cards through its real tools with a scripted local model. This checks file access, not model judgment. A separate `codex exec` test could not start a session because of a host socket-directory permission error.
+In isolated Linux projects, Codex CLI (`skills/list`) and OpenCode 1.19.6 (`debug skill`) discovered both project and user installs. OpenCode Plan used its real `skill` and `read` tools with a scripted local provider: five cards on the earlier decision route, all 18 on the full route at `1dc3336` and `8e2f302`. Codex discovery was checked with 0.177.4 on the earlier package and 0.172.0-alpha.2 on `1dc3336` and `8e2f302`. This checks file access, not model judgment. A separate `codex exec` test could not start a session because of a host socket-directory permission error.
 
 ## What testing found
+
+Compare [six finished plans, a blind assessment and the exact prompts](checks/quality/README.md) (Russian). One DeepSeek draft per task was reviewed independently with the original and revised **full** routes. The assessed revision is `1dc3336`. Subsequent changes to guard against false cutoffs and inconsistent plans are not part of those scores. The tests cover a local AI assistant and the next two days of work on a Rust game editor. The outcomes are examples, not a universal model ranking.
 
 In [synthetic planning trials](checks/decisions.md), a model could follow all five card reads yet still invent a threshold, round in the wrong direction or schedule work outside the available time. Those errors informed the checks above. This is a review aid, not evidence that every reviewed answer beats a baseline.
 
