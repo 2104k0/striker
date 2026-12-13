@@ -392,12 +392,24 @@ class ReviewLintTests(unittest.TestCase):
                 self.assertEqual(step.returncode, 2)
                 self.assertIn("qualification for C1", step.stderr)
 
-    def test_repository_expansion_keeps_the_existing_register(self):
+    def test_repository_rejects_reordered_chain_even_when_complete(self):
+        clone = self.root / "striker"
+        shutil.copytree(SKILL, clone)
+        # Keep all 13 files reachable but swap cards two and three.
+        names = [Path(p).name for p in REPOSITORY[:4]]
+        for i, j in ((0, 2), (2, 1), (1, 3)):
+            card = clone / "references" / REPOSITORY[i]
+            content = card.read_text(encoding="utf-8")
+            card.write_text(content.replace(f"]({names[i + 1]})", f"]({names[j]})"), encoding="utf-8")
+        result = self.run_lint("--routes", skill=clone)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("fixed order", result.stderr)
+
+    def test_repository_rejects_route_expansion(self):
         extra = "\n## Route update\nAdd: framing\nReason: Check an external dependency.\n"
-        prefix = self.repository() + extra + "".join(map(record, [*REPOSITORY[1:], *FRAMING, CONDITIONS]))
-        self.assert_rejected(prefix + record(FINAL), "current finding: C1")
-        result = self.run_journal(prefix + record(FINAL, C1="supported | Confirmed the write boundary."))
-        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assert_rejected(self.repository() + extra, "fixed order")
+        prefix = self.repository() + "".join(map(record, REPOSITORY[1:]))
+        self.assert_rejected(prefix + extra, "fixed order")
 
     def test_protocol_three_keeps_both_original_routes(self):
         for log in (journal(protocol=3) + "".join(map(record, [*COMPACT, FINAL])),

@@ -13,7 +13,21 @@ CARD_COUNTS = {
     "repository": 13, "decision": 4, "compact": 2, "final": 1,
 }
 KEYS = tuple(CARD_COUNTS)
-REPOSITORY_START = "repository/01-path.md"
+REPOSITORY_CHAIN = (
+    "repository/01-path.md",
+    "repository/02-ownership.md",
+    "repository/02b-inputs.md",
+    "repository/03-invariant.md",
+    "repository/04-rival.md",
+    "repository/05-contract.md",
+    "repository/05b-operation.md",
+    "repository/06-failure.md",
+    "repository/07-resources.md",
+    "repository/08-oracle.md",
+    "repository/09-delivery.md",
+    "repository/10-objection.md",
+    "repository/11-closure.md",
+)
 FINAL = "final-review.md"
 DECISION_START = "decision/01-boundary.md"
 CONDITIONS_CARD = "01-framing/05-critical-conditions.md"
@@ -70,8 +84,8 @@ def routes(skill):
         if len(chain) != CARD_COUNTS[key]:
             raise ValueError(f"{key}: expected {CARD_COUNTS[key]} linked cards, found {len(chain)}.")
         resolved[key] = chain
-    if resolved["repository"][0] != REPOSITORY_START:
-        raise ValueError(f"Repository must start with {REPOSITORY_START}.")
+    if tuple(resolved["repository"]) != REPOSITORY_CHAIN:
+        raise ValueError("The repository route has a fixed order.")
     if resolved["decision"][0] != DECISION_START:
         raise ValueError(f"Decision must start with {DECISION_START}.")
     if resolved["final"] != [FINAL]:
@@ -205,6 +219,8 @@ def check_log(text, answer, declared, *, next_card=False):
     for heading, fields in blocks:
         try:
             if heading == "Route update":
+                if mode == "repository":
+                    raise ValueError("The repository route has a fixed order; no extra directions.")
                 field(fields, "Reason")
                 additions = direction_list(field(fields, "Add"))
                 if any(key in selected for key in additions):
@@ -246,7 +262,7 @@ def check_log(text, answer, declared, *, next_card=False):
                 latest_excerpt = receipt(fields, final=False)
                 if track_conditions:
                     # A route with its own register need not redeclare it after expansion.
-                    starts_register = heading in (REPOSITORY_START, DECISION_START) or (
+                    starts_register = heading in (REPOSITORY_CHAIN[0], DECISION_START) or (
                         heading == CONDITIONS_CARD and mode not in ("decision", "repository")
                     )
                     if starts_register and not any(key.startswith("Condition ") for key in fields):

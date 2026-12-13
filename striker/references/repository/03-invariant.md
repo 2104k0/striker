@@ -1,9 +1,5 @@
 # Derive a rule the implementation cannot define for itself
 
-After this check only:
-
-[Next card](04-rival.md)
-
 What must remain true even when the ordinary demo passes? Inspect where the code converts or combines the actual values. Choose the most relevant lens, not a checklist:
 
 - For a quantitative model, write the governing relation. Define quantities, reference points, units, signs and transformations. State what is conserved or allowed to enter or leave, and when the approximation breaks.
@@ -12,4 +8,10 @@ What must remain true even when the ordinary demo passes? Inspect where the code
 
 Construct two valid cases with the **same convenient summary** but different required outcomes. If possible, identify the omitted state and carry it into the design; otherwise justify why the summary suffices. Calculate one nontrivial result independently of the proposed implementation. For a numerical case give actual inputs, units and an expected value. Check that the assumptions used for that result hold in the complete system, not just in an isolated component. For a protocol give the actual interleaving, not just a description of its start and end. Keep the rule, its assumptions and what the example rules out.
 
-**Next tool: project, not another card.** Check a unit, conversion, permission, comparison or guard on which your rule depends. Find where it does not apply. After checking, open only the linked file above on its own turn.
+**Check in the project.** Check a unit, conversion, permission, comparison or guard on which your rule depends. Find where it does not apply.
+
+**Edit the saved plan where needed.** Give the constraint and its worked consequence where the design relies on it. If the example cannot distinguish two approaches, change the example.
+
+Only after checking and saving any correction, open this file alone:
+
+[Next card](04-rival.md)

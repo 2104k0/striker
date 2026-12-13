@@ -2,7 +2,7 @@
 
 Read the original request and its latest clarifications, then read the current public text. Look across sections and follow the order in which the user would make decisions and do the work. Earlier cards may each be right within their section while relying on incompatible assumptions.
 
-For a repository plan, skip the general check and use **Implementation design** below. For other routes use only the general check. File mode: record the final finding as instructed in the journal format. Read-only mode: no journal.
+For a repository plan, skip the general check and use **Implementation design** below. For other routes use only the general check. In journal mode record the final finding as instructed. No journal for one-file or in-context reviews.
 
 ## General check
 
@@ -21,38 +21,14 @@ Rebuild the public plan around the decisions the reader must make, not the order
 
 ## Implementation design — repository only
 
-Write the actual engineering plan now, in the user's language. Unless they chose a format, use the six sections below. Start from the result of the implementation proof you just completed. Include that worked case and the mechanism that makes its prediction possible. Supply the facts and decisions in the answer, not a list of future questions or checks. Cover every independent requirement; one example cannot stand for a different contract.
+**Do not restart the plan.** Read the updated file as an engineer about to implement it. Can you do the work using that text alone and the named project interfaces? Make the last repairs directly in the file. Preserve useful original detail; a different layout is not a reason to rewrite. These are checks, not mandatory headings:
 
-### 1. Decision and scope
+1. **Decision.** Could the reader mistake a prerequisite for the actual feature? Identify the first increment that satisfies the request and a specific case that justifies it over the cheaper option.
+2. **Fit.** Compare today's operation and its replacement at the decisive caller and consumer. Check the inputs, timing, new owner, old step that stops, other paths that still use it, and compatibility when disabled. Distinguish proposed names from inspected symbols.
+3. **Mechanism.** Check the proposed operation on the worked case, including the next update. Replace an unexplained verb with an implementable rule, ordered pseudocode or equations. For coupled work, each unknown needs a determining rule; each contribution has one unit, reference and time of application. For independent parties, name the exact action that establishes order and work through a last change during a handoff, including a late return and loss of permission. For a transformation, derive the result at a representation boundary. Do not force irrelevant failure modes.
+4. **Proof.** Can a broken solution pass the proposed tests? Repair the fixture, independent expected value or event sequence, actual observation points and legacy control. Match each separate promise to an observable result, including across real process or system boundaries where promised. Recompute examples with the specified inputs, conversion factors and tolerances.
+5. **Delivery.** Can the implementer stop safely after each increment? Tie the decisive tests to the first change they protect. Include a realistic measurement, enforced resource bound, failure behaviour and rollback under mixed states.
 
-Recommend one design for the **complete requested capability**. Distinguish what works today, the first useful increment and the first increment that actually satisfies the request. Identify a concrete execution where the closest cheaper alternative fails, or keep it if sufficient. Do not redirect the project to a related defect or optional feature.
+If a correction changed a premise, fix every dependent passage too. Do not replace concrete verified details with general recommendations. Remove duplicate advice, incompatible alternatives, speculative work and references to this process. Do not add a section merely to demonstrate compliance.
 
-### 2. Existing path → replacement
-
-Walk the same real operation before and after the change. Use a small table or precise prose: inspected file and symbol → current input and timing → changed owner and output → old behaviour removed or retained. Include the two decisive source checks. Protect unrelated modes by default. Label proposed interfaces and uncertain facts. Do not infer execution from a name, or absence from a search.
-
-### 3. Implementable mechanism
-
-This is the core of the answer. Give an interface and **ordered pseudocode or equations** for the hard operation. Account for each input, transformation and effect. Match the actual driver. Show what happens on both the first and the following update. Work through the applicable case, not just its happy path:
-
-- **Quantitative or coupled work:** specify conventions, units, reference points, unknowns, rates and interactions. Match each independent unknown to a determining equation or rule. A formula for the total is insufficient if the components evolve. Show how interactions reach each participant, which state advances once and which version of every reused contribution enters the calculation. Keep reporting separate from the update. Address any old calculation that would now produce the wrong response, including auxiliary paths. Show an independent numerical check and the effect of refining the step.
-- **Protocol:** required whenever participants can progress or fail independently, including a change of observer or process. Give both sides of the protocol. Define the object, the specific operation on it, the authority of each participant, version scope, visibility and completion. Name the exact action enforcing each ordering assumption. Specify what survives cancellation, expiry, loss of a participant or loss of permission. Trace the last retrievable result through cleanup. A local timeout or wait is not proof of what another participant did.
-- **Other transformations:** specify state, order, invariant, boundary input and exact resulting output. Demonstrate the difference if a conversion, validation or ordering step is skipped.
-
-### 4. Break the proposed design
-
-Include **one worked failure trace** through the full capability. Show the starting values, the exact sequence and the externally visible outcome under both the tempting shortcut and the corrected design. This is a demonstration of the mechanism, not a list of risks.
-
-- For a protocol, put the **last** change during a handoff, let an older action return late and assume no more traffic. Give a short timeline: action → state each side can observe → exact result. What makes the receiver ready? How are actions during the gap covered? What detects an omission, rejects an obsolete completion and prevents repeated effects? Show why the ordinary guard still applies on the exceptional path or how that path is protected. If necessary, choose a barrier or a recoverable record of changes. Reordering two calls or comparing counters is not proof by itself.
-- For coupled updates, change a shared input between stages. Calculate the expected next state, not just a simple total. Show that every related term uses the same reference and version. If the last stage fails, restore or reject the **whole** inconsistent update. Give a second independent check on an asymmetric case where simplifying assumptions do not cancel out.
-- Otherwise use the input or resource limit most likely to expose a wrong result and work through to the visible failure.
-
-### 5. Falsifiable checks
-
-Give implementation-ready fixtures: actual inputs and actions → independently derived expectation → observation point → defect detected. Check the underlying work as well as the visible result. Include the complete operation, a failure at the boundary, and a legacy control. For each distinct promise give its own observable pass condition. Use actual distinct participants for a cross-boundary test, controlled input, forced timing and a count at the source of the effect. Do not use a local simulation alone as evidence for a system-wide claim. Tie these to real test entry points or identify proposed scaffolding.
-
-### 6. Delivery and failure limits
-
-Map each increment to integration points, verification, a concrete decision on failure and a usable rollback. Account for mixed states, initialization and recovery where applicable. Bound the full workload including blocked and exceptional work. Give a realistic measurement and how it would change the design. Distinguish requirements from proposals and observed results from predictions.
-
-Before sending, re-evaluate the example with the stated inputs and the exact operations above. Could the cheapest broken implementation still satisfy it? Check every independently requested capability against a specific mechanism and test, especially the last increment. Could the tests pass while a required effect is missing or duplicated? Resolve contradictions across sections. Omit the review process, conditions list, card names, status IDs, speculative extensions and repeated summaries. Deliver the plan itself.
+**Save the remaining edits in the same file. Read back the saved plan. Return that plan verbatim**, not a new rendition or a description of the changes. If a requested action could not be completed, be clear about the limitation.

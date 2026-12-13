@@ -1,9 +1,11 @@
-# Locate the entry, not the whole solution
+# From the user's requirement to the working plan
 
-After this check only:
+**Work on the saved plan.** Find the first place that claims the requested capability will work. What would an engineer still have to invent there? Follow a real entry point far enough to check whether the draft covers the hard part **at that point**, not just a useful precursor.
+
+Pick one concrete case that exercises the full capability. If parts can act or fail independently, keep all relevant participants in the case. Identify each independent promise and the observable result that would disprove it. In journal mode register the conditions here.
+
+Keep the best part of the existing design. If needed, correct the scope or integration point **in the file**, preserving both the first useful step and the first complete version. Do not spend the answer on a neighbouring defect. Use this same case to test the following edits.
+
+After checking that passage, open only:
 
 [Next card](02-ownership.md)
-
-Work backwards from the **complete capability**. Pick a situation where the final design must actually do the hard part. Keep it as the running case. Identify each independent promise and a failure that would disprove it. When parts of the system can stop, restart, observe or change independently, the requested behaviour depends on a protocol even if the symptom is local. Keep every relevant participant in the case. The first useful patch is not necessarily the feature. In file mode declare the conditions here.
-
-**Now locate the entry only.** Use a targeted project lookup for the requested operation. A candidate file or caller is enough at this step, not enough to claim how it works. Stop the survey there. Ownership checks the selector and traces the execution. Open only the linked card on the next turn.

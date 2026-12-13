@@ -2,7 +2,7 @@
 
 **Plan the next move, test the strongest alternative and decide what would change your mind.**
 
-Striker is an Agent Skill for Codex and OpenCode. One model checks an engineering decision against evidence. For architecture work in an existing repository, it builds the plan while tracing the real implementation. The aim is better decisions: what to do next, what to defer and what to do if the first test fails or proves inconclusive. It uses the host model and requires no additional API key, model or background agent. It does not change model settings or grant permission to implement a plan.
+Striker is an Agent Skill for Codex and OpenCode. One model checks an engineering decision against evidence. It starts with the complete answer you would otherwise receive, saves it outside the project, and edits that draft against the real implementation one card at a time. The aim is better decisions: what to do next, what to defer and what to do if the first test fails or proves inconclusive. It uses the host model and requires no additional API key, model or background agent. It does not change model settings or grant permission to implement a plan.
 
 > **Beta.** The checker verifies structure, not truth. One model can repeat its own mistake. Judge a review by the evidence that changed or sustained the decision, not the number of cards.
 
@@ -14,7 +14,7 @@ Copy the entire [`striker/`](striker/) directory, not just `SKILL.md`, to **one*
 - `~/.agents/skills/striker/` for a user-wide install;
 - `.opencode/skills/striker/` for OpenCode only in a project.
 
-Avoid duplicate copies. Start a fresh session in the project. In [Codex](https://learn.chatgpt.com/docs/build-skills#where-codex-loads-local-skills), explicitly mention `$striker`. This package disables implicit invocation in Codex. In [OpenCode](https://opencode.ai/docs/skills/), explicitly ask the agent to load the `striker` skill; make sure its skill and read permissions allow it. OpenCode has its own discovery and permission rules.
+Avoid duplicate copies. Start a fresh session in the project. In [Codex](https://learn.chatgpt.com/docs/build-skills#where-codex-loads-local-skills), explicitly mention `$striker`. This package disables implicit invocation in Codex. In [OpenCode](https://opencode.ai/docs/skills/), explicitly ask the agent to load the `striker` skill; give it read access and permission to edit only a private scratch file named `answer.md` outside the project. Set up that file or pass a fresh permitted path as described below. OpenCode has its own discovery and permission rules.
 
 ```text
 $striker I have three days to fix frame stalls in a Rust engine. Should I change
@@ -41,21 +41,28 @@ Let the skill choose, or explicitly name the route. A short deadline does not ma
 
 ### Working in a repository
 
-In OpenCode Plan, open the target checkout, start a new chat and ask:
+For an engineering plan, give OpenCode a new private scratch directory **outside** the checkout. The model only needs to edit one file there. Pass its exact path, not a broad write grant. Example for an isolated review profile with the directory mounted at `/review`:
 
 ```text
-Вызови навык striker. Хочу добавить отмену уже запущенного импорта
-без потери подтверждённых данных. Составь инженерный план реализации
-в текущем репозитории. Код пока не меняй.
+Вызови навык striker. Временный файл плана: /review/answer.md.
+Хочу добавить отмену уже запущенного импорта без потери подтверждённых
+данных. Составь инженерный план реализации в текущем репозитории.
+Код пока не меняй.
 ```
 
-[Start with one operation](striker/references/repository/01-path.md), not a directory survey. The thirteen linked cards develop three small pieces of evidence: how the code runs today, the proposed replacement and a test that can tell them apart. Each card asks for a separate turn; the model chooses the code to inspect, not a workflow server.
+**Already using OpenCode Plan?** In 1.19.6, the standard Plan reminder forbids edits even when an edit tool is visible. Let Plan finish the **whole** answer. Save that public text in a new private `answer.md`, then continue the same session in a restricted review profile with this prompt:
 
-Carry one case through three checkpoints: the actual constraint, the operation that replaces it, and an independent regression. When a host and the request allow progress, the model can share a short factual finding at these points. The final plan still stands alone.
+```text
+Вызови навык striker. Готовый план из предыдущего ответа сохранён в
+/review/answer.md. Проверь его карточками и внеси правки только в этот
+файл. Код проекта не меняй. Покажи итоговый план.
+```
 
-Follow secondary inputs to their real producers. Compare two updates around a change in shared state. Ask who owns each effect, which old computation must stop, and whether a convenient summary is enough to drive the next step. Work through the most difficult operation the user requested. Try a failure at the handoff, check the resource bound and show how the new path and old clients can coexist. Before the final review, [try to execute the proposed solution on paper](striker/references/repository/11-closure.md). A balance over several unknowns can be true without giving a way to compute them. A transfer can look complete while the last concurrent change is still missing. The final card asks for a working design that resolves the relevant case.
+[Exact CLI procedure, scratch permissions and optional capture helper](checks/draft-first/replay.md). The measured two-stage setup makes Striker available only **after** the ordinary answer finishes. This is stronger isolation than asking the model to ignore a skill it already knows about. The capture helper does not open cards or generate text.
 
-Use the default when you want an engineering plan. Request `full` explicitly for the broader generic route, or `decision` for one bounded choice. To audit what happened, inspect successful card reads **and** the intervening source checks; opening every file is not proof of good work. The [local OpenCode trace checker](checks/architecture/check_session.py) reports both. Use the same version throughout an in-progress review: the route checker rejects missing steps after a chain changes.
+The first card is a review of an existing plan, never the start of the design. Thirteen fixed [repository cards](striker/references/repository/01-path.md) and a final check follow in order. Each card has its own tool turn. Improve relevant passages in place, keep valid decisions, repair dependent examples and tests, then [walk through the hardest operation](striker/references/repository/11-closure.md) using only the inputs the plan actually provides. An aggregate may not determine individual outcomes. A handoff can look complete while missing the final concurrent change. The answer should specify the mechanism and a test that would expose a wrong implementation, not just warn about a risk.
+
+Use the default for code-backed plans. Request `full` for broader generic planning or `decision` for a bounded choice. Use the same version throughout a review: the route checker rejects reordering, truncation or expansion of the repository chain.
 
 ### Broader planning
 
@@ -67,11 +74,11 @@ Use the default when you want an engineering plan. Request `full` explicitly for
 4. **Evolution:** Can existing data, clients and operations survive the change and a rollback?
 5. **Final review:** Run the revised plan as one person would carry it out. Trace failure or an inconclusive result through the remaining work, then remove contradictions and redundant notes.
 
-The user gets the answer, not the journal. In a read-only planning session, Striker uses the same checks in context; there is no durable journal to lint or resume. With two permitted scratch files, `answer.md` holds only the public draft and `review-log.md` holds the route and findings. Keep these out of project changes.
+The user gets the answer, not the journal. In one-file mode the only working file is `answer.md`. A separate `review-log.md` is optional when two private files are permitted. Neither belongs in the project. In a strictly read-only session do not claim a saved or completed file-backed review; a complete existing draft may be reviewed in context only on explicit request.
 
 ## Verification
 
-The optional Python 3 helper only reads files. It also checks the expected length of each chain so a missing link cannot silently shorten a review. After an append, `--next` checks the recorded prefix, latest excerpt and current qualifications against the draft. It prints the next relative card path or `complete`; on a malformed record it exits with code 2 instead of advancing. `--answer` requires a completed journal. Protocol 4 adds `repository` and requires every condition to be explicitly closed again at final review. [File-mode instructions](striker/references/journal.md) include its header. Protocols 1–3 remain readable; older routes use protocol 3 for new journals.
+The optional journal checker only reads files. It is not required in one-file mode. It also checks the expected length of each chain so a missing link cannot silently shorten a review. After an append, `--next` checks the recorded prefix, latest excerpt and current qualifications against the draft. It prints the next relative card path or `complete`; on a malformed record it exits with code 2 instead of advancing. `--answer` requires a completed journal. Protocol 4 adds `repository` and requires every condition to be explicitly closed again at final review. [File-mode instructions](striker/references/journal.md) include its header. Protocols 1–3 remain readable; older routes use protocol 3 for new journals.
 
 ```sh
 python striker/scripts/review.py --next path/to/answer.md
@@ -92,6 +99,8 @@ Use the [decision scenarios and grading criteria](checks/decisions.md) for behav
 In isolated Linux projects, Codex CLI (`skills/list`) and OpenCode 1.19.6 (`debug skill`) discovered both project and user installs. OpenCode Plan used its real `skill` and `read` tools with a scripted local provider: five cards on the earlier decision route, all 18 on the full route at `1dc3336` and `8e2f302`. Codex discovery was checked with 0.177.4 on the earlier package and 0.172.0-alpha.2 on `1dc3336` and `8e2f302`. This checks file access, not model judgment. A separate `codex exec` test could not start a session because of a host socket-directory permission error.
 
 ## What testing found
+
+The [draft-first protocol](checks/draft-first/protocol.md) compares a separate ordinary plan with a fresh initial answer and the revision of that same answer. [Earlier diagnostic trials](checks/architecture/README.md) include failures and use a different workflow; do not treat their grades as scores for the current package.
 
 Compare [six finished plans, a blind assessment and the exact prompts](checks/quality/README.md) (Russian). One DeepSeek draft per task was reviewed independently with the original and revised **full** routes. The assessed revision is `1dc3336`. Subsequent changes to guard against false cutoffs and inconsistent plans are not part of those scores. The tests cover a local AI assistant and the next two days of work on a Rust game editor. The outcomes are examples, not a universal model ranking.
 
