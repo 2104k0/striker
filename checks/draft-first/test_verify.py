@@ -97,6 +97,18 @@ class TraceChecks(unittest.TestCase):
         self.assertEqual(info["alternatives"], [])
         self.assertEqual(info["pair_gains"], [])
 
+    def test_cost_of_incomplete_series_includes_stopped_attempts(self):
+        names = verify.conditions("httpx", "confirm")[0]
+        dest = verify.ROOT
+        completed = {n: verify.load(dest / "httpx" / (n.split("-")[1] + ".json")) for n in names}
+        stopped = {p.stem: verify.load(p) for p in (dest / "stopped").glob("httpx-f0[12]-draft.json")}
+        cost = verify.ledger(["httpx"], "confirm", completed, stopped)
+        self.assertEqual(cost["known"], 600434 + 607064 + 407006 + 413380)
+        self.assertEqual((cost["finished"], cost["stopped"], cost["not_started"]), (2, 2, 2))
+        self.assertEqual((cost["calls_with_usage"], cost["calls_unknown"]), (40, 2))
+        with self.assertRaisesRegex(ValueError, "Unaccounted"):
+            verify.ledger(["httpx"], "confirm", {}, stopped)
+
     def test_accidental_skill_access(self):
         self.data["steps"][0]["tools"].append({"ok": True, "tool": "read",
                                                 "path": "@skill/references/final-review.md"})

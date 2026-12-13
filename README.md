@@ -116,6 +116,8 @@ In isolated Linux projects, Codex CLI (`skills/list`) and OpenCode 1.19.6 (`debu
 
 ## What testing found
 
+[DeepSeek in OpenCode: draft-first results](checks/draft-first/README.md) (Russian). In the initial v11 comparison all four completed revisions improved their own drafts. The three projects with comparisons averaged **11.31/20 vs 11.47** for independent plain answers. JSBSim improved, Open WebUI regressed, and the original transfer sample was incomplete. See the [actual plans and score vectors](checks/draft-first/tables.md), [specific changes](checks/draft-first/results.md) and [code probes](checks/draft-first/contracts.md). This is not a general quality or speed claim.
+
 The [draft-first protocol](checks/draft-first/protocol.md) compares a separate ordinary plan with a fresh initial answer and the revision of that same answer. [Earlier diagnostic trials](checks/architecture/README.md) include failures and use a different workflow; do not treat their grades as scores for the current package.
 
 Compare [six finished plans, a blind assessment and the exact prompts](checks/quality/README.md) (Russian). One DeepSeek draft per task was reviewed independently with the original and revised **full** routes. The assessed revision is `1dc3336`. Subsequent changes to guard against false cutoffs and inconsistent plans are not part of those scores. The tests cover a local AI assistant and the next two days of work on a Rust game editor. The outcomes are examples, not a universal model ranking.

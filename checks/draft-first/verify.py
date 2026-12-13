@@ -530,6 +530,29 @@ def stopped(path):
     return r
 
 
+def ledger(projects, phase, records, stopped_runs):
+    """Count actual calls once, even for an incomplete block or repeated assessments."""
+    names = {name for p in projects for group in slots(p, phase) for name in group}
+    absent = {name for p in projects for name in omissions(p, phase)}
+    require(not (records.keys() & stopped_runs.keys()), "A run cannot both finish and stop")
+    receipts = {run for p in projects for run in omissions(p, phase).values()}
+    require((records.keys() | absent) >= names and stopped_runs.keys() >= receipts,
+            "Unaccounted plan or attempt")
+    finished = [records[n] for n in names & records.keys()]
+    failed = [stopped_runs[n] for n in names & stopped_runs.keys()]
+    successful = [s for run in finished for s in run["steps"]]
+    result = {k: sum(s[k] for s in successful) + sum(r[k] for r in failed)
+              for k in ("input", "cached", "output")}
+    result["known"] = result["input"] + result["output"]
+    result["calls_with_usage"] = len(successful) + sum(r["completed_calls"] for r in failed)
+    result["calls_unknown"] = (sum(len(r["http_errors"]) for r in finished)
+                               + sum(r["unknown_usage"] for r in failed))
+    result["finished"] = len(finished)
+    result["stopped"] = len(failed)
+    result["not_started"] = len(names) - len(finished) - len(failed)
+    return result
+
+
 def pilot_totals(groups, grades, ordered):
     # Three unweighted assessments per text, before rounding. One point in
     # the pooled six-reviewer sum = 1/6 on the two-project mean scale.
@@ -599,8 +622,10 @@ def main(pilots_only=False):
                 prompts.add(tuple(r["user_sha256"]))
             records[name] = r
         require(len(prompts) <= 1 and len(systems) <= 1, f"{project}: initial conditions changed")
+    stopped_runs = {}
     for path in sorted((ROOT / "stopped").glob("*.json")):
         r = stopped(path)
+        stopped_runs[r["run"]] = r
         require(r["run"] not in records and r["session_sha256"] not in sessions, "Stopped trial reused")
         sessions.add(r["session_sha256"])
     for name, r in list(records.items()):
@@ -645,6 +670,7 @@ def main(pilots_only=False):
                 "Package does not match the predeclared selection")
         print("Verified pilot selection:", selected)
     if freeze and not pilots_only:
+        print("Primary, including failed attempts:", ledger(PROJECTS, "confirm", records, stopped_runs))
         eligible = [p for p in PROJECTS if all(panels[p + "-confirm"]["counts"])]
         print("Primary comparison missing:", sorted(set(PROJECTS) - set(eligible)))
         for title, subset in (("All", PROJECTS), ("New", ("rg", "httpx"))):
@@ -663,7 +689,7 @@ def main(pilots_only=False):
             if key not in panels:
                 print(key, "not available")
                 continue
-            print("Separate extension (not pooled):", p)
+            print("Separate extension (not pooled):", p, ledger([p], "long", records, stopped_runs))
             if all(panels[key]["counts"]):
                 combined([panels[key]])
             else:
