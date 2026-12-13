@@ -115,3 +115,38 @@ class PairChecks(unittest.TestCase):
         data["steps"][0]["tools"].append({"tool": "edit", "ok": True, "path": "src/other"})
         with self.assertRaisesRegex(ValueError, "off-target"):
             self.check_review(data)
+
+
+class PilotChoiceChecks(unittest.TestCase):
+    def setUp(self):
+        def row(r):
+            return {"C": 34, "D": 35, "R": r, "core": 22, "route": True}
+
+        self.results = {"jsb-v10": row(55), "jsb-v11": row(43), "owui-v11": row(42),
+                        "jsb-v12": row(40), "owui-v12": row(48)}
+
+    def test_exact_improvement_and_loss_boundaries(self):
+        self.assertEqual(verify.choose_pilot(self.results), "v12")
+
+    def test_insufficient_improvement(self):
+        self.results["owui-v12"]["R"] -= 1
+        self.assertEqual(verify.choose_pilot(self.results), "v11")
+
+    def test_large_drop_or_domain_regression_or_broken_route(self):
+        for changes in ({"R": 39}, {"core": 21}, {"route": False}):
+            data = deepcopy(self.results)
+            data["owui-v12"]["R"] = 60
+            data["jsb-v12"].update(changes)
+            self.assertEqual(verify.choose_pilot(data), "v11")
+
+    def test_no_candidate_on_failed_gates(self):
+        self.results["jsb-v11"]["D"] = 44
+        self.results["owui-v12"]["C"] = 54
+        self.assertIsNone(verify.choose_pilot(self.results))
+        self.results["owui-v12"]["C"] = 53
+        self.assertEqual(verify.choose_pilot(self.results), "v12")
+
+    def test_only_criteria_three_through_eight_are_core(self):
+        grades = {k: [[2, 1, 0, 1, 0, 0, 1, 2, 2, 1]] * 3 for k in "cdr"}
+        self.assertEqual(verify.pilot_totals([["c"], ["d"], ["r"]], grades, True),
+                         {"C": 30, "D": 30, "R": 30, "core": 12, "route": True})

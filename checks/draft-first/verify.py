@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Check published ratings, trace digests and usage. No network or third-party packages."""
 
+import argparse
 from collections import Counter
 from datetime import datetime
 import hashlib
@@ -335,17 +336,61 @@ def stopped(path):
     return r
 
 
-def main():
+def pilot_totals(groups, grades, ordered):
+    # Three unweighted assessments per text, before rounding. One point in
+    # the pooled six-reviewer sum = 1/6 on the two-project mean scale.
+    c, d, r = (grades[name] for (name,) in groups)
+    return {
+        "C": sum(map(sum, c)), "D": sum(map(sum, d)), "R": sum(map(sum, r)),
+        "core": sum(sum(row[2:8]) for row in r), "route": ordered,
+    }
+
+
+def choose_pilot(results):
+    """Apply the registered gates, not a highest-percentage heuristic."""
+    projects = ("jsb", "owui")
+    eligible = {}
+    for version in PILOTS:
+        rows = [results.get(p + "-" + version) for p in projects]
+        if not all(rows):
+            continue
+        if not all(x["route"] and x["R"] >= x["D"] for x in rows):
+            continue
+        totals = {k: sum(x[k] for x in rows) for k in ("C", "D", "R", "core")}
+        if totals["R"] > max(totals["D"], totals["C"]):
+            eligible[version] = totals
+
+    candidates = [v for v in ("v10", "v11") if v in eligible]
+    incumbent = max(candidates, key=lambda v: (eligible[v]["R"] - eligible[v]["D"], v == "v11"),
+                    default=None)
+    if "v12" not in eligible:
+        return incumbent
+    if not incumbent:
+        return "v12"
+    challenger, current = eligible["v12"], eligible[incumbent]
+    # At least 0.5 on the two-project mean, no task loses more than 1,
+    # and no decline in the pooled architecture/correctness/testing scores.
+    if (challenger["R"] - current["R"] >= 3 and challenger["core"] >= current["core"]
+            and all(results[p + "-v12"]["R"] >= results[p + "-" + incumbent]["R"] - 3
+                    for p in projects)):
+        return "v12"
+    return incumbent
+
+
+def main(pilots_only=False):
     installed = package_hash(SKILL)
     freeze = load(ROOT / "freeze.json") if (ROOT / "freeze.json").exists() else None
     if freeze:
         require(installed == freeze["package_sha256"], "Installed package differs from frozen package")
         boundary = datetime.fromisoformat(freeze["recorded_utc"])
-        require(set(PROJECTS) == {"jsb", "owui", "rg", "httpx"}, "Missing new projects")
+        if not pilots_only:
+            require(set(PROJECTS) == {"jsb", "owui", "rg", "httpx"}, "Missing new projects")
     records, sessions = {}, set()
     for project in PROJECTS:
         systems, prompts = set(), set()
         for path in sorted((ROOT / project).glob("*.json")):
+            if pilots_only and path.stem.startswith(("b", "f", "x")):
+                continue
             r = inspect_run(path, installed, installed if freeze else None)
             name, when = r["run"], datetime.fromisoformat(r["start_utc"])
             require(name not in records, f"{name}: duplicate")
@@ -370,20 +415,36 @@ def main():
                                          "steps": r["steps"][:r["snapshots"][0]["n"]], "phase": "before"}
         if r["phase"] == "review":
             validate_pair(records[name + "-draft"], r)
-    panels = {}
+    panels, pilots = {}, {}
     seen = set()
     for path in sorted((ROOT / "ratings").glob("*.json")):
         project, phase = path.stem.split("-")
+        if pilots_only and phase in {"confirm", "x01"}:
+            continue
         groups = conditions(project, phase)
         names = sum(groups, [])
         grades = validate_ratings(load(path), names, records)
         summary = summarize(grades, records, groups)
         panels[path.stem] = summary
+        if phase in PILOTS:
+            after = records[groups[-1][0]]
+            flags = validate_trace(after, exam(project), PROJECTS[project], PILOTS[phase], installed)
+            ok = all(flags[k] for k in ("active_first", "ordered", "isolated", "saved_first", "read_original"))
+            pilots[path.stem] = pilot_totals(groups, grades, ok)
         seen.update(names)
         print(f"{path.stem:20}", " → ".join(f"{v:.3f}" for v in summary["means"]),
               "paired gains:", [round(v, 3) for v in summary["pair_gains"]])
     require(seen == set(records), "Ratings do not cover the runs")
+    selected = choose_pilot(pilots)
     if freeze:
+        for project, version in product(("jsb", "owui"), PILOTS):
+            key = project + "-" + version
+            require(key in pilots or (ROOT / "stopped" / (key + "-draft.json")).exists(),
+                    f"{key}: no pilot assessment or documented non-completion")
+        require(selected and freeze["selected"] == selected and PILOTS[selected] == installed,
+                "Package does not match the predeclared selection")
+        print("Verified pilot selection:", selected)
+    if freeze and not pilots_only:
         groups = [panels[p + "-confirm"] for p in PROJECTS]
         print("Equal project weights:")
         combined(groups)
@@ -392,4 +453,6 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--pilots-only", action="store_true", help="Skip the independent series and x01")
+    main(parser.parse_args().pilots_only)
