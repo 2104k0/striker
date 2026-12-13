@@ -10,8 +10,10 @@ Turn the earlier discriminating input into a repeatable regression. Specify **se
 
 For a stateful or iterative design, use a second independent check: vary the schedule, step size, ordering or workload and explain what must remain invariant or converge, and what error is tolerable. Test the actual end-to-end operation, not just the first preparatory slice.
 
+Standard of proof, not a prescribed model: in one explicit step two insulated thermal cells at 40 and 10 °C exchange 6 J. Their heat capacities are 2 and 3 J/K. Expect 37 and 12 °C, not merely a conserved total: doing nothing also conserves it. Both individual values and the invariant matter. Use the actual operation and conventions of this project.
+
 Choose a few high-power tests, not a catalogue. Keep enough concrete detail for the implementer to write them without guessing what success means.
 
-**Handoff 3 — discriminator.** Finish one runnable-on-paper example for the complete operation, not its first slice. The note should give a concrete setup and expected observation that the cheaper or broken design would miss. The final plan must include the expected result, not just instructions to check it.
+**Next tool: project, not another card.** Locate and read a real assertion or fixture closest to the requested behaviour.
 
-**Next tool: project, not another card.** Locate and read a real assertion or fixture closest to the requested behaviour. After checking, open only the linked file above on its own turn.
+**After that inspection: handoff 3 — discriminator.** Finish one runnable-on-paper example for the complete operation, not its first slice. The note should give a concrete setup and expected observation that the cheaper or broken design would miss. The final plan must include the expected result, not just instructions to check it. Only then open the linked file, alone.

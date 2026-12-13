@@ -4,8 +4,6 @@ After this check only:
 
 [Next card](02-ownership.md)
 
-Choose one concrete user action and the result that would prove the requested capability. Keep that starting point through the review. Distinguish the requested mode from a neighbouring behaviour that looks similar. Name what the first increment cannot yet prove.
+Work backwards from the **complete capability**. Pick a situation where the final design must actually do the hard part. Keep it as the running case. Identify each independent promise and a failure that would disprove it. The first useful patch is not necessarily the feature. In file mode declare the conditions here.
 
-Track each independent promise, the failure that would disprove it and its status. In file mode declare these as Condition C1, C2, etc. As soon as you locate the entry or a likely candidate, leave downstream calls for Ownership.
-
-**Next tool: project, not another card.** Search for the branch that selects the requested mode. Verify the selector, not everything it calls. After checking, open only the linked file above on its own turn.
+**Now locate the entry only.** Use a targeted project lookup for the requested operation. A candidate file or caller is enough at this step, not enough to claim how it works. Stop the survey there. Ownership checks the selector and traces the execution. Open only the linked card on the next turn.

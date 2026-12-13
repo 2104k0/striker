@@ -1,9 +1,10 @@
-# Try to reject the implementation plan
+# Check the plan against the lines that could invalidate it
 
-Select the claim about current behaviour most likely to change the design if false. Look for an indirect write, different call order, override, exception or existing test. Read the actual body. If the evidence is inconclusive, narrow the statement.
+**Next tool: inspect the project.** Before final review, open the narrow bodies behind two claims from the proposed plan, not an unrelated configuration file. Use a fresh lookup for contrary evidence or revisit a short decisive span if the claim is still uncertain. Do not rescan a file.
 
-Then take the proposed operation and check it against the earlier example, not the outline. Can it compute the promised result from exactly the stated inputs? Are their versions and conventions compatible? Count one effect through both the new mechanism and the retained legacy path. If it is applied twice or not at all, correct the ownership rule everywhere.
+1. **Caller.** Check the exact argument order, conversion, branch predicate, timing and side effect your main operation relies on. Does the proposed input reach that code? Is there an intervening transformation? In which mode is the call skipped?
+2. **Receiver.** Verify when that input was produced and what the receiver assumes. Is its version still valid? Inspect one fallback or secondary consumer that might apply the old rule. Follow the difficult case all the way to its visible result.
 
-Recalculate the expected outcome of the decisive test. If a number cannot be derived from its stated initial and boundary conditions, specify those conditions or remove the number. If a protocol relies on an order nobody enforces, add the missing barrier or abandon the guarantee. Does the test prove the requested end state or only the easier first slice? If a valid case breaks the proposal, repair the design, reject the affected mode explicitly or make a concrete experiment block that step. Verify the three handoffs against each other, including every retained consumer of a changed value. Keep only the objections that change the decision.
+Work the example through the actual proposal. Correct incompatible terms, units, proofs of order, double counts and hidden assumptions in both the design and the tests. If the check cannot settle a decisive question, state exactly what measurement blocks that branch. Keep each checked fact beside the decision it changes in the final answer.
 
-**Next tool: project, not another card.** Look for one decisive exception to your design in an actual body or test; repair the plan before final review. Only then finish any queued directions and open the final card.
+Finish any explicitly queued extra directions. Then open the final card from the route table **alone on a new turn**, never in parallel with a project lookup.

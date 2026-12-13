@@ -10,6 +10,6 @@ Trace two consecutive updates. Change a shared dependency between computation an
 
 Keep the producer and consumer, the conflicting versions or the protection that prevents a conflict, and the repair. If a new operation needs different inputs, show where they come from. Passing an extra argument at the last call cannot fix the earlier computation by itself. Include the short example in the plan if it changes the design.
 
-**Handoff 1 — current behaviour.** Complete one actual trace now, including the version seen by the consumer and one subtle exclusion, transformation or ordering constraint. The note should give the decisive file/symbol, present behaviour and gap. Keep these details available for the next operation.
+**Next tool: project, not another card.** Check the producer of a reused input or in-flight result against the version needed by its consumer.
 
-**Next tool: project, not another card.** Check the producer of a reused input or in-flight result against the version needed by its consumer. After checking, open only the linked file above on its own turn.
+**After that inspection: handoff 1 — current behaviour.** Complete one actual trace, including the version seen by the consumer and one subtle exclusion, transformation or ordering constraint. The note should give the decisive file/symbol, present behaviour and gap. Keep these details available for the next operation. Only then open the linked file, alone.

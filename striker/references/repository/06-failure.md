@@ -4,12 +4,10 @@ After this check only:
 
 [Next card](07-resources.md)
 
-Contrast normal initialization, pause, cancellation or reset with an actual exceptional path: interruption, rejected input, shutdown, ownership change, invalid intermediate state, or an unusual but supported operation. Select the failure that can invalidate the most important guarantee. Put it immediately before and immediately after the decisive handoff.
+Pick a failure on the requested path, not a neighbouring feature. Trace last valid state → disruption → first action afterwards → observable outcome. Try a failure immediately before the decisive handoff and one immediately after. Can a partially computed result become current? Can the old owner still publish? Which effects must not happen twice?
 
-For a cross-component change, place a competing update **between** the steps. Now suppose it is the last update, so no later one will reveal its loss. Does either side know the other is ready, or has it only initiated the handoff? A local wait does not by itself prove remote readiness. Can you tell that an in-flight result was computed after that boundary? Does the protection still apply if this action ends the operation? A timeout does not prove that the effect never happened.
+For concurrent work, place a competing update **in the gap** and make it the last one. No later event will reveal the mistake. Identify the exact operation that prevents the gap or repairs it. Check the fallback, completion and permissions too. Losing an observer differs from losing the actor. A timeout does not prove an operation failed.
 
-Trace **last valid state → disruption → first subsequent action → externally observable result**. Check upstream as well as downstream effects. If the operation is repeated, delayed or only partly committed, which effects must not happen again? Where authority can change, check identity and permission at each entry point. Can an old participant still publish after replacement or revocation? Distinguish losing an observer from losing the actor performing the operation. If no correct continuation is possible, specify a safe explicit failure instead of promising recovery.
+Standard of proof, not a prescribed architecture: a new index built from a snapshot can miss a deletion during the build. Reading a newer counter after the snapshot is unsafe. A snapshot tied to a log position plus retained changes from that same cut allows the builder to apply the deletion before switching readers. If retention expires, the builder must not publish the incomplete index. Find the equivalent boundary in this project.
 
-Repair the weakest point in the design. Separate an expected lifecycle transition from permanent loss of a prerequisite. Specify how partially updated state and stale work are prevented from becoming current. Include the concrete failure trace and its resolution in the plan when this changes what must be implemented.
-
-**Next tool: project, not another card.** Find the implementation of a real cancellation, reset, invalid-state check or competing update. After checking, open only the linked file above on its own turn.
+**Next tool: project.** Find the actual exceptional path or guard. Trace the effect through it and repair the weakest point. Keep the concrete failure and resolution for the plan. Then open the linked file on its own turn.

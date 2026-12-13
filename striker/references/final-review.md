@@ -2,7 +2,7 @@
 
 Read the original request and its latest clarifications, then read the current public text. Look across sections and follow the order in which the user would make decisions and do the work. Earlier cards may each be right within their section while relying on incompatible assumptions.
 
-For a **repository** plan, use the engineering check below, then “Record before finishing”. Otherwise use the general check.
+For a repository plan, skip the general check and use **Implementation design** below. For other routes use only the general check. File mode: record the final finding as instructed in the journal format. Read-only mode: no journal.
 
 ## General check
 
@@ -19,24 +19,32 @@ A CLI plan may promise that invalid input leaves the user's CSV unchanged while 
 
 Rebuild the public plan around the decisions the reader must make, not the order of the cards. Lead with what to do next, why it beats the strongest alternative and what to defer. Connect each consequential step to a prerequisite, observable result and next decision. Show how a failed **or inconclusive** check changes the remaining work while preserving a usable fallback. Distinguish user requirements, measured facts, derived bounds and proposed timeboxes. Cut new work that has no time slot or displaces a required check. Keep future extensions out of the critical path. Replace superseded advice instead of appending exceptions. Give each decision rule one authoritative formulation, especially in the timeline and fallback. Remove duplicate checklists; keep enough detail to begin without another design meeting.
 
-## Engineering check
+## Implementation design — repository only
 
-Deliver an implementation design, not a component list or a promise to design it later. The implementer should be able to write the first failing test and the critical operation without another architecture meeting. Use the user's language and format. Keep the following evidence in the **answer**, even if it appeared in an earlier progress message. Omit the review process and card names.
+Write the actual engineering plan now, in the user's language. Unless they chose a format, use the five sections below. Supply the facts, worked cases and decisions in the answer, not a list of future questions or checks. Cover every independent requirement; one example cannot stand for a different contract.
 
-**One decision.** Lead with what to build and why. Use the actual path the user needs. What already works? Name the concrete input or execution where the closest existing alternative fails. Protect unrelated modes. Distinguish inspected code (file and symbol) from proposed names and assumptions.
+### 1. Decision and scope
 
-**One complete operation, before and after.** Reconstruct the present order from the driver, including indirect calls or transformed inputs that matter. Give the new interface and ordered pseudocode, equations or equivalent precise trace. At each changed step: actual input and version → owner and update → externally visible effect. What no longer runs? Which old consumer needs an adapter, bypass or explicit rejection? Provide a default, not unresolved alternatives. An initial slice is not the requested end state.
+Recommend one design for the **complete requested capability**. Distinguish what works today, the first useful increment and the first increment that actually satisfies the request. Identify a concrete execution where the closest cheaper alternative fails, or keep it if sufficient. Do not redirect the project to a related defect or optional feature.
 
-**Make the hard case executable on paper.** Follow the relevant branch, combining them only when necessary:
+### 2. Existing path → replacement
 
-- Coupled computation: define variables, conventions and reference points. Trace two steps, including initialization, inputs computed earlier and when each state advances. Show how interactions reach all affected participants exactly once. Work out a small independent numerical prediction. Check boundary conditions, units and the effect of refining the step. Do not infer the full response from a restricted or fixed-input example.
-- Shared or concurrent work: identify the operation, actors and authority, ordering rule, durable boundary if any, and visible completion. Write down a specific interleaving with an update during handoff and **no subsequent update**. What enforces the order, rejects stale or partial results and prevents repeated effects? Include the exceptional or terminal path, revocation where applicable, the fate of unfinished work and the first action after failure.
-- Other transformations: show the state, invariant and actual update on a boundary input. Demonstrate which observable would change if a conversion, validation or ordering step were skipped.
+Walk the same real operation before and after the change. Use a small table or precise prose: inspected file and symbol → current input and timing → changed owner and output → old behaviour removed or retained. Include the two decisive source checks. Protect unrelated modes by default. Label proposed interfaces and uncertain facts. Do not infer execution from a name, or absence from a search.
 
-**Proof and release.** Attach tests to stages, not an unprioritized backlog. Provide a focused reproducer, a vertical increment and the first stage that satisfies the full request. Give actual fixture inputs, precise expected outcomes and an independent oracle. Observe the cause as well as the visible result, including an end-to-end fault case and a legacy control. Bound the full workload, including blocked or exceptional work. State how the bound is enforced or measured and what would change the design. Show the compatibility boundary and a workable rollback. Do not claim tests ran or convert an estimate into a guarantee.
+### 3. Implementable mechanism
 
-Check your own example one last time against the **same** proposed algorithm. Does a required term, transition or value come from nowhere? Is an old effect still applied? Does any alternative in the text contradict the chosen contract? Repair the design and tests together, not by adding a caveat. Keep the hard mechanism; cut repeated summaries, invented cutoffs and questions already answered by the request.
+This is the core of the answer. Give an interface and **ordered pseudocode or equations** for the hard operation. Account for each input, transformation and effect. Match the actual driver. Show what happens on both the first and the following update. Work through the applicable case, not just its happy path:
 
-## Record before finishing
+- **Quantitative or coupled work:** specify conventions, units, reference points, unknowns, rates and interactions. One consistent formulation for the full operation. Show how effects reach all participants and which state advances once. Keep reporting separate from the update. Address any old calculation that would now produce the wrong response, including auxiliary paths. Show an independent numerical check and the effect of refining the step.
+- **Shared or concurrent work:** specify identity, authority, version scope, visibility and the exact operation establishing order. Trace a contested handoff with the final update arriving **during** the transition. Show who catches it, what prevents stale or repeated effects and how the terminal state becomes visible. Cover partial work, replacement, cancellation and access changes where relevant. Explain safe refusal if recovery is impossible.
+- **Other transformations:** specify state, order, invariant, boundary input and exact resulting output. Demonstrate the difference if a conversion, validation or ordering step is skipped.
 
-In read-only mode, deliver the reviewed answer directly. In file mode quote the shared decision or the user's requirement in the **target**. For repository final confirmations use an excerpt of the current answer instead of the request. In the **check**, name the relevant sections and give the concrete case and its sequence of steps. In the **result**, state what the reader will now do and where the answer says it. Include any new or rechecked condition fields. All declared conditions must finish supported for the current text or conditional with the exact qualification in that text. For a file-mode repository review, include a fresh finding for **each** condition here, even if it survived unchanged. A correction or unresolved finding uses its exact After or Qualifier excerpt. Use the main protocol for recording and delivery, including its read-only fallback.
+### 4. Falsifiable checks
+
+Give implementation-ready fixtures: actual inputs and actions → independently derived expectation → observation point → defect detected. Check the underlying work as well as the visible result. Include the complete operation, a failure at the boundary, and a legacy control. Include a separate discriminating case for any promise with a different failure mode. Tie these to real test entry points or identify proposed scaffolding.
+
+### 5. Delivery and failure limits
+
+Map each increment to integration points, verification, a concrete decision on failure and a usable rollback. Account for mixed states, initialization and recovery where applicable. Bound the full workload including blocked and exceptional work. Give a realistic measurement and how it would change the design. Distinguish requirements from proposals and observed results from predictions.
+
+Before sending, re-evaluate the example with the stated units and the exact operations above. Could the tests pass while a required effect is missing or duplicated? Resolve contradictions across sections. Omit the review process, conditions list, card names, status IDs, speculative extensions and repeated summaries. Deliver the plan itself.
