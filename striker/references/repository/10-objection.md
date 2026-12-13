@@ -1,6 +1,8 @@
 # Check the plan against the lines that could invalidate it
 
-**Next tool: inspect the project.** Before final review, open the narrow bodies behind two claims from the proposed plan, not an unrelated configuration file. Use a fresh lookup for contrary evidence or revisit a short decisive span if the claim is still uncertain. Do not rescan a file.
+**Source checkpoint. First use a project tool, not an edit or another card.** Look for a real call site that breaks an assumption behind the revised plan. Check the actual lines behind a claim in the draft. If the exact definition was already checked, inspect its selector, caller or a test of the other branch. Do not repeat an uninformative read. If access is missing, qualify the premise and give the verification needed.
+
+Inspect the narrow bodies behind two claims from the actual plan, not an unrelated configuration file. Do not rescan a whole file.
 
 1. **Caller.** Check the exact argument order, conversion, branch predicate, timing and side effect your main operation relies on. Does the proposed input reach that code? Is there an intervening transformation? In which mode is the call skipped?
 2. **Receiver.** Verify when that input was produced and what the receiver assumes. Is its version still valid? Inspect one fallback or secondary consumer that might apply the old rule. Follow the difficult case all the way to its visible result.

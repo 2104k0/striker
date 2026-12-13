@@ -8,7 +8,7 @@ Keep the draft focused on the selected design, not the card order. Retain the pi
 
 **Check in the project.** Verify the existing entry or configuration that must still work when the change is off.
 
-**Edit the saved plan where needed.** Correct the affected deployment and fallback steps in place; keep the useful details elsewhere.
+**Edit the saved plan where needed.** Correct the affected deployment and fallback steps in place. If an earlier correction invalidated a later milestone, change the milestone now. Keep independent assumptions and tests that still hold.
 
 Only after checking and saving any correction, open this file alone:
 

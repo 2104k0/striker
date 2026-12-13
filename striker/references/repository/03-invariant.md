@@ -10,7 +10,7 @@ Construct two valid cases with the **same convenient summary** but different req
 
 **Check in the project.** Check a unit, conversion, permission, comparison or guard on which your rule depends. Find where it does not apply.
 
-**Edit the saved plan where needed.** Give the constraint and its worked consequence where the design relies on it. If the example cannot distinguish two approaches, change the example.
+**Edit the saved plan where needed.** Give the constraint and its worked consequence where the design relies on it. If the example cannot distinguish two approaches, change the example. Work in consistent units to the end and check rounding against the proposed tolerance. State why the tolerance or acceptance rule is appropriate; a plausible target is not a measured result.
 
 Only after checking and saving any correction, open this file alone:
 

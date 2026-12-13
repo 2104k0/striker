@@ -1,6 +1,8 @@
 # Specify the hardest operation, not just its interface
 
-**Design for the full capability now.** State a precise interface and a sequence somebody could implement. Give one coherent choice, not a menu. Which part of today's trace must stop? Inspect the call site for the operation you replace. Check actual versions, types, permissions, units and return conventions where they matter.
+**Source checkpoint. First use a project tool, not an edit or another card.** Check the real boundary that the proposed algorithm must replace. Check the actual lines behind a claim in the draft. If the exact definition was already checked, inspect its selector, caller or a test of the other branch. Do not repeat an uninformative read. If access is missing, qualify the premise and give the verification needed.
+
+**Design for the full capability now.** State a precise interface and a sequence somebody could implement. Give one coherent choice, not a menu. If two meanings or owners could both fit the words, remove one. Choose a default with explicit limits instead of making the implementer choose again later. Which part of today's trace must stop? Inspect the call site for the operation you replace. Check actual versions, types, permissions, units and return conventions where they matter.
 
 Pick the relevant kind of work:
 
