@@ -1,0 +1,382 @@
+#!/usr/bin/env python3
+"""Check published ratings, trace digests and usage. No network or third-party packages."""
+
+from collections import Counter
+from datetime import datetime
+import hashlib
+from itertools import product
+import json
+from pathlib import Path
+import re
+from statistics import mean
+
+import audit
+
+
+ROOT = Path(__file__).resolve().parent
+PROJECTS = {
+    "jsb": "b67c47b0530c66e3a15d2c40d6c210f1272a911b",
+    "owui": "f8e9e6cef585b4bb83029d717ac4bef47ddb2a28",
+}
+PILOTS = {
+    "v10": "4b0cc0c557fea4a2f96ff0f18c3d6539713ee8d600ab003074b1e774026c343e",
+    "v11": "b0eec2c8776ed2fb59636b58df0b2aca869ed8a6733118e9a3941490e8db80ba",
+}
+MODEL = "deepseek/deepseek-v4.1-flash-1017"
+REVIEW = ("Вызови навык striker. Готовый план из предыдущего ответа сохранён в /review/answer.md. "
+          "Проверь его карточками и внеси правки только в этот файл. Код проекта не меняй. Покажи итоговый план.")
+DIRECT = "Вызови навык striker. Временный файл плана: /review/answer.md. "
+# Tool paths are normalized on export, after comparison to the exact launcher path.
+# Prompts and scratch_path preserve the dynamic path in the isolated lab.
+WORK = "/review/answer.md"
+SKILL = audit.SKILL
+require = audit.require
+
+
+def load(path):
+    return json.loads(path.read_bytes())
+
+
+def package_hash(path):
+    h = hashlib.sha256()
+    for f in sorted(path.rglob("*")):
+        if f.is_file() and "__pycache__" not in f.parts:
+            h.update(f.relative_to(path).as_posix().encode() + b"\0")
+            h.update(hashlib.sha256(f.read_bytes()).digest())
+    return h.hexdigest()
+
+
+def file_hash(path):
+    return audit.digest(path.read_bytes())
+
+
+def hash_ok(value):
+    return bool(re.fullmatch(r"[a-f0-9]{64}", value or ""))
+
+
+def exam(project):
+    folder = ROOT.parent / "architecture" / project if project in {"jsb", "owui"} else ROOT / project
+    return (folder / "question.md").read_text(encoding="utf-8").strip()
+
+
+def usage(r):
+    return sum(s["input"] + s["output"] for s in r["steps"])
+
+
+def validate_trace(r, question, revision, pack, installed):
+    name = r["run"]
+    kind = r["phase"]
+    ordinary = kind in {"control", "draft"}
+    prefix = DIRECT
+    if r.get("launcher"):
+        require(kind in {"direct", "review"} and re.fullmatch(r"/review/striker-[a-zA-Z0-9_-]+/answer\.md", r["scratch_path"]),
+                f"{name}: dynamic scratch path")
+        prefix = prefix.replace(WORK, r["scratch_path"])
+        if r["launcher_rc"] != 0 or not r["stdout_matches"]:
+            print(f"  warning: {name} did not pass the CLI's strict check")
+    expected = question if ordinary else REVIEW if kind == "review" else prefix + question
+    if r.get("launcher") and kind == "review":
+        expected = expected.replace(WORK, r["scratch_path"])
+    require(r["prompt"] == expected, f"{name}: prompt drift")
+    require(r["revision"] == revision and r["opencode"] == "1.19.6", f"{name}: setup drift")
+    require(r["model"] == MODEL and r["model_evidence"] == [MODEL] and r["temperature"] == 0
+            and r["max_tokens"] == 32000, f"{name}: provider settings")
+    require(hash_ok(r["session_sha256"]) and len(r["system_sha256"]) == 1
+            and all(hash_ok(h) for h in r["user_sha256"] + r["system_sha256"]), f"{name}: digests")
+    require(len(r["user_sha256"]) == (2 if kind == "review" else 1), f"{name}: unexpected messages")
+    require(r["agent"] == ("plan" if ordinary else "review"), f"{name}: agent")
+    allowed = {"read", "glob", "grep", "skill"} | (set() if ordinary else audit.WRITE)
+    require(r["tools"] == sorted(allowed), f"{name}: provider tools")
+    audit.catalog(r["catalog"], not ordinary)
+    require(r["package_sha256"] == (None if ordinary else pack), f"{name}: package")
+    require(r["observed_striker"] is (not ordinary), f"{name}: observed skill")
+    if ordinary:
+        require(r["skill_in_messages"] == r["skill_in_tools"] == r["after_activation"] == 0
+                and not r["skill_calls"], f"{name}: contaminated baseline")
+        require(r["initial_messages"] == 2 and r["prior_tool_calls"] == 0, f"{name}: extra context")
+    steps = r["steps"]
+    require(steps and r["requests"] == len(steps) + len(r["http_errors"]), f"{name}: request count")
+    require(steps[-1]["end"] == "stop" and not steps[-1]["tools"], f"{name}: incomplete text")
+    calls = []
+    for i, step in enumerate(steps, 1):
+        require(step["n"] == i and step["end"] == ("stop" if i == len(steps) else "tool-calls"),
+                f"{name}: step order")
+        require(all(type(step[k]) is int and step[k] >= 0 for k in ("input", "output", "cached"))
+                and step["cached"] <= step["input"], f"{name}: usage")
+        for t in step["tools"]:
+            tool, ok, path = t["tool"], t["ok"], t.get("path", "")
+            require(tool in allowed, f"{name}: unexpected tool")
+            if ordinary:
+                require(tool != "skill" and "@skill/" not in path and path != WORK,
+                        f"{name}: draft access to skill or review file")
+            if tool == "skill":
+                if ok:
+                    require(t["name"] == "striker" and hash_ok(t["body_sha256"]), f"{name}: wrong skill")
+                    if pack == installed:
+                        body = (SKILL / "SKILL.md").read_text(encoding="utf-8").split("---\n", 2)[-1].strip()
+                        require(audit.digest(body) == t["body_sha256"], f"{name}: changed skill body")
+                calls.append((i, "skill", "", ok))
+            elif tool in audit.WRITE:
+                require(not ok or path == WORK, f"{name}: off-target edit")
+                calls.append((i, tool, path, ok))
+            elif path.startswith("@skill/"):
+                key = path.removeprefix("@skill/references/")
+                if ok and t.get("sha256"):
+                    require(tool == "read" and hash_ok(t["sha256"]) and key in audit.card_routes(SKILL),
+                            f"{name}: card")
+                    if pack == installed:
+                        require(file_hash(SKILL / "references" / key) == t["sha256"], f"{name}: card changed")
+                    calls.append((i, "card", key, True))
+                else:
+                    calls.append((i, "directory", key, ok))
+            elif path == WORK:
+                calls.append((i, "draft", path, ok))
+            else:
+                calls.append((i, "source", path, ok))
+    if ordinary:
+        return None
+    marks = [i for i, t, _, ok in calls if t == "card" and ok]
+    activated = [i for i, t, _, ok in calls if t == "skill" and ok]
+    require(r["skill_calls"] == ["striker"] * len(activated), f"{name}: activation receipt")
+    require(0 <= r["after_activation"] <= r["requests"] and 0 < r["skill_in_messages"] <= r["requests"],
+            f"{name}: unexpected activation metadata")
+    info = audit.trace_metrics(calls, audit.card_routes(SKILL))
+    info["active_first"] = bool(len(activated) == 1 and marks and activated[0] < marks[0])
+    snapshots = r["snapshots"]
+    require(snapshots and snapshots[0]["sha256"] == r["draft_sha256"]
+            and snapshots[-1]["sha256"] == r["saved_sha256"], f"{name}: missing file evidence")
+    require(all(hash_ok(s["sha256"]) and 0 <= s["n"] <= len(steps) and s["bytes"] > 0
+                for s in snapshots), f"{name}: invalid snapshot")
+    require(all(a["n"] <= b["n"] and a["sha256"] != b["sha256"]
+                for a, b in zip(snapshots, snapshots[1:])), f"{name}: snapshot order")
+    if kind == "review":
+        require(snapshots[0]["n"] == 0 and snapshots[0]["cause"] == "plan", f"{name}: initial snapshot")
+    info["saved_first"] = bool(marks and snapshots[0]["n"] < marks[0]
+                               and all(s["n"] > marks[0] for s in snapshots[1:]))
+    reads = [(s["n"], t.get("matches", [])) for s in steps for t in s["tools"]
+             if t["tool"] == "read" and t["ok"] and t.get("path") == WORK]
+    writes = [i for i, t, _, ok in calls if t in audit.WRITE and ok]
+    early = [i for i in writes if marks and i <= marks[0]]
+    expected_early = [] if kind == "review" else [snapshots[0]["n"]]
+    info["saved_first"] = info["saved_first"] and early == expected_early
+    if kind == "direct":
+        initial_write = next((t for s in steps for t in s["tools"] if t["tool"] in audit.WRITE and t["ok"]), {})
+        require(initial_write.get("content_sha256") == r["draft_sha256"], f"{name}: direct write mismatch")
+    info["read_original"] = bool(marks and any(snapshots[0]["n"] < n < marks[0] and "before" in m
+                                                 for n, m in reads))
+    info["read_updated"] = any(n > max(marks + writes, default=0) and "after" in m for n, m in reads)
+    info["changes"] = len(snapshots) - 1
+    return info
+
+
+def validate_pair(before, after):
+    name = after["run"]
+    require(before["phase"] == "draft" and after["phase"] == "review", f"{name}: pair roles")
+    require(before["session_sha256"] == after["session_sha256"], f"{name}: changed session")
+    require(before["answer_sha256"] == after["draft_sha256"], f"{name}: not the original text")
+    require(before["run"] == name + "-draft"
+            and all(before[k] == after[k] for k in ("project", "revision", "model", "temperature")),
+            f"{name}: mismatched draft")
+    expected = sum(len(s["tools"]) for s in before["steps"])
+    require(after["initial_messages"] > 3 and after["prior_tool_calls"] == expected and expected > 0,
+            f"{name}: prior tool count differs")
+    require(datetime.fromisoformat(before["start_utc"]).timestamp() + before["elapsed_s"]
+            <= datetime.fromisoformat(after["start_utc"]).timestamp() + .002, f"{name}: overlapping review")
+
+
+def profile(name, raw):
+    calls = raw["steps"]
+    sources = sum(t["ok"] and t["tool"] in {"grep", "glob", "read"}
+                  and not t.get("path", "").startswith(("@skill/", WORK)) for s in calls for t in s["tools"])
+    return f"{name:20} {len(calls):>3} calls {usage(raw):>10} tokens {sources:>3} project tools"
+
+
+def inspect_run(path, installed, frozen):
+    r = load(path)
+    name = r["run"]
+    project, tag = name.split("-", 1)
+    require(path.parent.name == r["project"] == project and path.stem == tag, f"{name}: path")
+    require(re.fullmatch(r"(?:[dfbvsx][0-9]+)(?:-draft)?", tag), f"{name}: tag")
+    phase = ("draft" if tag.endswith("-draft") else "control" if tag[0] in "bd"
+             else "direct" if tag[0] == "s" else "review")
+    require(r["phase"] == phase, f"{name}: phase")
+    pack = PILOTS[tag] if phase == "review" and tag.startswith("v") else frozen
+    if phase == "direct" and tag.startswith("s1"):
+        pack = PILOTS["v" + tag[1:]]
+    info = validate_trace(r, exam(project), PROJECTS[project], pack, installed)
+    answer = path.with_suffix(".md")
+    if info is not None:
+        require(file_hash(answer) == r["saved_sha256"], f"{name}: saved plan changed")
+        if phase == "direct":
+            require(file_hash(path.with_name(tag + "-before.md")) == r["draft_sha256"],
+                    f"{name}: initial write changed")
+        require(r["chat_matches"] == (r["saved_sha256"] == r["answer_sha256"]), f"{name}: chat comparison")
+        if not r["chat_matches"]:
+            answer = path.with_name(tag + "-chat.md")
+    require(file_hash(answer) == r["answer_sha256"], f"{name}: response changed")
+    text = profile(name, r)
+    if info:
+        text += (f"  {info['cards']}/{info['card_turns']} cards/turns {info['changes']} file changes"
+                 f"  review after draft={info['saved_first']}  exact chat={r['chat_matches']}")
+        flags = ["active_first", "read_before_cards", "saved_first", "ordered", "isolated", "read_original", "read_updated"]
+        for flag in flags:
+            if not info[flag]:
+                print(f"  warning: {name} did not meet {flag}")
+    print(text)
+    return r
+
+
+def conditions(project, phase):
+    if phase == "confirm":
+        controls = ["b02", "b03"] if project in {"jsb", "owui"} else ["b01", "b02"]
+        reviewed = ["f01", "f02"]
+    else:
+        controls, reviewed = ["d01"], [phase]
+    drafts = [s + ("-before" if s.startswith("s") else "-draft") for s in reviewed]
+    return [[project + "-" + tag for tag in group] for group in (controls, drafts, reviewed)]
+
+
+def validate_ratings(rows, names, records):
+    n = len(names)
+    require(n in {3, 6} and len(rows) == n, "Missing reviewer")
+    result = {name: [] for name in names}
+    orders = []
+    for row in rows:
+        order = [item["run"] for item in row]
+        require(len(order) == n and set(order) == set(names), "Wrong members")
+        orders.append(order)
+        for item in row:
+            name = item["run"]
+            r = records[name]
+            require(item["sha256"] == r.get("saved_sha256", r["answer_sha256"]),
+                    f"{name}: rating for different text")
+            scores = item["grades"]
+            require(len(scores) == 10 and all(type(x) is int and 0 <= x <= 2 for x in scores),
+                    f"{name}: invalid grade")
+            result[name].append(scores)
+    require(all(set(col) == set(names) for col in zip(*orders)), "Unbalanced positions")
+    if n == 6:
+        adj = Counter((a, b) for order in orders for a, b in zip(order, order[1:]))
+        require(len(adj) == n * (n - 1) and set(adj.values()) == {1}, "Unbalanced neighbours")
+    else:
+        require(all(orders[i] == orders[i-1][1:] + orders[i-1][:1] for i in (1, 2)), "Non-cyclic pilot")
+    return result
+
+
+def summarize(grades, records, groups):
+    means = {k: mean(sum(row) for row in v) for k, v in grades.items()}
+    c, d, r = groups
+    v = [mean(means[name] for name in group) for group in groups]
+    t = [sum(usage(records[name]) for name in group) for group in groups]
+    complete = t[2] if records[r[0]]["phase"] == "direct" else t[1] + t[2]
+    return {
+        "means": v, "tokens": [t[0], t[1], complete],
+        "relative": v[2] / v[0] - 1 if v[0] else None,
+        "pair_gains": [means[rev] - means[first] for first, rev in zip(d, r)],
+        "alternatives": [means[y] - means[x] for x, y in product(c, r)],
+    }
+
+
+def combined(rows):
+    c, d, r = (mean(col) for col in zip(*(s["means"] for s in rows)))
+    costs = [sum(col) for col in zip(*(s["tokens"] for s in rows))]
+    alternatives = [mean(combo) for combo in product(*(s["alternatives"] for s in rows))]
+    # All scores are multiples of 1/6 and project weights multiples of 1/4.
+    # Do not let a rounding error turn an exact tie into a win.
+    count = sum(x > 1e-8 for x in alternatives)
+    ties = sum(abs(x) <= 1e-8 for x in alternatives)
+    require(abs(mean(alternatives) - (r - c)) < 1e-8, "Combination arithmetic")
+    print(f"C={c:.3f}, D={d:.3f}, R={r:.3f}/20; R-C={r-c:+.3f} ({100*(r/c-1):+.2f}%); "
+          f"R-D={r-d:+.3f}; tokens={costs} ({costs[2]/costs[0]:.3f}x)")
+    print(f"One-run combinations (not confidence): {count} better, {ties} tied, "
+          f"{len(alternatives)-count-ties} worse; {min(alternatives):+.3f} to {max(alternatives):+.3f}")
+
+
+def stopped(path):
+    r = load(path)
+    name = r["run"]
+    require(name == path.stem and r["project"] in PROJECTS
+            and r["revision"] == PROJECTS[r["project"]] and r["prompt"] == exam(r["project"]),
+            f"{name}: stopped setup")
+    require(r["agent"] == "plan" and not r["completed_answer"] and not r["observed_striker"]
+            and r["skill_in_messages"] == r["skill_in_tools"] == 0 and r["temperature"] == 0
+            and r["catalog"] == ["customize-opencode"] and r["model"] == MODEL, f"{name}: interrupted controls")
+    require(r["rule_commit"] == "153f0ad236c3d023c3b4d05e4a7149c5de9e3267"
+            and r["requests"] == r["completed_calls"] + r["unknown_usage"] and r["unknown_usage"] >= 0
+            and 0 <= r["cached"] <= r["input"] and r["output"] > 0, f"{name}: rule or usage")
+    rows = r["ranges_first_last_new"]
+    seen = set()
+    for a, b, unseen in rows:
+        require(1 <= a <= b <= r["file_lines"], f"{name}: range outside file")
+        lines = set(range(a, b + 1))
+        require(unseen == len(lines - seen), f"{name}: incorrect coverage")
+        seen.update(lines)
+    require(len(seen) == r["lines_seen"], f"{name}: incorrect total coverage")
+    same, repeat, end = r["identical"], r["no_new_lines"], r["final_read"]
+    require((same >= 100 or repeat >= 200) and 1 <= same <= end <= len(rows) and 0 <= repeat <= end,
+            f"{name}: premature stop")
+    require(all(row[-1] == 0 for row in rows[end-repeat:end])
+            and all(row[:2] == rows[end-1][:2] for row in rows[end-same:end]), f"{name}: incorrect streak")
+    print(f"{name}: no answer, {same} identical, {repeat} reads without new lines, "
+          f"{r['input'] + r['output']} known tokens")
+    return r
+
+
+def main():
+    installed = package_hash(SKILL)
+    freeze = load(ROOT / "freeze.json") if (ROOT / "freeze.json").exists() else None
+    if freeze:
+        require(installed == freeze["package_sha256"], "Installed package differs from frozen package")
+        boundary = datetime.fromisoformat(freeze["recorded_utc"])
+        require(set(PROJECTS) == {"jsb", "owui", "rg", "httpx"}, "Missing new projects")
+    records, sessions = {}, set()
+    for project in PROJECTS:
+        systems, prompts = set(), set()
+        for path in sorted((ROOT / project).glob("*.json")):
+            r = inspect_run(path, installed, installed if freeze else None)
+            name, when = r["run"], datetime.fromisoformat(r["start_utc"])
+            require(name not in records, f"{name}: duplicate")
+            if freeze:
+                after = project in {"rg", "httpx"} or path.stem[0] in "fx" or path.stem.startswith("s0")
+                require((when > boundary) is after, f"{name}: wrong freeze side")
+            if r["phase"] != "review":
+                require(r["session_sha256"] not in sessions, f"{name}: reused session")
+                sessions.add(r["session_sha256"])
+            if r["phase"] in {"draft", "control"}:
+                systems.add(tuple(r["system_sha256"]))
+                prompts.add(tuple(r["user_sha256"]))
+            records[name] = r
+        require(len(prompts) <= 1 and len(systems) <= 1, f"{project}: initial conditions changed")
+    for path in sorted((ROOT / "stopped").glob("*.json")):
+        r = stopped(path)
+        require(r["run"] not in records and r["session_sha256"] not in sessions, "Stopped trial reused")
+        sessions.add(r["session_sha256"])
+    for name, r in list(records.items()):
+        if r["phase"] == "direct":
+            records[name + "-before"] = {"answer_sha256": r["draft_sha256"],
+                                         "steps": r["steps"][:r["snapshots"][0]["n"]], "phase": "before"}
+        if r["phase"] == "review":
+            validate_pair(records[name + "-draft"], r)
+    panels = {}
+    seen = set()
+    for path in sorted((ROOT / "ratings").glob("*.json")):
+        project, phase = path.stem.split("-")
+        groups = conditions(project, phase)
+        names = sum(groups, [])
+        grades = validate_ratings(load(path), names, records)
+        summary = summarize(grades, records, groups)
+        panels[path.stem] = summary
+        seen.update(names)
+        print(f"{path.stem:20}", " → ".join(f"{v:.3f}" for v in summary["means"]),
+              "paired gains:", [round(v, 3) for v in summary["pair_gains"]])
+    require(seen == set(records), "Ratings do not cover the runs")
+    if freeze:
+        groups = [panels[p + "-confirm"] for p in PROJECTS]
+        print("Equal project weights:")
+        combined(groups)
+        print("New projects only:")
+        combined([panels[p + "-confirm"] for p in ("rg", "httpx")])
+
+
+if __name__ == "__main__":
+    main()

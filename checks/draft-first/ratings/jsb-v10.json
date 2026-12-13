@@ -1,0 +1,5 @@
+[
+  [{"run":"jsb-v10","sha256":"8217f5be80751ff93b1713b11607f7aff4d4d31a3f9b43a872ef18a3e2f359de","grades":[2,2,2,1,1,1,1,1,1,1]},{"run":"jsb-d01","sha256":"e53d1d05413fc3509042e3b3a598c0b29ea590e5fcd7ce7649b9a9c4a655d11e","grades":[1,0,1,1,1,1,1,1,1,1]},{"run":"jsb-v10-draft","sha256":"d6e9b75518a684a30d8687125f7862791f5ea7c611de64f1fe6471976dd82ab0","grades":[2,0,2,1,1,1,1,1,1,1]}],
+  [{"run":"jsb-d01","sha256":"e53d1d05413fc3509042e3b3a598c0b29ea590e5fcd7ce7649b9a9c4a655d11e","grades":[1,0,1,1,1,1,1,1,1,1]},{"run":"jsb-v10-draft","sha256":"d6e9b75518a684a30d8687125f7862791f5ea7c611de64f1fe6471976dd82ab0","grades":[2,0,2,1,1,1,1,1,1,1]},{"run":"jsb-v10","sha256":"8217f5be80751ff93b1713b11607f7aff4d4d31a3f9b43a872ef18a3e2f359de","grades":[2,2,2,1,1,1,1,1,1,1]}],
+  [{"run":"jsb-v10-draft","sha256":"d6e9b75518a684a30d8687125f7862791f5ea7c611de64f1fe6471976dd82ab0","grades":[2,0,2,1,1,1,1,1,1,1]},{"run":"jsb-v10","sha256":"8217f5be80751ff93b1713b11607f7aff4d4d31a3f9b43a872ef18a3e2f359de","grades":[2,2,2,1,1,1,1,1,1,1]},{"run":"jsb-d01","sha256":"e53d1d05413fc3509042e3b3a598c0b29ea590e5fcd7ce7649b9a9c4a655d11e","grades":[1,0,1,1,1,0,1,1,1,1]}]
+]
