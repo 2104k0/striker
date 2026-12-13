@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check two proposed v10 test oracles. This does not execute a future solver."""
+"""Check proposed v10 and v11 test oracles. This does not execute a future solver."""
 
 from fractions import Fraction as Q
 from math import cos, isclose, sin
@@ -61,6 +61,44 @@ def rod():
     print(f"Rigid motion: length^2 = 1, relative vx = {dv[0]:.10f}, radial speed = 0")
 
 
+def common_frame():
+    # Two masses of 1, each with a local identity tensor. The second body
+    # rotates 90 degrees about its own z axis. Its centre has not moved.
+    def shifted(offsets):
+        return tuple(2 + sum(sum(x*x for x in d) - d[i]**2 for d in offsets)
+                     for i in range(3))
+
+    actual = shifted([(-1, 0, 0), (1, 0, 0)])
+    rotated_again = shifted([(-1, 0, 0), (0, 1, 0)])
+    assert actual == (2, 4, 4) and rotated_again == (3, 3, 4)
+    print("Fixed centres: correct J =", actual, "rotating common offsets twice =", rotated_again)
+
+
+def free_hinge():
+    # The v11 test does not specify initial speed or actuation. Check a free
+    # hinge at the root CG, with gravity uniform or off and no initial motion.
+    # Absolute planar angles of root and payload are independent coordinates.
+    # The offset centres rotate about the total CG at the payload rate.
+    root, payload, arm = 10, 1, 1
+    mu = Q(root * payload, root + payload)
+    i0, i1 = Q(100), 1 + mu * arm**2
+    assert (i0 + i1, Q(payload * arm, root + payload)) == (Q(1121, 11), Q(1, 11))
+
+    def after_one_second(torque):
+        # Opposite joint torques, constant for one second, no other moments.
+        w0, w1 = -torque / i0, torque / i1
+        assert i0 * w0 + i1 * w1 == 0
+        return w0, w1, (w1 - w0) / 2
+
+    at_rest, driven = after_one_second(0), after_one_second(1)
+    assert at_rest == (0, 0, 0)
+    assert driven == (Q(-1, 100), Q(11, 21), Q(1121, 4200))
+    print("Free hinge, initially at rest: relative angle after 1 s =", at_rest[-1])
+    print("With 1 lbf ft internal torque: relative angle =", driven[-1], "rad")
+
+
 if __name__ == "__main__":
     rotated()
     rod()
+    common_frame()
+    free_hinge()
