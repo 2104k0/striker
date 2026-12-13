@@ -84,6 +84,23 @@ def invoke(exe, model, prompt, env, agent, session=None, observe=None, record=No
     return events
 
 
+def warn_about_progress(events):
+    # capture() has already required exactly one public text in the final stop step.
+    earlier = sum(json.loads(line)["type"] == "text" for line in events if line.strip()) - 1
+    if earlier:
+        print(f"Plan emitted {earlier} earlier text block(s). Only the final answer was saved; "
+              "check before.md against the original chat for omitted material.", file=sys.stderr)
+
+
+def warn_about_review(result):
+    if result["source_first"] != result["checkpoints"]:
+        print("Not every source checkpoint was observed. Review assumptions in the saved plan.",
+              file=sys.stderr)
+    if result["changed"] and not result["edit_intervals"]:
+        print("No successful edit between card reads. The file changed only after the last card.",
+              file=sys.stderr)
+
+
 def run(args):
     if os.name != "posix":
         raise ValueError("Use this launcher on Linux or in WSL; other path conventions are not verified")
@@ -164,6 +181,7 @@ def run(args):
         with target.open("xb") as file:
             file.write(initial)
         snapshot(initial)
+        warn_about_progress(draft)
         prompt = ("Вызови навык striker. Готовый план из предыдущего ответа сохранён в "
                   f"{target}. Проверь его карточками и внеси правки только в этот файл. "
                   "Код проекта не меняй. Покажи итоговый план.")
@@ -187,9 +205,7 @@ def run(args):
           f"chat equals file={result['chat_matches']}", file=sys.stderr)
     print(f"Source lookup first after cards {result['source_first']} of {result['checkpoints']}; "
           f"intervals with edits={result['edit_intervals']}", file=sys.stderr)
-    if result["source_first"] != result["checkpoints"]:
-        print("Not every source checkpoint was observed. Review assumptions in the saved plan.",
-              file=sys.stderr)
+    warn_about_review(result)
     sys.stdout.buffer.write(saved)
 
 

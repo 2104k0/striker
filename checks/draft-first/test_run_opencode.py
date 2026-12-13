@@ -17,6 +17,19 @@ class ProfileTests(unittest.TestCase):
         self.root = Path("/home/demo/repo")
         self.skill = Path("/home/demo/striker/striker")
 
+    def test_limited_capture_and_late_only_edits_are_visible(self):
+        definite = [b'{"type":"step_start"}', b'{"type":"text"}', b'{"type":"step_finish"}']
+        record = {"source_first": [2], "checkpoints": [2], "changed": True, "edit_intervals": 0}
+        with redirect_stderr(StringIO()) as out:
+            run_opencode.warn_about_progress(definite)
+            run_opencode.warn_about_review(record | {"changed": False})
+            run_opencode.warn_about_review(record | {"edit_intervals": 1})
+            self.assertEqual(out.getvalue(), "")
+            run_opencode.warn_about_progress([b'{"type":"text"}', b'{"type":"tool_use"}'] + definite)
+            run_opencode.warn_about_review(record)
+            self.assertIn("1 earlier text block", out.getvalue())
+            self.assertIn("only after the last card", out.getvalue())
+
     def test_planner_without_skill_or_edits(self):
         config = run_opencode.config(self.base, self.root)
         self.assertNotIn("skills", config)
