@@ -1,4 +1,4 @@
-/* Probe two index and accounting contracts from the first draft.
+/* Probe index and accounting contracts from the first draft and its revision.
  * Build with the same flags and pinned source as coefficients.c.
  * Only filtering metadata is allocated, never the large raster.
  */
@@ -25,11 +25,38 @@ support(int n, int out, int first, int end, size_t *packed, size_t *raw) {
     }
     printf("%d -> %d [%d,%d) k=%d source [%d,%d)\n", n, out, first, end, k, low, high);
     if (n == out) assert(low == 38 && high == 48);
+    if (n == 10007 && out == 5003) {
+        int max_rows = 0;
+        for (int j = 0; j < out; ++j) {
+            int rows = bounds[j * 2 + 1];
+            if (rows > max_rows) max_rows = rows;
+        }
+        assert(end == first + 1 && high - low == max_rows);
+        printf("maximum support for one row across all %d outputs: %d\n", out, max_rows);
+    }
     *packed += (size_t)out * (2 * sizeof(int) + k * sizeof(INT32));
     *raw += (size_t)out * (2 * sizeof(int) + k * sizeof(double));
     free(bounds);
     free(weights);
     return high - low;
+}
+
+/* Number of support taps in the two RGB loops, not wall time or FLOPs.
+ * For a square and one output pixel the two tables are identical.
+ */
+static void
+square(int n) {
+    int *bounds;
+    double *weights;
+    int k = precompute_coeffs(n, 0, (float)n, 1, &LANCZOS, &bounds, &weights);
+    assert(k == 6*n + 1 && bounds[0] == 0 && bounds[1] == n);
+    size_t rows = bounds[1];
+    size_t horizontal = rows * bounds[1];
+    size_t vertical = bounds[1];
+    printf("%d x %d -> 1 pixel: kx+ky=%d, H+V=%zu+%zu=%zu taps\n",
+           n, n, 2*k, horizontal, vertical, horizontal + vertical);
+    free(bounds);
+    free(weights);
 }
 
 int main(void) {
@@ -44,4 +71,7 @@ int main(void) {
            four_buffers, packed, four_buffers + packed, raw, four_buffers + raw);
     size_t budget = 6u << 20;
     assert(four_buffers <= budget && four_buffers + packed > budget);
+    square(100);
+    square(1000);
+    square(10000);
 }

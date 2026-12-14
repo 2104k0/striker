@@ -1,0 +1,197 @@
+[
+  [
+    4510,
+    237,
+    "; в `finally` очистить `item._retry_keep_parents`, чтобы флаг не утёк на следующий item.\n6. Если teardown упал — повтор отменяется. Если при этом `_retry_keep_parents` был выставлен, родители остались в стеке: внутри того же teardown-вызова выполнить `teardown_exact(nextitem)` без `keep`, чтобы исключения item и родителей попали в один `CallInfo`/`TestReport` (при нескольких исключениях — `BaseExceptionGroup`). Отдельный teardown-report не создавать, иначе тест получит два teardown-результата"
+  ],
+  [
+    10010,
+    0,
+    "### 3.9 Трассировка кейса: падение на 1-й попытке, успех на 2-й\n\n**Сегодня (без retry).** `pytest_runtest_protocol` (`runner.py:115`) вызывает `runtestprotocol(item, nextitem=nextitem)`. Тот делает `call_and_report(\"setup\")` → `pytest_runtest_setup` → `SetupState.setup(item)` → `Function.setup` → `_request._fillfixtures()` → `FixtureDef.execute`: module-fixture кладётся в `FixtureDef.cached_result`, function-fixture создаётся, её финализатор вешается на item. Затем `call_and_report(\"call\")` падает, `call_and_report(\"teardown\", nextitem=nextitem)` вызывает `teardown_exact(nextitem)`, который сносит item и всех родителей, не входящих в цепочку `nextitem`. Каждый отчёт сразу уходит в `pytest_runtest_logreport`; `Session` считает `testsfailed`, terminal/JUnit XML читают эти же отчёты.\n\n**Предлагаемый путь.** Первая попытка: setup/call выполняются с `log=False`; call падает; выставляется `_retry_keep_parents = item.listchain()[:-1]`; teardown вызывает `teardown_exact(nextitem, keep=parents)`, сносит только item и его function-scoped фикстуры, module-fixture остаётся в `cached_result`. Отчёты попытки складываются в `attempts`. Вторая попытка: `item._initrequest()` сбрасывает `_request`/`funcargs`; setup снова вызывает `Function.setup`; module-fixture возвращается из кэша, function-fixture создаётся заново; call проходит; teardown с `keep=None` работает как сегодня. `_attach_attempt_history` вешает `RerunAttempt` на primary-отчёт (здесь — call-report). Логируются только отчёты последней попытки: `Session` видит один `passed`, terminal показывает один итог плюс `RERUNS`, JUnit XML — один `<testcase>` плюс properties с историей.\n\n"
+  ],
+  [
+    6345,
+    257,
+    " — очистка накопленных входов между попытками:\n- `Item.__init__` (`nodes.py:774-778`) создаёт `_report_sections` и `user_properties` один раз на item; `Item.add_report_section` (`nodes.py:821-836`) дописывает секции, а `TestReport.from_item_and_call` (`reports.py:466-479`) читает оба списка при создании каждого отчёта; `LogXML.finalize` (`junitxml.py:546-547`) читает `report.user_properties`.\n- Без очистки итоговый отчёт и JUnit XML получат секции/свойства предыдущих попыток. Поэтому перед каждой повторной попыткой (`attempt > 0`) очищать `item._report_sections` и `item.user_properties`; данные предыдущей попытки уже зафиксированы в её `TestReport` и попадут в `RerunAttempt`.\n- В `RerunAttempt` добавить `user_properties: list[tuple[str, object]]`, чтобы история не теряла свойства предыдущих попыток"
+  ],
+  [
+    7426,
+    116,
+    "user_properties: list[tuple[str, object]]\n    wasxfail: str | None = None\n```\n\n- `RerunAttempt.from_report(report, attempt)` берёт `report.longreprtext`, `sections`, `user_propertie"
+  ],
+  [
+    3538,
+    103,
+    "primary = _attach_attempt_history(final_reports, attempts)\n        if log:\n            if len(attempts) > 1:\n                # Один итоговый результат на тест: остальные отчёты — только история.\n                item.ihook.pytest_runtest_logreport(report=primary)\n            else:\n                for rep in final_reports:\n    "
+  ],
+  [
+    8117,
+    0,
+    "`_attach_attempt_history` возвращает primary-отчёт. При `len(attempts) > 1` логируется только он; остальные отчёты (включая не-primary ошибки финальной попытки) остаются в истории. Это и даёт «один итоговый результат на тест».\n- "
+  ],
+  [
+    9121,
+    34,
+    "для retried-теста логируется только primary-отчёт"
+  ],
+  [
+    9662,
+    285,
+    "retried-тест сохраняется, потому что логируется только primary-отчёт; «call failure + teardown error» попадают в историю, а не во второй `<testcase>`.\n- Для тестов без повторов существующую логику `open_reports`/`cnt_double_fail_tests` не ломать: там по-прежнему возможны два `<testcase>` из-за требований схемы JUnit, но `tests` считает тест один раз"
+  ],
+  [
+    12637,
+    170,
+    "ется только primary-отчёт: `Session` видит один `passed`, terminal показывает один итог плюс `RERUNS`, JUnit XML — один `<testcase>` плюс properties с историей.\n\n### 3.10 Инварианты и различающие кейсы\n\nИнвариант: итоговый outcome определяется по старшинству фаз: teardown error > setup error > call failure > call skip > pass. Ошибка setup/teardown любой попытки не может быть скрыта успешным call.\n\nДва кейса с одинаковой сводкой «в итоге тест прошёл», но разным результатом:\n- A: попытка 1 — call failed, teardown ok; попытка 2 — call passed, teardown ok. Итог: `passed`, история 2 попытки.\n- B: попытка 1 — call failed, teardown failed. Итог: `error` (teardown), повтора нет; call failure остаётся в истории. Сводка «в итоге прошёл» была бы неверной: опущенное состояние — teardown error.\n\nДва кейса с одинаковой сводкой «тест упал», но разным результатом:\n- C: две попытки, обе call failed, teardown ok. Итог: `failed`, история 2 попытки.\n- D: одна попытка, call failed + teardown failed. Итог: `error` (teardown), call failure в истории. Опущенное состояние — teardown error.\n\nПроверка в коде: `TestReport.from_item_and_call` (`reports.py:411-480`) формирует outcome каждой фазы; `pytest_report_teststatus` (`terminal.py:343-355`) переводит failed setup/teardown в `error`. Поэтому primary-отчёт должен выбираться по старшинству, иначе terminal/JUnit покажут `failed` вместо `error`"
+  ],
+  [
+    14028,
+    0,
+    "### 3.11 Почему не тонкая обёртка над `runtestprotocol`\n\nСамое дешёвое существующее решение — встроенный плагин, который повторяет паттерн `TestReRunTests::test_rerun` (`testing/python/integration.py:277-314`): для промежуточных попыток вызывать `runtestprotocol(item, log=False, nextitem=nextitem)`, для финальной — `runtestprotocol(item, log=True, nextitem=nextitem)`. Оно уже даёт свежие function-scoped фикстуры и позволяет логировать только финальную попытку.\n\nРешающий кейс: тест — последний в модуле (или последний в сессии), использует module-scoped fixture, первая попытка падает, вторая проходит. В тонкой обёртке `nextitem` указывает в другой модуль или равен `None`, поэтому `teardown_exact(nextitem)` сносит module-fixture; вторая попытка создаёт её заново. Это нарушает требование «общие фикстуры терять нельзя». Предлагаемый `keep=parents` оставляет module-fixture в стеке и кэше `FixtureDef`, поэтому вторая попытка получает её повторно.\n\nВывод: тонкая обёртка — полезный промежуточный этап (отчётность и свежие function-scoped фикстуры), но полное поведение впервые становится возможным только с границей `keep` в `SetupState.teardown_exact`. Если бы требование допускало пересоздание shared-фикстур или разрешало внешний `pytest-rerunfailures`, можно было бы обойтись без изменения `SetupState`; текущее требование это исключает.\n\n"
+  ],
+  [
+    9815,
+    0,
+    "Так как teardown-отчёт не логируется, `_NodeReporter` должен финализировать testcase из primary-отчёта: если `report.attempts` и `report.when != \"teardown\"`, после добавления истории вызвать `self.finalize(report)`.\n- Длительность: перед логированием проставить primary-отчёту суммарную длительность фаз финальной попытки (или отдельный `rerun_total_duration`, который читает `update_testcase_duration`), иначе при `junit_duration_report=total` останется только длительность primary-фазы.\n- Captured output teardown-фазы финальной попытки брать из `attempts` и писать в `system-out`/`system-err` при финализации, чтобы не потерять существующее поведение.\n- "
+  ],
+  [
+    16066,
+    0,
+    "Новые имена в плане (`_run_one_attempt`, `_should_retry`, `_attach_attempt_history`, `RerunAttempt`, `_retry_keep_parents`, `keep`, `add_rerun_history`, `summary_reruns`, `retry_attempt_key`) — предложения, а не существующий API.\n\n"
+  ],
+  [
+    2201,
+    488,
+    "Опцию добавляем в `runner.py` (это уже essential-плагин с `pytest_addoption`), без нового модуля:\n\n- `--retries N` (int, default `0`) — сколько дополнительных попыток делать.\n- ini-ключ `retries` с тем же значением по умолчанию.\n- Валидация: `N >= 0`.\n\nИмя `--retries` выбрано намеренно: `pytest-rerunfailures` уже занимает `--reruns`, и при совместной установке argparse упадёт на конфликте. Если позже понадобится совместимость с `--reruns`, это отдельное решение с координацией плагина; в текущем плане такого варианта нет"
+  ],
+  [
+    9394,
+    280,
+    " с метаданными:\n  - `pytest.rerun.count`;\n  - `pytest.rerun.N.when`;\n  - `pytest.rerun.N.outcome`;\n  - `pytest.rerun.N.duration`;\n  - `pytest.rerun.N.message` (первая строка).\n- Полный текст попыток (`longrepr` + sections) писать одним блоком `<system-out>` с заголовком `Rerun history`; properties остаются короткими и машиночитаемыми"
+  ],
+  [
+    19495,
+    1017,
+    "Принятые решения и ограничения\n\n1. **Имя опции:** `--retries`; `--reruns` не используем из-за конфликта с `pytest-rerunfailures`.\n2. **Ретраить setup-ошибки:** нет, только `call`-падения. Ошибки setup/teardown всегда дают итоговый `error`.\n3. **История в терминале:** секция `RERUNS` показывается всегда для тестов с повторами; в `-v` к итоговому слову добавляется ` [rerun N]`.\n4. **История в JUnit XML:** properties для метаданных + один `<system-out>` с полным текстом попыток.\n5. **Вне первого этапа:** per-test маркер `@pytest.mark.flaky(...)` и `--rerun-delay`. Точка расширения — `get_reruns(item)` и `_should_retry`, чтобы добавить их без переделки цикла.\n\nОстаётся только подтвердить эти дефолты; после этого реализация идёт по этапам: ядро цикла и фикстуры → терминал → JUnit XML → подтесты/xdist →"
+  ],
+  [
+    2074,
+    67,
+    ""
+  ],
+  [
+    17039,
+    100,
+    ""
+  ],
+  [
+    17719,
+    3,
+    "trie"
+  ],
+  [
+    19075,
+    3,
+    "trie"
+  ],
+  [
+    5471,
+    0,
+    "`_attach_attempt_history` — best-effort: если сборка истории падает (например, ошибка сериализации `longrepr`), итоговый результат всё равно публикуется — primary-отчёт логируется без `attempts`. Иначе ошибка истории могла бы скрыть сам результат теста.\n\n"
+  ],
+  [
+    18215,
+    0,
+    ";\n   - промежуточный teardown падает, затем teardown родителей тоже падает → обе ошибки в одном teardown-отчёте, повтор не выполняется"
+  ],
+  [
+    16314,
+    0,
+    "### 3.12 Стоимость и границы\n\n- Внешний цикл — `pytest_runtestloop` (`main.py:409-416`), по одному item за раз. Retry-цикл вложен в `runtestprotocol` и ограничен `max_attempts = 1 + retries`; бесконечного повтора нет.\n- Время: не более `(retries + 1) * (setup + call + teardown)` на тест; повторы последовательны, при `retries=0` накладных расходов нет. `Exit`/`KeyboardInterrupt` прерывают цикл и пробрасываются.\n- Память: `attempts` хранит до `(retries + 1) * 3` записей `RerunAttempt` (setup/call/teardown) с `longrepr` и sections. История живёт до конца сессии, потому что terminal `stats` (`terminal.py:397`) и JUnit `node_reporters_ordered` (`junitxml.py:528-529`) держат отчёты. Это `O(retries * размер отчёта)` на retried-тест.\n- Ограничение первого этапа: верхней границы у `--retries` нет, кроме `N >= 0`; при больших N и больших captured sections память и время растут линейно. Для небольших N это приемлемо. Если понадобится, следующий этап может добавить `--rerun-max-history` или хранить только последние K попыток; в текущем плане этого нет.\n\n"
+  ],
+  [
+    18654,
+    1,
+    ".\n\n### 5.1 Решающие тесты\n\n**Shared fixture + последний тест в модуле.** `pytester.makepyfile` создаёт module-scoped fixture `shared`, которая увеличивает `shared_setups`, и function-scoped fixture `fresh`, которая увеличивает `fresh_setups`. `test_last(shared, fresh)` падает на первом вызове (`if fresh_setups == 1: assert False`) и проходит на втором; тест — последний в модуле, чтобы `nextitem` был `None` или из другого модуля. Запуск: `pytester.runpytest(\"--retries=1\", \"--junitxml=out.xml\")`. Ожидание: `shared_setups == 1`, `fresh_setups == 2`; terminal `1 passed` и `RERUNS` с 2 попытками; JUnit XML — ровно один `<testcase>`, `pytest.rerun.count == 1`, outcome `passed`. Тонкая обёртка `runtestprotocol(log=False/True, nextitem=nextitem)` при `nextitem=None` снесёт module-fixture и даст `shared_setups == 2`; предлагаемый `keep=parents` даёт `1`. Существующий `TestReRunTests::test_rerun` (`testing/python/integration.py:277-314`) этого не ловит: там только function-scoped fixture и нет проверки shared-состояния.\n\n**Call failure + teardown error.** `pytester.makepyfile` создаёт `test_both`, который падает в call и в teardown (например, fixture с `yield`, падающим после `yield`). Запуск: `pytester.runpytest(\"--retries=1\", \"--junitxml=out.xml\")`. Ожидание: terminal summary `1 error`, а не `1 failed, 1 error`; JUnit XML — ровно один `<testcase>` с `<error>`, история содержит call failure; `Session.testsfailed == 1`. Вариант, который логирует все отчёты финальной попытки, даст два результата (`failed` + `error`) и два `<testcase>`; предлагаемый primary-отчёт даёт один.\n\n### 5.2 Остальные проверки"
+  ],
+  [
+    22004,
+    1209,
+    "План поставки по срезам\n\n1. **Baseline / минимальный репродьюсер.** В `testing/test_retry.py` зафиксировать текущий разрыв: тест с module-scoped fixture и тонкой обёрткой `runtestprotocol(log=False/True, nextitem=nextitem)` при `nextitem=None` даёт `shared_setups == 2`. Это baseline, который новый путь должен превратить в `1`. Интеграционная точка — тест; видимый результат — воспроизведение потери shared-fixture; go/no-go — baseline стабильно падает на старом пути.\n2. **Ядро retry.** `--retries`, цикл в `runtestprotocol`, `keep` в `SetupState.teardown_exact`, primary-отчёт, `RerunAttempt` (без рендеринга). Интеграционная точка — `runner.py`; видимый результат — `shared_setups == 1`, `fresh_setups == 2`, один итоговый результат; go/no-go — решающий shared-fixture тест и `TestReRunTests::test_rerun` проходят, `--retries=0` не меняет поведение.\n3. **Терминал.** Секция `RERUNS`, суффикс в `-v`. Интеграционная точка — `terminal.py`; видимый результат — история попыток; go/no-go — terminal-тесты, при `--retries=0` вывода `RERUNS` нет.\n4. **JUnit XML.** Properties + `<system-out>`, финализация из primary, длительность, captured output, сериализация `attempts`. Интеграционная точка — `junitxml.py`/`reports.py`; видимый результат — один `<testcase>` с историей; go/no-go — JUnit-тесты и round-trip сериализации/xdist.\n5. **Подтесты/unittest.** Подавление промежуточных подотчётов. Интеграционная точка — `subtests.py`/`unittest.py`; видимый результат — нет промежуточных результатов; go/no-go — subtest/unittest тесты.\n6. **Документация и changelog.** How-to + changelog; go/no-go — docs build, changelog entry.\n7. **Опционально:** per-test маркер, `--rerun-delay`, `pytest_runtest_logrerun`.\n\nОткат: фича opt-in через `--retries` (default 0). `keep=None` и отсутствие `_retry_keep_parents` сохраняют старое поведение; `report.attempts` отсутствует, поэтому terminal/JUnit работают как раньше. Первого необратимого шага нет, пока default остаётся 0. Смешанные версии xdist: старый controller получит `attempts` как extra-атрибут и проигнорирует; новый controller без `attempts` работает как раньше.\n\n---\n\n## 7. Документация и changelog\n\n- Новый how-to: `doc/en/how-to/rerun.rst` (или раздел в `doc/en/how-to/failures.rst`).\n- Описать:\n  - `--retries`;\n  - какие фикстуры пересоздаются;\n  - что setup/teardown ошибки не ретраятся и всегда видны;\n  - формат истории в терминале и JUnit XML;\n  - совместимость с `pytest-rerunfailures` и xdist.\n- Changelog: `changelog/<issue>.feature.rst`.\n\n---\n\n## 8. Принятые решения и ограничения\n\n1. **Имя опции:** `--retries`; `--reruns` не используем из-за конфликта с `pytest-rerunfailures`.\n2. **Ретраить setup-ошибки:** нет, только `call`-падения. Ошибки setup/teardown всегда дают итоговый `error`.\n3. **История в терминале:** секция `RERUNS` показывается всегда для тестов с повторами; в `-v` к итоговому слову добавляется ` [rerun N]`.\n4. **История в JUnit XML:** properties для метаданных + один `<system-out>` с полным текстом попыток.\n5. **Вне первого этапа:** per-test маркер `@pytest.mark.flaky(...)` и `--rerun-delay`. Точка расширения — `get_reruns(item)` и `_should_retry`, чтобы добавить их без переделки цикла.\n\nОстаётся только подтвердить эти дефолты; после этого реализация идёт по срезам из раздела 6"
+  ],
+  [
+    10309,
+    0,
+    ", удалить primary из `open_reports` (если он там есть) и добавить `user_properties` из teardown-отчёта финальной попытки (он есть в `attempts`), чтобы не потерять свойства, добавленные в teardown"
+  ],
+  [
+    9134,
+    0,
+    ";\n  - teardown-секции финальной попытки брать из `attempts`, потому что teardown-отчёт не логируется и `_get_teardown_reports` его не увидит"
+  ],
+  [
+    2386,
+    0,
+    "- `get_reruns(item)` читает `item.config.getoption(\"retries\")`, если CLI задан, иначе `item.config.getini(\"retries\")`.\n"
+  ],
+  [
+    5592,
+    0,
+    "run_one_attempt` сохраняет существующую проверку `setuponly`: при `--setup-only` call не выполняется, поэтому retry не срабатывает. При `--setup-show` `show_test_item` вызывается на каждой попытке с номером попытки.\n\n`_"
+  ],
+  [
+    8431,
+    0,
+    "`attempt` — 1-based номер попытки; `pytest.rerun.count` — число дополнительных попыток (`len(attempts)-1`), а не общее число записей.\n- "
+  ],
+  [
+    11136,
+    421,
+    "для `junit_duration_report=total` проставить primary-отчёту сумму фаз финальной попытки; для `call` — длительность call-фазы финальной попытки. Иначе JUnit XML покажет только длительность primary-фазы.\n- Captured output teardown-фазы финальной попытки брать из `attempts` и писать в `system-out`/`system-err` при финализации, чтобы не потерять существующее поведение.\n- Properties писать всегда; полный `<system-out>` с историей — только при `junit_logging != \"no\"`, чтобы не игнорировать настройку пользователя"
+  ],
+  [
+    4441,
+    0,
+    " is not None and call_report"
+  ],
+  [
+    6878,
+    0,
+    "```python\ndef pytest_runtest_teardown(item, nextitem):\n    _update_current_test_var(item, \"teardown\")\n    keep = getattr(item, \"_retry_keep_parents\", None)\n    try:\n        item.session._setupstate.teardown_exact(nextitem, keep=keep)\n    except BaseException as exc:\n        if keep is not None:\n            try:\n                item.session._setupstate.teardown_exact(nextitem)\n            except BaseException as parent_exc:\n                raise BaseExceptionGroup(\n                    \"errors during test teardown\", [exc, parent_exc]\n                ) from None\n        raise\n    finally:\n        _update_current_test_var(item, None)\n```\n\n"
+  ],
+  [
+    9191,
+    15,
+    "max(a.attempt for a in report.attempts) - 1` или отдельное поле `rerun_count"
+  ],
+  [
+    10511,
+    135,
+    "добавляется суффикс ` [rerun N]` к итоговому слову. В обычном режиме остаётся итоговая буква (`.`/`F`/`E`/`s`), а история показывается"
+  ],
+  [
+    12795,
+    10,
+    ":"
+  ],
+  [
+    13616,
+    26,
+    "ит только primary-отчёт"
+  ],
+  [
+    23135,
+    4,
+    "retried-тест (для тестов без повторов сохраняется существующее поведение)"
+  ],
+  [
+    25396,
+    0,
+    "Полное поведение (один итог + история в терминале и JUnit XML) впервые доступно после среза 4; срезы 1–2 дают минимальный рабочий retry без рендеринга истории.\n\n"
+  ],
+  [
+    26841,
+    0,
+    " (при `junit_logging != \"no\"`)"
+  ]
+]
