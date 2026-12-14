@@ -118,6 +118,10 @@ In isolated Linux projects, Codex CLI (`skills/list`) and OpenCode 1.19.6 (`debu
 
 ## What testing found
 
+[Benchmark figures and reproducible data](checks/figures/README.md): project scores, engineering criteria, reviewer agreement and per-phase token cost.
+
+![Striker benchmark: project scores against plain DeepSeek and the saved initial draft](checks/figures/quality.svg)
+
 **Start with [the six-project scorecard](checks/README.md)** (Russian). It separates an independent plain Plan answer C, a second clean complete draft D and the file R revised by Striker. Two fresh projects used the [actual Linux CLI](checks/transfer/README.md) on a frozen package, with criteria and versions set before generating any answers. **Neither the initial nor the new series establishes a general gain.**
 
 In the two new comparisons with a final file, the scores were **11.00 / 12.17 / 13.67 out of 20** for C / D / R. The observed change after the second pass was 1.50 points, of which 0.50 came from the six engineering-mechanism checks. D+R used 4.86 times the recorded tokens of C, including cache reads. One control request had no usage record. Only **one of four** CLI invocations passed the preregistered end-to-end check: Pillow passed, the other finished file (pytest) lacked a full readback after the last edits, and both second reviews were interrupted. [Texts, measurements and omissions](checks/transfer/tables.md) · [Reproducible counterexamples](checks/transfer/diagnostics.md).

@@ -1,5 +1,7 @@
 # Striker: что изменилось в планах DeepSeek
 
+[Benchmark figures (English) and CSV data](figures/README.md)
+
 [Запуск](draft-first/replay.md#три-текста-для-своей-задачи) · [Свежая проверка](transfer/README.md) · [Все C/D/R свежей проверки](transfer/tables.md) · [Предыдущие оценки](draft-first/tables.md) · [Расход](usage.py)
 
 ## Вывод

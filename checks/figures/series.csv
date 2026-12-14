@@ -1,0 +1,8 @@
+series,project,control_texts,draft_texts,revision_texts,control_score,draft_score,revision_score,revision_minus_control,revision_minus_draft,token_ratio
+original,JSBSim,2,2,2,11,11.42,12.42,1.42,1,12.7
+original,Open WebUI,2,1,1,12.67,10,10.17,-2.5,0.17,6.73
+original,ripgrep,2,1,1,10.75,9.33,11.33,0.58,2,5.8
+extended-timeout,ripgrep,2,2,2,10.33,10.92,12.25,1.92,1.33,4.08
+extended-timeout,HTTPX,2,2,2,10.92,9.92,12.33,1.42,2.42,11.79
+fresh-cli,pytest,1,1,1,9.5,11.5,12,2.5,0.5,2.33
+fresh-cli,Pillow,1,1,1,12.5,12.83,15.33,2.83,2.5,10.18

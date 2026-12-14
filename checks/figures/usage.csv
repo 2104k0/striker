@@ -1,0 +1,13 @@
+project,arm,requests,missing_usage,input_including_cache,cached_input,output,minutes,status
+pytest,C1,41,1,3561861,3281920,60065,32.4,completed
+pytest,D1,20,0,1264498,1055555,35871,16.0,completed
+pytest,R1,47,0,7118368,6758656,37886,20.7,final_file_strict_check_failed
+pytest,C2,30,0,2116946,1870848,60123,26.6,completed
+pytest,D2,27,0,2111437,1865846,47989,24.4,completed
+pytest,R2,67,1,12782404,12316928,61519,>=32.6,interrupted
+Pillow,C1,28,0,1686642,1465600,36193,16.2,completed
+Pillow,D1,33,0,2696081,2413056,63243,23.4,completed
+Pillow,R1,69,0,14713681,14174464,62578,32.1,strict_check_passed
+Pillow,C2,21,0,1465175,1246720,47461,22.2,completed
+Pillow,D2,21,0,1577130,1344843,47565,23.5,completed
+Pillow,R2,1,1,,,,>=1.6,interrupted
