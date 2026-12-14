@@ -120,7 +120,7 @@ In isolated Linux projects, Codex CLI (`skills/list`) and OpenCode 1.19.6 (`debu
 
 [DeepSeek in OpenCode: draft-first results](checks/draft-first/README.md) (Russian). In the initial v11 comparison all four completed revisions improved their own drafts. The three projects with comparisons averaged **11.31/20 vs 11.47** for independent plain answers. JSBSim improved, Open WebUI regressed, and the original transfer sample was incomplete. See the [actual plans and score vectors](checks/draft-first/tables.md), [specific changes](checks/draft-first/results.md) and [code probes](checks/draft-first/contracts.md). This is not a general quality or speed claim.
 
-[Two revisions of the exact same draft](checks/focus/README.md) (Russian). In a later diagnostic on two familiar tasks, the challenger v13 scored higher overall in the selection panel but lower for architecture, correctness and tests. It was **not** promoted. The [next hypothesis](checks/focus/v14.md) is a separate trial.
+[Two revisions of the exact same draft](checks/focus/README.md) (Russian). In a later diagnostic on two familiar tasks, the challenger v13 scored higher overall in the selection panel but lower for architecture, correctness and tests. It was **not** promoted. The [v14 follow-up](checks/focus/results14.md) improved on its starting drafts but lost to v11. [Runnable contract checks](checks/focus/measurements14.md) show what the plans still get wrong.
 
 The [draft-first protocol](checks/draft-first/protocol.md) compares a separate ordinary plan with a fresh initial answer and the revision of that same answer. [Earlier diagnostic trials](checks/architecture/README.md) include failures and use a different workflow; do not treat their grades as scores for the current package.
 
