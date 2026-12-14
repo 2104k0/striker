@@ -17,7 +17,8 @@ REV = "b67c47b0530c66e3a15d2c40d6c210f1272a911b"
 HERE = Path(__file__).resolve().parent
 
 
-def reproduce(repo, work, root_mass=False, transfer=False, frames=False, orientation=False, scheme=False, schema=False):
+def reproduce(repo, work, root_mass=False, transfer=False, frames=False, orientation=False, scheme=False, schema=False,
+              coaxial=False):
     data = subprocess.check_output(
         ["git", "--no-replace-objects", "-C", str(repo), "archive", "--format=tar", REV, "src"]
     )
@@ -62,10 +63,10 @@ def reproduce(repo, work, root_mass=False, transfer=False, frames=False, orienta
 
     for name, enabled in (("root_mass", root_mass), ("transfer", transfer),
                           ("frames", frames), ("orientation", orientation), ("scheme", scheme),
-                          ("schema", schema)):
+                          ("schema", schema), ("coaxial", coaxial)):
         if not enabled:
             continue
-        folder = "focus" if name in ("orientation", "scheme", "schema") else "draft-first/jsb"
+        folder = "focus" if name in ("orientation", "scheme", "schema", "coaxial") else "draft-first/jsb"
         test = HERE.parent.parent / folder / (name + ".cpp")
         probe = work / name
         subprocess.run(cpp + [str(test), *objects, "-o", str(probe), "-lexpat", "-lm"],
@@ -83,6 +84,8 @@ if __name__ == "__main__":
     parser.add_argument("--orientation", action="store_true", help="Compare signed rotations at 90 and 45 degrees")
     parser.add_argument("--scheme", action="store_true", help="Run the integration schemes on a scalar oscillator")
     parser.add_argument("--schema", action="store_true", help="Exercise required elements and XML version checking")
+    parser.add_argument("--coaxial", action="store_true", help="Compare joint reaction to a reduced torque")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
-        reproduce(args.checkout, Path(tmp), args.root_mass, args.transfer, args.frames, args.orientation, args.scheme, args.schema)
+        reproduce(args.checkout, Path(tmp), args.root_mass, args.transfer, args.frames, args.orientation,
+                  args.scheme, args.schema, args.coaxial)
