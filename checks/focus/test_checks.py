@@ -40,6 +40,31 @@ class TestGate(unittest.TestCase):
         self.rows.pop("owui")
         self.assertFalse(checks.promote(self.rows))
 
+    def test_registration_matches_every_arm(self):
+        def settings(number):
+            return {"focus": {"client_ms": 1200000, "registered": checks.REGISTRATIONS[number]}}
+        checks.validate_settings("13", [{}, {}, {}])
+        for number, other in (("14", "15"), ("15", "14")):
+            good = settings(number)
+            checks.validate_settings(number, [good, good, good])
+            for bad in ({}, settings(other), {"focus": {**good["focus"], "client_ms": 420000}}):
+                with self.assertRaises(ValueError):
+                    checks.validate_settings(number, [good, bad, good])
+
+    def test_interrupted_attempts_are_ineligible(self):
+        with checks.packages("15") as skills:
+            for project in ("jsb", "owui"):
+                draft = checks.v.load(checks.ROOT / project / "f15-draft.json")
+                stop = checks.interrupted(project, draft, skills)
+                self.assertEqual(stop["unknown_usage"], 1)
+                other = checks.interrupted(project, draft, skills, second=True)
+                self.assertNotEqual(other["run"], stop["run"])
+                self.assertEqual(other["draft_sha256"], stop["draft_sha256"])
+                self.assertEqual(other["transport_error"], "RemoteProtocolError")
+                with self.assertRaises(ValueError):
+                    checks.interrupted(project, {**draft, "answer_sha256": "0" * 64}, skills)
+                self.assertFalse(checks.promote({**self.rows, project: None}))
+
     def test_patch_and_route(self):
         for number in checks.CANDIDATES:
             with checks.packages(number) as versions:
