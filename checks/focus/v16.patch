@@ -1,0 +1,85 @@
+--- a/striker/references/final-review.md
++++ b/striker/references/final-review.md
+@@ -31,4 +31,4 @@
+ 
+ Before saving, compare changed passages against the full original text from the start of the review. Did an earlier correct implementation choice, boundary condition or discriminating test disappear? Reinstate it where it matters unless evidence showed it was wrong or redundant. If a correction changed a premise, fix every dependent passage too. Do not replace concrete verified details with general recommendations. Remove duplicate advice, incompatible alternatives, speculative work and references to this process. Check the exact wording of success and failure conditions against the example; contradictory instructions are not fallback options. Do not add a section merely to demonstrate compliance.
+ 
+-**Save the remaining edits in the same file. Read back the saved plan. Return that plan verbatim**, not a new rendition or a description of the changes. If a requested action could not be completed, be clear about the limitation.
++**Save the remaining edits in the same file. After the very last edit, read back the complete answer.md on a separate turn.** A size cap or a partial read is not the end of the file: continue from the next unseen line until the end. If you edit again, repeat this final read. Return that plan verbatim, not a new rendition or a list of changes. If a requested action could not be completed, be clear about the limitation.
+--- a/striker/references/repository/02-ownership.md
++++ b/striker/references/repository/02-ownership.md
+@@ -1,16 +1,12 @@
+-# Which state do the callers actually use?
++# What reaches the real consumer?
+ 
+-**Source checkpoint. First use a project tool, not an edit or another card.** Find where the operation is selected and its effect consumed. Check the actual lines behind a claim in the draft. If the exact definition was already checked, inspect its selector, caller or a test of the other branch. Do not repeat an uninformative read. If access is missing, qualify the premise and give the verification needed.
++**Source checkpoint. First open project code that uses the result.** Not the proposed producer. Pick an actual observation that would have to change to fulfil the request. If the end point does not exist yet, use the nearest existing boundary and label the rest as proposed. Check the effect itself, not just its declaration.
+ 
+-Verify the entry from the previous card and follow it to the visible effect. Distinguish invocation order from completion order. If a call is not awaited, check what the next statement can observe. Pick the value at the first changing boundary. Search for writes, registrations, bindings and derived copies. Look beyond direct assignments: an apparently fixed value might be changed through another interface. Find the branch that would select a different owner. Do not fix that branch instead of the one the user asked about. Verify execution order in the driver; declaration order alone is not enough.
++Start at the final use. Work **backward** through the exact field, operation or value being consumed. Where was it selected, copied, transformed or replaced? Inspect the branch that chose it. Who last *successfully* published that version? A write can be overwritten, ignored, delayed or never reached. A state change does not mean every consumer has observed it.
+ 
+-Sketch one concrete trace of **writer → transformation → reader → effect**. Mark the source of truth, where copies live and which version each reader sees. Follow the most consequential non-default case through that map. Trace a separate entry if another promise changes the owner, contract or visible effect. If two writers compete, find the actual arbiter or label the gap. A shared record does not make the work that produced it transferable.
++Find where this backward path meets the entry point you checked earlier. Compare identity, actual value and timing. If a promise has another owner or end point, trace that difference separately. Identify the first boundary at which the entry's result does not suffice.
+ 
+-Keep this account of today's execution separate from the proposed sequence. If you change the ordering later, name the affected consumer and how to migrate it.
+-
+-**Check in the project.** Check who actually invokes the writer and the reader, and in what order.
+-
+-**Edit the saved plan where needed.** Correct the description of the current path and its selector in the draft; do not imply that a proposal exists today.
++**Save the verified path in the plan.** Use normal execution order: current entry → decisive operation or selection → consumer and effect. Preserve the conditions that select that path. Where a step is missing, identify what the new design has to supply, rather than describing it as existing. If you could not inspect the code, give the targeted verification needed.
+ 
+ Only after checking and saving any correction, open this file alone:
+ 
+--- a/striker/references/repository/08-oracle.md
++++ b/striker/references/repository/08-oracle.md
+@@ -1,20 +1,12 @@
+-# Prove the tests could reject the wrong design
++# Could the test pass without the feature?
+ 
+-**Source checkpoint. First use a project tool, not an edit or another card.** Open the nearest real assertion or fixture and verify what it actually observes. Check the actual lines behind a claim in the draft. If the exact definition was already checked, inspect its selector, caller or a test of the other branch. Do not repeat an uninformative read. If access is missing, qualify the premise and give the verification needed.
++**Source checkpoint. First open the closest real assertion in the project.** Read what it actually observes. Find the fixture or setup path that feeds it. If there is no suitable test, inspect how a new one would be registered and run. If access is missing, make that a verification still to perform.
+ 
+-Find the project's actual test harness and the nearest relevant fixture, registration or CI entry. **Inspect a relevant assertion.** Which rejected design would still pass it, and where would you observe the difference? If it is unavailable or unsuitable, name the gap and propose the smallest new fixture. Even when checks must remain manual or outside the contribution, specify a repeatable procedure. Do not invent an existing test or pretend to have run a planned one.
++Start at an assertion for the first complete version of the requested behaviour. Work **backward**. What is the least that must happen for this assertion to pass? Could today's code, a default, stale state, or an earlier stage already produce that observation even if the new operation were absent? Check the real setup path. Does it take the required branch, or does it skip the operation you meant to test?
+ 
+-Turn the earlier discriminating input into a repeatable regression. Specify **setup → decisive action or injected fault → expected observable and independent oracle**. Give an independently worked expected value or an exact event sequence for the hardest behaviour, not just a test title or a property to measure. Check that the selected input does not accidentally hide the difference through symmetry, cancellation or a default. Which flawed design passes the easy case and fails this one? Add a check across the real user boundary, including the built or deployed artifact when it differs from source fixtures, and a compatibility control on the old path. If access is missing, make that a test still to perform. Measure at the source of the promised effect as well as the visible result. Count the underlying calls or contributions, not just the downstream representation. A correct display can hide repeated work. For a quantitative claim, state how error and omitted work would be counted.
++Keep the input concrete. Change one condition that the old or incomplete mechanism cannot distinguish. Derive which result **must** now differ, independently of the proposal. Specify the exact observation point and justified comparison. Make sure symmetry, cancellation, rounding, fallback, timing or the test harness cannot mask the distinction. Include a witness for the underlying operation, not just the final appearance.
+ 
+-For a stateful or iterative design, use a second independent check: vary the schedule, step size, ordering or workload and explain what must remain invariant or converge, and what error is tolerable. Test the actual end-to-end operation, not just the first preparatory slice.
+-
+-Standard of proof, not a prescribed model: two cells isolated from the environment, initially at 40 and 10 °C, have heat capacities 2 and 3 J/K and conductance 0.2 W/K between them. For explicit one-second steps, the same old temperatures determine both updates. Transfer 0.2 × (40 − 10) = 6 J: expect 37 and 12 °C. The next transfer is 5 J, not 6 J (both stale) or 5.4 J (one stale). Checking only total heat would also accept doing nothing. Show both an individual result and an invariant from the actual problem.
+-
+-Choose a few high-power tests, not a catalogue. Keep enough concrete detail for the implementer to write them without guessing what success means.
+-
+-**Check in the project.** Locate and read a real assertion or fixture closest to the requested behaviour.
+-
+-**Edit the saved plan where needed.** Amend the decisive test in the plan with the setup, action and exact expected result. Include the outcome that distinguishes the complete solution from the shortcut. Cross a real implementation boundary in the test. A unit test of just the first preparatory step cannot validate the final feature.
++**Edit the saved plan.** Give an implementer the working setup and minimal change, decisive action and observable expected result. Distinguish hand calculations from runs. Check each separate promise: if one test cannot distinguish failure of another obligation, give that obligation its own discriminating test. Include a compatibility control and at least one check across the actual user boundary. Keep only the tests that earn their place.
+ 
+ Only after checking and saving any correction, open this file alone:
+ 
+--- a/striker/references/repository/11-closure.md
++++ b/striker/references/repository/11-closure.md
+@@ -1,15 +1,13 @@
+-# Could another engineer execute the difficult case from this plan?
++# Make the backward and forward paths meet
+ 
+-Take the **first increment claimed to meet the whole request**. Assume all simpler work has shipped. Now remove any helper, guarantee or extra information your proposed interface does not actually supply. Perform the decisive operation using only what remains. A label such as “sync”, “integrate”, “resolve conflicts” or “call the solver” cannot supply a missing rule.
++Reopen the saved plan. Find the **first increment claimed to satisfy the request**, not a preparatory step. Assume it has been built exactly as written. Start at the most consequential promised observation and work backward to the first real project boundary it needs. At that boundary **inspect what the consumer actually requires**. State the required identity, value and time, including units or versions where relevant. Check the actual branch conditions.
+ 
+-For each required outcome, find the input, the rule producing it and the exact point where it becomes usable. Use the kind of proof the change needs:
++Now approach that same boundary forward, from the input. What does the proposed operation actually supply? Use only the steps and ordering in the plan or verified in code. Do not supply a missing rule from your own intentions.
+ 
+-- **Coupled calculations.** List the independent unknowns and match them to equations or update rules. A balance law may constrain a total without determining its parts. Do not prescribe an input that the system must solve for. Identify interactions and boundary conditions, solve the smallest coupled case, then use its result for the following step. All quantities derived from the same state must see a consistent version, including previously derived inputs and secondary effects.
+-- **Shared work.** Draw a short timeline for two participants. Identify the operation, ownership, the condition that makes transfer effective and the authoritative state visible then. Put the **last** change just before and just after this point. Prove neither schedule can omit or repeat an effect, even when an older action completes late. Check completion and errors separately: do they pass through the same guard? Who may still observe, mutate or stop the work?
+-- **Transformations.** Follow a small adversarial input through every stage. Can an earlier stage discard information the later one needs? If two results are individually correct, what ensures their combination is correct? Show the expected result when interrupted or when a resource fills up.
++- **Coupled calculations.** Can the available inputs and independent equations actually determine each required quantity? A total may not determine its parts. Vary one condition while preserving the total. Check the next update too.
++- **Shared work.** Does each reader see the authoritative state, including the last change just before or just after a handoff, even after a late return? Check finalisation and error paths separately. Verify who may still act or observe.
++- **Transformations.** Does each stage preserve what its successor needs, including across combination, partial progress and interruption? Check the input at which the easiest shortcut diverges.
+ 
+-**Check a real dependency.** Inspect the upstream producer, downstream consumer or test that could contradict this execution. If it does, fix the mechanism and acceptance case together. Do not defer a necessary rule to an optional phase. Keep the executable case and its prediction for the final plan. If the interface is unverified, name precisely what to check and how each outcome changes the design.
+-
+-**Edit the saved plan where needed.** Save the mechanism and acceptance case together. Do not lose earlier verified claims when making this correction.
++If the two paths cannot meet, replace the earliest incorrect operation, its dependent test and delivery decision **together in the saved plan**. Keep the decisive worked consequence by the rule. Do not defer a necessary step to an optional phase. If evidence cannot settle it, state exactly what check blocks the choice and what each outcome changes.
+ 
+ Then open the final card from the route table alone, on a fresh turn.
