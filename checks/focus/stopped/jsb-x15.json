@@ -1,0 +1,116 @@
+{
+  "run": "jsb-x15",
+  "project": "jsb",
+  "reason": "execution environment unavailable",
+  "phase": "interrupted review",
+  "start_utc": "2026-12-14T02:45:43.324+00:00",
+  "last_heartbeat_utc": "2026-12-14T03:09:52.529+00:00",
+  "elapsed_lower_bound_s": 1449.205,
+  "model": "deepseek/deepseek-v4.1-flash-1017",
+  "revision": "b67c47b0530c66e3a15d2c40d6c210f1272a911b",
+  "temperature": 0,
+  "opencode": "1.19.6",
+  "focus": {
+    "client_ms": 1200000,
+    "registered": "7cbc7cc82e1dfa89f99ac29b849e215068609631"
+  },
+  "tools": [
+    "edit",
+    "glob",
+    "grep",
+    "read",
+    "skill",
+    "write"
+  ],
+  "initial_messages": 68,
+  "prior_tool_calls": 44,
+  "user_sha256": [
+    "62e51cc94040757c251df2004f631470812a0020972185821d179d1e367fe74f",
+    "638c47ffe31c6e5a323e9f76b2488d7203ecb2b43ceee24e4b803e728f2c58fe"
+  ],
+  "session_sha256": "ae17dbe8ef1299626821a53b1c065f14b976bfd0e7b37bba17d511f595d6f0fa",
+  "draft_sha256": "c7dd9fd0312f1e1b48b007e4b3c812e2d9587c442960b01df4223081148f47a0",
+  "package_sha256": "b0eec2c8776ed2fb59636b58df0b2aca869ed8a6733118e9a3941490e8db80ba",
+  "source_profile_sha256": "8276a15a5111f607505137c025fb8e14268a0134beb0cca20de9b231fea0ed42",
+  "requests": 55,
+  "completed_calls": 54,
+  "unknown_usage": 1,
+  "input": 8207280,
+  "cached": 7829248,
+  "output": 51311,
+  "cards": [
+    {
+      "n": 3,
+      "path": "repository/01-path.md",
+      "sha256": "6323eed87bcafb6e0355572b3763d4e31d124a5de23479029f61ad0ed0d7a53f"
+    },
+    {
+      "n": 9,
+      "path": "repository/02-ownership.md",
+      "sha256": "c2d54da07b8655ca7aa7377a4267295369bb06cf689f521a0c7d8b48a19c34f2"
+    },
+    {
+      "n": 13,
+      "path": "repository/02b-inputs.md",
+      "sha256": "e042811f09dc3a954758d2ffa1640ee76e40a6aa77fa5108ed505b2126b16aee"
+    },
+    {
+      "n": 18,
+      "path": "repository/03-invariant.md",
+      "sha256": "5707ed3d2ff1d447c597490635cd0b0e950dea9f23bf48cece84c8b084183f3b"
+    },
+    {
+      "n": 20,
+      "path": "repository/04-rival.md",
+      "sha256": "21bb479933b4c98a9901b4b63f0c68bb752bf2c3663dc89033952e4fb548432c"
+    },
+    {
+      "n": 22,
+      "path": "repository/05-contract.md",
+      "sha256": "16fee0ac09aa4151431fb8a0ab9cff40fd66c83544df1b407efe425705d3cb46"
+    },
+    {
+      "n": 25,
+      "path": "repository/05b-operation.md",
+      "sha256": "c9f42b9d89f59d8ba13be288fdb59cabf1c70c4338805fe024ef4a24708936c8"
+    },
+    {
+      "n": 27,
+      "path": "repository/06-failure.md",
+      "sha256": "1f7ad192e5372c73eea3a65f16a0ba575bb721d93539421d575bf1f0d6f3d280"
+    },
+    {
+      "n": 29,
+      "path": "repository/07-resources.md",
+      "sha256": "f6d392c0725440c6ffe923f4d5133293e8d870b3d0d311ba7752979187e640dd"
+    },
+    {
+      "n": 31,
+      "path": "repository/08-oracle.md",
+      "sha256": "59a8f066e98737ba1d9896c9d0e5d8a35e2837ffd65e8878b7689db8d334791f"
+    },
+    {
+      "n": 34,
+      "path": "repository/09-delivery.md",
+      "sha256": "5541831f0a90045ee3e4f60f0796f083ca0f9a01a27378df8649523c6ee0142e"
+    },
+    {
+      "n": 38,
+      "path": "repository/10-objection.md",
+      "sha256": "4104480f569d14b8e889faf8d674b2b9f698469df9928cfe7a73265bf355b809"
+    },
+    {
+      "n": 41,
+      "path": "repository/11-closure.md",
+      "sha256": "24d0b391ff215012103bf59aa7edfc57e557a46bc3b2b38e72163b792fab2b5e"
+    },
+    {
+      "n": 43,
+      "path": "final-review.md",
+      "sha256": "d3780497f30bb83b1ba2521a14cbf9145ceaca189d2fa26e7c0d06bffbc34694"
+    }
+  ],
+  "changes": 31,
+  "last_partial_sha256": "3feee10613ff44cf7d2af08e2a9c025155477b0cf6b00e8a42cff9036aa9ef63",
+  "final_answer": false
+}
