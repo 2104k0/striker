@@ -18,7 +18,7 @@ HERE = Path(__file__).resolve().parent
 
 
 def reproduce(repo, work, root_mass=False, transfer=False, frames=False, orientation=False, scheme=False, schema=False,
-              coaxial=False):
+              coaxial=False, planet=False):
     data = subprocess.check_output(
         ["git", "--no-replace-objects", "-C", str(repo), "archive", "--format=tar", REV, "src"]
     )
@@ -63,10 +63,10 @@ def reproduce(repo, work, root_mass=False, transfer=False, frames=False, orienta
 
     for name, enabled in (("root_mass", root_mass), ("transfer", transfer),
                           ("frames", frames), ("orientation", orientation), ("scheme", scheme),
-                          ("schema", schema), ("coaxial", coaxial)):
+                          ("schema", schema), ("coaxial", coaxial), ("planet", planet)):
         if not enabled:
             continue
-        folder = "focus" if name in ("orientation", "scheme", "schema", "coaxial") else "draft-first/jsb"
+        folder = "focus" if name in ("orientation", "scheme", "schema", "coaxial", "planet") else "draft-first/jsb"
         test = HERE.parent.parent / folder / (name + ".cpp")
         probe = work / name
         subprocess.run(cpp + [str(test), *objects, "-o", str(probe), "-lexpat", "-lm"],
@@ -85,7 +85,8 @@ if __name__ == "__main__":
     parser.add_argument("--scheme", action="store_true", help="Run the integration schemes on a scalar oscillator")
     parser.add_argument("--schema", action="store_true", help="Exercise required elements and XML version checking")
     parser.add_argument("--coaxial", action="store_true", help="Compare joint reaction to a reduced torque")
+    parser.add_argument("--planet", action="store_true", help="Distinguish inertial and Earth angular rates")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
         reproduce(args.checkout, Path(tmp), args.root_mass, args.transfer, args.frames, args.orientation,
-                  args.scheme, args.schema, args.coaxial)
+                  args.scheme, args.schema, args.coaxial, args.planet)
