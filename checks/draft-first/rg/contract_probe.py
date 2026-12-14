@@ -152,6 +152,73 @@ def separator_stats(binary, cwd):
     assert parallel == (20, 19)
 
 
+def terminator_stats(binary, cwd):
+    """The ordered printer uses its line terminator even for file separators."""
+    import re
+    cases = (("--crlf", b"\r\n"), ("--null-data", b"\0"))
+    for flag, end in cases:
+        for name in ("left", "right", "gap"):
+            (cwd / name).write_bytes((b"miss" if name == "gap" else b"hit") + end)
+        sides = (b"left" + end + b"hit" + end, b"right" + end + b"hit" + end)
+        for threads, ordered in (("-j1", True), ("-j4", True), ("-j4", False)):
+            args = ["--sort", "path"] if ordered else []
+            result = subprocess.run(
+                [str(binary), "--no-config", "--color=never", "--heading", "--stats",
+                 flag, threads, *args, "hit", "left", "gap", "right"],
+                cwd=cwd, stdin=subprocess.DEVNULL, capture_output=True, timeout=10,
+                env={"HOME": str(cwd), "LC_ALL": "C"}, check=True,
+            )
+            assert not result.stderr
+            data = result.stdout
+            sep = end if ordered else b"\n"
+            choices = (sides,) if ordered else (sides, sides[::-1])
+            matches = [sep.join(order) for order in choices if data.startswith(sep.join(order))]
+            assert len(matches) == 1, data
+            count = re.search(rb"(?m)^(\d+) bytes printed$", data[len(matches[0]):])
+            assert count, data
+            n = int(count[1])
+            expected = len(end.join(sides))
+            print(flag, threads, "ordered" if ordered else "unsorted",
+                  "separator", repr(sep), "length", len(matches[0]), "stats", n)
+            if ordered:
+                assert n == expected
+            else:
+                assert n == sum(map(len, sides)) and sep != end
+                assert (n + 1 == expected) == (end == b"\0")
+
+
+def reverse_oracle(binary, cwd):
+    """R3 section 7.1: Path::cmp is not the order of raw path strings."""
+    (cwd / "a").mkdir()
+    for name in ("a/b", "a+", "a.txt"):
+        (cwd / name).write_bytes(b"foo\n")
+    for flag, expected in (
+        ("--sort", ["a/b", "a+", "a.txt"]),
+        ("--sortr", ["a.txt", "a+", "a/b"]),
+    ):
+        data, raw = [], []
+        for n in (1, 2, 4, 8):
+            result = subprocess.run(
+                [str(binary), "--no-config", flag, "path", f"-j{n}", "--json", "foo"],
+                cwd=cwd, stdin=subprocess.DEVNULL, capture_output=True, timeout=10,
+                env={"HOME": str(cwd), "LC_ALL": "C"}, check=True,
+            )
+            assert not result.stderr
+            raw.append(result.stdout)
+            events = [json.loads(line) for line in result.stdout.splitlines()]
+            assert [e["type"] for e in events] == ["begin", "match", "end"] * 3 + ["summary"]
+            paths = [e["data"]["path"]["text"] for e in events if e["type"] == "begin"]
+            assert paths == expected, paths
+            for event in events:
+                if event["type"] in ("summary", "end"):
+                    del event["data"]["stats"]["elapsed"]
+            del events[-1]["data"]["elapsed_total"]
+            data.append(events)
+        assert all(row == data[0] for row in data), data
+        # Elapsed times can differ even before introducing any parallelism.
+        print(flag, expected, "raw variants", len(set(raw)), "normalized variants", 1)
+
+
 if __name__ == "__main__":
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("binary", type=Path)
@@ -163,3 +230,6 @@ if __name__ == "__main__":
         run(exe, Path(work))
         before_eof(exe, Path(work))
         separator_stats(exe, Path(work))
+        terminator_stats(exe, Path(work))
+    with TemporaryDirectory() as work:
+        reverse_oracle(exe, Path(work))
