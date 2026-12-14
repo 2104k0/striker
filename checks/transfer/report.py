@@ -56,7 +56,7 @@ def project(key, result):
         row(i, f"{a:.2f}", f"{b:.2f}", f"{e:.2f}", f"{e-a:+.2f}", f"{e-b:+.2f}", signs(r, c), signs(r, d))
     print("\nКаждый голос сравнивает два текста в одной панели. Шесть голосов не означают "
           "шесть независимых прогонов планировщика. Суммы 3–8 выделены отдельно.\n")
-    header("Текст | Из 20 | Из 12 | Средние по критериям 1–10 | Трасса | Запросов | Вход | В т. ч. кеш | Выход | Мин")
+    header("Текст | Из 20 | Из 12 | Средние по критериям 1–10 | Трасса | Всего запросов | Без usage | Вход | В т. ч. кеш | Выход | Мин")
     for i in t.NUMBERS:
         for label, tag in zip("CDR", t.TAG.values(), strict=True):
             slug = tag.format(i)
@@ -66,10 +66,13 @@ def project(key, result):
             avg = " · ".join(f"{mean(criterion):.2f}" for criterion in zip(*g, strict=True))
             usage = [sum(s[k] for s in rec["steps"]) for k in ("input", "cached", "output")]
             row(f"[{label}{i}]({key}/{slug}.md)", f"{score(g):.2f}", f"{score(g, slice(2, 8)):.2f}", avg,
-                f"[JSON]({key}/{slug}.json)", rec["requests"], *usage, f"{rec['elapsed_s']/60:.1f}")
+                f"[JSON]({key}/{slug}.json)", rec["requests"], rec["requests"] - len(rec["steps"]),
+                *usage, f"{rec['elapsed_s']/60:.1f}")
     print("\nУ R только расход правки, без D. Чат дан отдельно, если отличается от оценённого файла. "
-          "«Строго» включает проверку команды, неизменного начала и порядка карточек.\n")
-    header("Правка | Карточек / ходов | Полное чтение до / после | Изменений файла | Строго | stdout = файл | Чат = файл")
+          "«Строго» включает проверку команды, неизменного начала и порядка карточек. "
+          "«С кодом» — число промежутков между карточками с успешным обращением к проекту. "
+          "Не учитывает уже прочитанное в D и проверки после последней карточки.\n")
+    header("Правка | Карточек / ходов | Полное чтение до / после | С кодом / 13 | Изменений файла | Строго | stdout = файл | Чат = файл")
     for i in t.NUMBERS:
         name = key + "-f" + i
         rec = entries[name]
@@ -77,7 +80,7 @@ def project(key, result):
         chat = "да" if rec["chat_matches"] else f"[нет]({key}/f{i}-chat.md)"
         row(f"[R{i}](changes/{name}.json)", f"{metrics['cards']} / {metrics['card_turns']}",
             f"{YES[metrics['read_original']]} / {YES[metrics['read_updated']]}",
-            metrics["changes"], YES[passed], YES[rec["stdout_matches"]], chat)
+            metrics["source_intervals"], metrics["changes"], YES[passed], YES[rec["stdout_matches"]], chat)
 
 
 def generate():
@@ -89,7 +92,8 @@ def generate():
     print(f"[Пакет {t.FREEZE['selected']}](freeze.json) · [Протокол](protocol.md) · [Ревизии](projects.json)\n")
     print("C — независимый обычный ответ. D — другой готовый ответ без навыка. R — его правка карточками. "
           "По два запуска на проект, по шесть оценок каждого ответа. В сравнении расходов к R прибавлен D, "
-          "кеш входит в исходный счётчик входа. Проценты и разности рассчитаны до округления.\n")
+          "кеш входит в исходный счётчик входа. Обращения без usage не считаются бесплатными: "
+          "приведены суммы только известных токенов, отношение в последней строке — по суммам. Проценты и разности рассчитаны до округления.\n")
     header("Проект | C | D | R | R−C | К C | R−D | Критерии 3–8 C / D / R | (D+R)/C токены")
     for k, result in results.items():
         summary(LABEL[k], result, 12)

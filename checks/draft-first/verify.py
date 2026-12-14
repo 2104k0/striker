@@ -159,17 +159,32 @@ def check_timeout(record):
                 f"{name}: changed configuration in the original series")
 
 
+# Exact offline receipts, not an exemption for arbitrary missing calls.
+# capture.py independently checks that each interrupted step was empty,
+# followed by a new step in the same chat and ultimately a complete stop.
+EMPTY_RECOVERIES = {
+    # phase, request count including unpriced calls, interrupted positions, final text
+    "owui-f14-draft": ("draft", 37, (29,),
+                       "df9e092263337aa5a4fd0de8bf1fc75042eaabbf0edaa8aa10256ed7c0dff40c"),
+    "pytest-b01": ("control", 41, (31,),
+                   "b1e1318a70b9caa4313c6b4acafcc97b93dc1180f1f2f347fefae58899ee222b"),
+}
+
+
 def check_interruption(record):
-    """Keep the one observed empty boundary distinct from a normal paid step."""
+    """Never turn a recovered, unpriced interruption into a successful model step."""
     name = record["run"]
-    if name != "owui-f14-draft":
+    if name not in EMPTY_RECOVERIES:
         require("empty_interrupted_steps" not in record, f"{name}: unverified interruption")
         return
+    phase, requests, affected, digest = EMPTY_RECOVERIES[name]
     fault = "RemoteProtocolError"
-    require(record["phase"] == "draft" and record["requests"] == 37 and len(record["steps"]) == 36
-            and record.get("empty_interrupted_steps") == [{"step": 29, "request": 29, "type": fault}]
-            and record["http_errors"] == [{"event": "transport_error", "type": fault}]
-            and record["answer_sha256"] == "df9e092263337aa5a4fd0de8bf1fc75042eaabbf0edaa8aa10256ed7c0dff40c",
+    empty = [{"step": n, "request": n, "type": fault} for n in affected]
+    errors = [{"event": "transport_error", "type": fault} for _ in affected]
+    require(record["phase"] == phase and record["requests"] == requests
+            and len(record["steps"]) == requests - len(affected)
+            and record.get("empty_interrupted_steps") == empty
+            and record["http_errors"] == errors and record["answer_sha256"] == digest,
             f"{name}: missing or inconsistent interruption receipt")
 
 

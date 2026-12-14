@@ -38,6 +38,22 @@ class TraceChecks(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "interruption"):
                     verify.check_interruption(record | changes)
 
+    def test_recovered_control_is_bound_to_its_own_history(self):
+        fault = "RemoteProtocolError"
+        event = {"step": 31, "request": 31, "type": fault}
+        record = {"run": "pytest-b01", "phase": "control", "requests": 41, "steps": [{}] * 40,
+                  "http_errors": [{"event": "transport_error", "type": fault}],
+                  "empty_interrupted_steps": [event],
+                  "answer_sha256": "b1e1318a70b9caa4313c6b4acafcc97b93dc1180f1f2f347fefae58899ee222b"}
+        self.assertIsNone(verify.check_interruption(record))
+        for changes in ({"empty_interrupted_steps": [event | {"step": 32}]},
+                        {"empty_interrupted_steps": [event | {"request": 32}]},
+                        {"empty_interrupted_steps": []}, {"run": "pytest-b02"}, {"phase": "draft"},
+                        {"steps": [{}] * 41}, {"requests": 40}, {"answer_sha256": "b" * 64}):
+            with self.subTest(changes=changes):
+                with self.assertRaisesRegex(ValueError, "interruption"):
+                    verify.check_interruption(record | changes)
+
     def test_usage(self):
         self.data["steps"][0]["cached"] = self.data["steps"][0]["input"] + 1
         with self.assertRaises(ValueError):
