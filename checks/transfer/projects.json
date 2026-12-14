@@ -1,0 +1,12 @@
+{
+  "pytest": {
+    "commit": "25a8658c901c5534760a287e03e43b165513b27d",
+    "question_sha256": "e76d4c902698ac26082b0c1f74ec83f4c836dc7a7e70c37bc475d2b7d675418c",
+    "rubric_sha256": "674d28b4d792d31ef29a8a545b621736101b67e1ac349c2f43a3e81547c96ac0"
+  },
+  "pillow": {
+    "commit": "89f1f4626a2aaf5f3d5ca6437f41def2998fbe09",
+    "question_sha256": "132abc0a24947d789b0a494bc4b808c474bcddc3d5123879dda41a7d4aa207bf",
+    "rubric_sha256": "fac3d375ab6be6f36879dfda3ae199aaea1d71d84093da135d281b3c269db06e"
+  }
+}
