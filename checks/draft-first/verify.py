@@ -159,8 +159,23 @@ def check_timeout(record):
                 f"{name}: changed configuration in the original series")
 
 
+def check_interruption(record):
+    """Keep the one observed empty boundary distinct from a normal paid step."""
+    name = record["run"]
+    if name != "owui-f14-draft":
+        require("empty_interrupted_steps" not in record, f"{name}: unverified interruption")
+        return
+    fault = "RemoteProtocolError"
+    require(record["phase"] == "draft" and record["requests"] == 37 and len(record["steps"]) == 36
+            and record.get("empty_interrupted_steps") == [{"step": 29, "request": 29, "type": fault}]
+            and record["http_errors"] == [{"event": "transport_error", "type": fault}]
+            and record["answer_sha256"] == "df9e092263337aa5a4fd0de8bf1fc75042eaabbf0edaa8aa10256ed7c0dff40c",
+            f"{name}: missing or inconsistent interruption receipt")
+
+
 def validate_trace(r, question, revision, pack, installed):
     check_timeout(r)
+    check_interruption(r)
     name = r["run"]
     kind = r["phase"]
     ordinary = kind in {"control", "draft"}

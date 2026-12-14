@@ -25,6 +25,19 @@ class TraceChecks(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     self.check(self.data | changes)
 
+    def test_recovered_interruption_is_not_a_free_step(self):
+        record = {"run": "owui-f14-draft", "phase": "draft", "requests": 37,
+                  "steps": [{}] * 36, "http_errors": [{"event": "transport_error", "type": "RemoteProtocolError"}],
+                  "empty_interrupted_steps": [{"step": 29, "request": 29, "type": "RemoteProtocolError"}],
+                  "answer_sha256": "df9e092263337aa5a4fd0de8bf1fc75042eaabbf0edaa8aa10256ed7c0dff40c"}
+        self.assertIsNone(verify.check_interruption(record))
+        for changes in ({"requests": 36}, {"steps": [{}] * 37}, {"http_errors": []},
+                        {"empty_interrupted_steps": []}, {"run": "owui-f13-draft"},
+                        {"phase": "review"}, {"answer_sha256": "d" * 64}):
+            with self.subTest(changes=changes):
+                with self.assertRaisesRegex(ValueError, "interruption"):
+                    verify.check_interruption(record | changes)
+
     def test_usage(self):
         self.data["steps"][0]["cached"] = self.data["steps"][0]["input"] + 1
         with self.assertRaises(ValueError):
