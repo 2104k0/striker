@@ -18,7 +18,7 @@ HERE = Path(__file__).resolve().parent
 
 
 def reproduce(repo, work, root_mass=False, transfer=False, frames=False, orientation=False, scheme=False, schema=False,
-              coaxial=False, planet=False, constraint=False):
+              coaxial=False, planet=False, constraint=False, consumer=False):
     data = subprocess.check_output(
         ["git", "--no-replace-objects", "-C", str(repo), "archive", "--format=tar", REV, "src"]
     )
@@ -64,10 +64,10 @@ def reproduce(repo, work, root_mass=False, transfer=False, frames=False, orienta
     for name, enabled in (("root_mass", root_mass), ("transfer", transfer),
                           ("frames", frames), ("orientation", orientation), ("scheme", scheme),
                           ("schema", schema), ("coaxial", coaxial), ("planet", planet),
-                          ("constraint", constraint)):
+                          ("constraint", constraint), ("consumer", consumer)):
         if not enabled:
             continue
-        folder = "focus" if name in ("orientation", "scheme", "schema", "coaxial", "planet", "constraint") else "draft-first/jsb"
+        folder = "draft-first/jsb" if name in ("root_mass", "transfer", "frames") else "focus"
         test = HERE.parent.parent / folder / (name + ".cpp")
         probe = work / name
         subprocess.run(cpp + [str(test), *objects, "-o", str(probe), "-lexpat", "-lm"],
@@ -88,7 +88,8 @@ if __name__ == "__main__":
     parser.add_argument("--coaxial", action="store_true", help="Compare joint reaction to a reduced torque")
     parser.add_argument("--planet", action="store_true", help="Distinguish inertial and Earth angular rates")
     parser.add_argument("--constraint", action="store_true", help="Check a moving distance constraint")
+    parser.add_argument("--consumer", action="store_true", help="Test auxiliary acceleration and CG handoffs")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
         reproduce(args.checkout, Path(tmp), args.root_mass, args.transfer, args.frames, args.orientation,
-                  args.scheme, args.schema, args.coaxial, args.planet, args.constraint)
+                  args.scheme, args.schema, args.coaxial, args.planet, args.constraint, args.consumer)
