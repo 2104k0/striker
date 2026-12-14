@@ -38,7 +38,9 @@ def files(run):
     require(re.fullmatch(r"[a-z]+-[svfxn][0-9]+", run), "Expected a review ID")
     project, tag = run.split("-")
     shelf, origin = ROOT, tag
-    if tag.startswith("n"):
+    if project in ("pytest", "pillow") and tag in ("f01", "f02"):
+        shelf = ROOT.parent / "transfer"
+    elif tag.startswith("n"):
         shelf, origin = ROOT / "second", "f" + tag[1:]
     elif tag in ("f13", "x13", "f14", "x14", "f16", "x16"):
         shelf, origin = ROOT.parent / "focus", "f" + tag[1:]
