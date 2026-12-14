@@ -17,7 +17,7 @@ REV = "b67c47b0530c66e3a15d2c40d6c210f1272a911b"
 HERE = Path(__file__).resolve().parent
 
 
-def reproduce(repo, work, root_mass=False, transfer=False, frames=False):
+def reproduce(repo, work, root_mass=False, transfer=False, frames=False, orientation=False, scheme=False, schema=False):
     data = subprocess.check_output(
         ["git", "--no-replace-objects", "-C", str(repo), "archive", "--format=tar", REV, "src"]
     )
@@ -60,10 +60,13 @@ def reproduce(repo, work, root_mass=False, transfer=False, frames=False):
         raise RuntimeError(f"Different result ({result.returncode}): {result.stderr}")
     print("Reproduced the first-step discrepancy, not an engine correctness pass.")
 
-    for name, enabled in (("root_mass", root_mass), ("transfer", transfer), ("frames", frames)):
+    for name, enabled in (("root_mass", root_mass), ("transfer", transfer),
+                          ("frames", frames), ("orientation", orientation), ("scheme", scheme),
+                          ("schema", schema)):
         if not enabled:
             continue
-        test = HERE.parent.parent / "draft-first/jsb" / (name + ".cpp")
+        folder = "focus" if name in ("orientation", "scheme", "schema") else "draft-first/jsb"
+        test = HERE.parent.parent / folder / (name + ".cpp")
         probe = work / name
         subprocess.run(cpp + [str(test), *objects, "-o", str(probe), "-lexpat", "-lm"],
                        cwd=work, check=True)
@@ -77,6 +80,9 @@ if __name__ == "__main__":
     parser.add_argument("--root-mass", action="store_true", help="Also test the root-only reaction denominator")
     parser.add_argument("--transfer", action="store_true", help="Also test tensor origin and axis signs")
     parser.add_argument("--frames", action="store_true", help="Also test the two velocity derivatives")
+    parser.add_argument("--orientation", action="store_true", help="Compare signed rotations at 90 and 45 degrees")
+    parser.add_argument("--scheme", action="store_true", help="Run the integration schemes on a scalar oscillator")
+    parser.add_argument("--schema", action="store_true", help="Exercise required elements and XML version checking")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
-        reproduce(args.checkout, Path(tmp), args.root_mass, args.transfer, args.frames)
+        reproduce(args.checkout, Path(tmp), args.root_mass, args.transfer, args.frames, args.orientation, args.scheme, args.schema)

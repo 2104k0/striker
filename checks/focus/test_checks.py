@@ -41,10 +41,11 @@ class TestGate(unittest.TestCase):
         self.assertFalse(checks.promote(self.rows))
 
     def test_patch_and_route(self):
-        with checks.packages() as versions:
-            routes = [checks.v.audit.card_routes(p) for p in versions.values()]
-            self.assertEqual(len(routes[0]), 14)
-            self.assertEqual(routes[0], routes[1])
+        for number in checks.CANDIDATES:
+            with checks.packages(number) as versions:
+                routes = [checks.v.audit.card_routes(p) for p in versions.values()]
+                self.assertEqual(len(routes[0]), 14)
+                self.assertEqual(routes[0], routes[1])
 
 
 if __name__ == "__main__":

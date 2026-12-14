@@ -1,4 +1,4 @@
-"""Reproduce the v11 vs v13 same-draft decision offline with Python 3.10+ and Git."""
+"""Reproduce the same-draft candidate same-draft decision offline with Python 3.10+ and Git."""
 from contextlib import contextmanager
 from pathlib import Path
 import shutil
@@ -11,37 +11,35 @@ sys.path.insert(0, str(ROOT.parent / "draft-first"))
 import verify as v
 
 require = v.require
-VERSIONS = {
-    "x13": v.PILOTS["v11"],
-    "f13": "a37d4548ffb189147b6c9e5bf0dbb41c3875a6783623404bcb2de1a649fd0646",
+CANDIDATES = {
+    "13": "a37d4548ffb189147b6c9e5bf0dbb41c3875a6783623404bcb2de1a649fd0646",
+    "14": "2c167a3dd887a61dd46f8b5688c4c853d76ae7fa2c6a551637659bcdd1974b77",
 }
+REGISTRATION = "6f6631bb98440219a3bb1f9850b8396970190e33"
 
 
 @contextmanager
-def packages():
-    """Apply the public diff to a private copy; never edit a checkout or user config."""
-    active = v.audit.SKILL
-    digest = v.package_hash(active)
-    a, b = VERSIONS
-    require(digest in VERSIONS.values(), "Expected an exact v11 or v13 checkout")
-    if digest == VERSIONS[b]:
-        a, b = b, a
+def packages(number="13"):
+    """Build the candidate from frozen v11. Never write into a checkout."""
+    active = v.SKILL
+    require(v.package_hash(active) == v.PILOTS["v11"], "Missing original v11 baseline")
     with tempfile.TemporaryDirectory() as tmp:
         folder = Path(tmp) / "striker"
         shutil.copytree(active, folder, ignore=shutil.ignore_patterns("__pycache__"))
-        flags = ["--reverse"] if a == "f13" else []
-        subprocess.run(["git", "apply", *flags, str(ROOT / "v13.patch")], cwd=tmp, check=True)
-        require(v.package_hash(folder) == VERSIONS[b], "Unexpected reconstruction")
-        yield {a: active, b: folder}
+        subprocess.run(["git", "apply", str(ROOT / f"v{number}.patch")], cwd=tmp, check=True)
+        require(v.package_hash(folder) == CANDIDATES[number], "Unexpected reconstruction")
+        require(v.audit.card_routes(folder) == v.audit.card_routes(active), "Changed order")
+        yield {"x" + number: active, "f" + number: folder}
 
 
 def compare(draft, branch, project, version, skill):
     """Both branches continue the SAME first run, never a new Plan."""
     tag = project + "-" + version
-    code = VERSIONS[version]
+    code = v.package_hash(skill)
+    number = version[1:]
     require(branch["run"] == tag and branch["project"] == project and branch["phase"] == "review",
             f"{tag}: unexpected assignment")
-    require(draft["run"] == project + "-f13-draft", f"{tag}: wrong source")
+    require(draft["run"] == project + "-f" + number + "-draft", f"{tag}: wrong source")
     # validate_pair also checks the session, exact text, number of previous tools and timestamps.
     # Use a naming alias for this one assertion, not a second draft in the data or cost.
     v.validate_pair({**draft, "run": tag + "-draft"}, branch)
@@ -54,7 +52,7 @@ def compare(draft, branch, project, version, skill):
             if tool["ok"] and tool.get("sha256"):
                 key = tool["path"].removeprefix("@skill/")
                 require(v.file_hash(skill / key) == tool["sha256"], f"{tag}: card hash")
-    original = ROOT / project / "f13-draft.md"
+    original = ROOT / project / f"f{number}-draft.md"
     revised = ROOT / project / (version + ".md")
     snapshots = v.changes.replay(original.read_bytes().decode("utf-8"),
                                  v.load(ROOT / "changes" / (tag + ".json")), branch["snapshots"])
@@ -66,7 +64,7 @@ def compare(draft, branch, project, version, skill):
     return metrics
 
 
-def compare_controls(project, draft, a, b):
+def compare_controls(project, draft, a, b, number):
     """Diagnostic, not part of promote(): evaluate all control plans anew."""
     installed = v.package_hash(v.SKILL)
     controls = [v.inspect_run(v.ROOT / project / (tag + ".json"), installed, installed)
@@ -82,7 +80,7 @@ def compare_controls(project, draft, a, b):
         require(v.datetime.fromisoformat(item["start_utc"]).timestamp() + item["elapsed_s"]
                 < v.datetime.fromisoformat(draft["start_utc"]).timestamp(), "Control received later")
     records = {r["run"]: r for r in (*primary, a, b)}
-    source = v.load(ROOT / "ratings" / (project + "-controls13.json"))
+    source = v.load(ROOT / "ratings" / (project + f"-controls{number}.json"))
     grades = v.validate_ratings(source, list(records), records)
     arms = [controls, [draft], [a], [b]]
     print(project, "separate comparison with all three plain controls:")
@@ -98,8 +96,14 @@ def compare_controls(project, draft, a, b):
 def panel(project, skills):
     installed = v.package_hash(v.SKILL)
     folder = ROOT / project
-    d = v.inspect_run(folder / "f13-draft.json", installed, installed)
-    a, b = (v.load(folder / (name + ".json")) for name in VERSIONS)
+    number = next(iter(skills))[1:]
+    require(list(skills) == ["x" + number, "f" + number], "Arms or order")
+    d = v.inspect_run(folder / f"f{number}-draft.json", installed, installed)
+    a, b = (v.load(folder / (name + ".json")) for name in skills)
+    if number == "14":
+        for meta in (d, a, b):
+            require(meta["focus"] == {"client_ms": 1200000, "registered": REGISTRATION},
+                    "Wrong conditions")
     require(v.hash_ok(a["source_profile_sha256"]), "Missing source profile digest")
     for field in ("prompt", "model", "temperature", "revision", "initial_messages", "prior_tool_calls",
                   "draft_sha256", "source_profile_sha256", "session_sha256", "user_sha256", "tools"):
@@ -112,8 +116,8 @@ def panel(project, skills):
         v.check_calendar(r)
     records = {r["run"]: r for r in (d, a, b)}
     names = list(records)
-    grades = v.validate_ratings(v.load(ROOT / "ratings" / (project + "-duel13.json")), names, records)
-    for version, revision in zip(VERSIONS, (a, b)):
+    grades = v.validate_ratings(v.load(ROOT / "ratings" / (project + f"-duel{number}.json")), names, records)
+    for version, revision in zip(skills, (a, b)):
         metrics = compare(d, revision, project, version, skills[version])
         print(v.profile(revision["run"], revision), "cards / turns", metrics["cards"], "/",
               metrics["card_turns"], "read draft", metrics["read_original"], "changes", metrics["changes"],
@@ -122,12 +126,12 @@ def panel(project, skills):
     ordered = all(metrics[k] for k in ("active_first", "ordered", "isolated", "saved_first", "read_original"))
     totals = [sum(map(sum, grades[n])) for n in names]
     core = [sum(sum(row[2:8]) for row in grades[n]) for n in names]
-    print(project, "D, v11, v13:", [round(n / 3, 3) for n in totals],
+    print(project, f"D, v11, v{number}:", [round(n / 3, 3) for n in totals],
           "criteria 3–8:", [round(n / 3, 3) for n in core])
     tokens = [v.usage(r) for r in records.values()]
     print("Tokens D, D+A, D+B:", tokens[0], tokens[0] + tokens[1], tokens[0] + tokens[2],
           "actual", sum(tokens))
-    compare_controls(project, d, a, b)
+    compare_controls(project, d, a, b, number)
     return {"totals": totals, "core": core, "ordered": ordered}
 
 
@@ -144,6 +148,7 @@ def promote(results):
 
 
 if __name__ == "__main__":
-    with packages() as versions:
-        results = {p: panel(p, versions) for p in ("jsb", "owui")}
-    print("Eligible for a new independent test:", promote(results))
+    for number in CANDIDATES:
+        with packages(number) as versions:
+            results = {p: panel(p, versions) for p in ("jsb", "owui")}
+        print("v" + number, "eligible for a new independent test:", promote(results))
