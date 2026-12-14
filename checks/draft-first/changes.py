@@ -40,7 +40,7 @@ def files(run):
     shelf, origin = ROOT, tag
     if tag.startswith("n"):
         shelf, origin = ROOT / "second", "f" + tag[1:]
-    elif tag in ("f13", "x13", "f14", "x14"):
+    elif tag in ("f13", "x13", "f14", "x14", "f16", "x16"):
         shelf, origin = ROOT.parent / "focus", "f" + tag[1:]
     suffix = "-before.md" if tag.startswith("s") else "-draft.md"
     start = ROOT if tag.startswith("n") else shelf

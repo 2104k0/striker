@@ -44,7 +44,7 @@ class TestGate(unittest.TestCase):
         def settings(number):
             return {"focus": {"client_ms": 1200000, "registered": checks.REGISTRATIONS[number]}}
         checks.validate_settings("13", [{}, {}, {}])
-        for number, other in (("14", "15"), ("15", "14")):
+        for number, other in (("14", "15"), ("15", "14"), ("16", "15")):
             good = settings(number)
             checks.validate_settings(number, [good, good, good])
             for bad in ({}, settings(other), {"focus": {**good["focus"], "client_ms": 420000}}):
