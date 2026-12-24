@@ -1,0 +1,326 @@
+diff --git a/index.d.ts b/index.d.ts
+index 91bdbbd..6005bff 100644
+--- a/index.d.ts
++++ b/index.d.ts
+@@ -596,6 +596,7 @@ export default class Emittery<
+ 		options?: {
+ 			predicate?: (event: EventDataPair<AllEventData, Name>) => boolean;
+ 			signal?: AbortSignal;
++			timeout?: number;
+ 		}
+ 	): EmitteryOncePromise<EventDataPair<AllEventData, Name>>;
+ 
+diff --git a/index.js b/index.js
+index a3a20ef..be5f4d2 100644
+--- a/index.js
++++ b/index.js
+@@ -685,10 +685,12 @@ export default class Emittery {
+ 
+ 	once(eventNames, predicateOrOptions) {
+ 		const {promise, resolve, reject} = Promise.withResolvers();
+-		let off = () => {};
+ 		let signal;
+-		let isSettled = false;
++		let timeout;
++		let isActive = true;
++		let timer;
+ 		let removeAbortListener = () => {};
++		let cleanup = () => {};
+ 		eventNames = Array.isArray(eventNames) ? [...eventNames] : [eventNames];
+ 
+ 		try {
+@@ -699,6 +701,7 @@ export default class Emittery {
+ 			} else if (typeof predicateOrOptions === 'object' && predicateOrOptions !== null) {
+ 				predicate = predicateOrOptions.predicate;
+ 				signal = predicateOrOptions.signal;
++				timeout = predicateOrOptions.timeout;
+ 			} else if (predicateOrOptions !== undefined) {
+ 				throw new TypeError('predicate must be a function');
+ 			}
+@@ -706,34 +709,59 @@ export default class Emittery {
+ 			if (predicate !== undefined && typeof predicate !== 'function') {
+ 				throw new TypeError('predicate must be a function');
+ 			}
++			if (timeout !== undefined) {
++				if (typeof timeout !== 'number') {
++					throw new TypeError('`timeout` must be a number');
++				}
++				if (!Number.isInteger(timeout) || timeout < 0 || timeout > 2_147_483_647) {
++					throw new RangeError('`timeout` must be an integer between 0 and 2147483647');
++				}
++			}
+ 
+ 			if (signal?.aborted) {
+ 				throw signal.reason;
+ 			}
+ 
+ 			let listener = () => {};
+-			const unsubscribe = () => {
+-				removeAbortListener();
++			cleanup = () => {
++				let firstError;
++				let hasError = false;
++				const currentTimer = timer;
++				timer = undefined;
++				if (currentTimer !== undefined) {
++					clearTimeout(currentTimer);
++				}
++			const removeAbort = removeAbortListener;
++			removeAbortListener = () => {};
++			try {
++				removeAbort();
++			} catch (error) {
++				firstError = error;
++				hasError = true;
++			}
++			try {
+ 				unsubscribeAll(this, eventNames, listener);
+-			};
+-
+-			const unsubscribeAndSettle = () => {
+-				unsubscribe();
+-				isSettled = true;
+-			};
++			} catch (error) {
++				if (!hasError) {
++					firstError = error;
++					hasError = true;
++				}
++			}
++			return {error: firstError, hasError};
++		};
+ 
+ 			listener = event => {
+-				if (predicate && !predicate(event)) {
++				if (!isActive) {
+ 					return;
+ 				}
+ 
+-				if (isSettled) {
++				if (predicate && !predicate(event)) {
+ 					return;
+ 				}
+ 
+-				try {
+-					unsubscribeAndSettle();
+-				} catch (error) {
++				isActive = false;
++				const {error, hasError} = cleanup();
++				if (hasError) {
+ 					reject(error);
+ 					return;
+ 				}
+@@ -742,35 +770,47 @@ export default class Emittery {
+ 			};
+ 
+ 			this.on(eventNames, listener);
+-			off = unsubscribe;
+-
+ 			removeAbortListener = addAbortListener(signal, () => {
+-				if (isSettled) {
++				if (!isActive) {
+ 					return;
+ 				}
+-
+-				try {
+-					unsubscribeAndSettle();
+-				} catch {}
+-
+-				// A throwing unsubscribe skips the assignment inside it, but the promise must settle either way.
+-				isSettled = true;
++				isActive = false;
++				cleanup();
+ 				reject(signal.reason);
+ 			});
++			if (isActive && timeout !== undefined) {
++				timer = setTimeout(() => {
++					if (!isActive) {
++						return;
++					}
++					isActive = false;
++					cleanup();
++					const error = new Error('Emittery once() timed out');
++					error.name = 'TimeoutError';
++					reject(error);
++				}, timeout);
++			}
+ 
+ 			promise.off = () => {
+-				if (isSettled) {
++				if (!isActive) {
+ 					return;
+ 				}
+-
+-				unsubscribeAndSettle();
++				isActive = false;
++				const {error, hasError} = cleanup();
++				if (hasError) {
++					throw error;
++				}
+ 			};
+ 		} catch (error) {
++			if (isActive) {
++				isActive = false;
++				cleanup();
++			}
+ 			reject(error);
+ 		}
+ 
+ 		if (promise.off === undefined) {
+-			promise.off = off;
++			promise.off = () => {};
+ 		}
+ 
+ 		return promise;
+diff --git a/index.test-d.ts b/index.test-d.ts
+index 9c8fb20..4962c56 100644
+--- a/index.test-d.ts
++++ b/index.test-d.ts
+@@ -416,6 +416,10 @@ expectError(Emittery.mixin('emittery')({}));
+ 	ee.once('anEvent', {signal: new AbortController().signal});
+ 	ee.once('anEvent', {predicate: () => true, signal: new AbortController().signal});
+ 	ee.once('anEvent', {predicate: () => true});
++	ee.once('anEvent', {timeout: 0});
++	ee.once(['anEvent', 'anotherEvent'], {timeout: 5000, signal: new AbortController().signal});
++	ee.once('anEvent', {timeout: undefined, predicate: () => true, signal: new AbortController().signal});
++	expectError(ee.once('anEvent', {timeout: '5000'}));
+ }
+ 
+ // Events with signal option
+diff --git a/readme.md b/readme.md
+index 8ea831f..c24eaa4 100644
+--- a/readme.md
++++ b/readme.md
+@@ -335,7 +335,7 @@ await emitter.emit('🦊', 'c'); // Nothing happens
+ 
+ Subscribe to one or more events only once. It will be unsubscribed after the first event that matches the predicate (if provided).
+ 
+-The second argument can be a predicate function or an options object with `predicate` and/or `signal`.
++The second argument can be a predicate function or an options object with `predicate`, `signal`, and/or `timeout`.
+ 
+ Returns a promise for the event data when `eventName` is emitted and predicate matches (if provided). This promise is extended with an `off` method.
+ 
+@@ -362,7 +362,7 @@ console.log(event.data);
+ //=> {ok: true, value: 42}
+ ```
+ 
+-You can pass an [abort signal](https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal) to cancel the subscription. If the signal is aborted before the event fires, the returned promise rejects with the signal's reason. This is useful for timeouts:
++You can pass an [abort signal](https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal) to cancel the subscription. If the signal is aborted before the event fires, the returned promise rejects with the signal's reason. You can also set a library-owned timeout in milliseconds. It accepts an integer from `0` through `2147483647`; `0` schedules the deadline immediately. If it expires first, the promise rejects with an error named `TimeoutError`. Omit `timeout` (or set it to `undefined`) to disable it. Calling `.off()` cancels the deadline without settling the promise.
+ 
+ ```js
+ import Emittery from 'emittery';
+@@ -370,9 +370,11 @@ import Emittery from 'emittery';
+ const emitter = new Emittery();
+ 
+ // Reject if 'ready' doesn't fire within 5 seconds
+-await emitter.once('ready', {signal: AbortSignal.timeout(5000)});
++await emitter.once('ready', {timeout: 5000});
+ ```
+ 
++This timeout does not require `AbortSignal.timeout()`. Event-loop scheduling may make the rejection occur later than the requested delay.
++
+ The returned promise has an `off` method to cancel the subscription without rejecting:
+ 
+ ```js
+diff --git a/test/index.js b/test/index.js
+index 31934c9..c7893a5 100644
+--- a/test/index.js
++++ b/test/index.js
+@@ -1621,6 +1621,97 @@ test('once() - multiple event names', async t => {
+ 	t.deepEqual(await promise, {name: '🐶', data: fixture});
+ });
+ 
++test('once() - timeout validation happens before subscriptions', async t => {
++	const invalid = [
++		[null, TypeError], ['1', TypeError], [new Number(1), TypeError],
++		[NaN, RangeError], [Infinity, RangeError], [-Infinity, RangeError],
++		[0.5, RangeError], [-1, RangeError], [2_147_483_648, RangeError],
++	];
++
++	for (const [timeout, errorType] of invalid) {
++		const emitter = new Emittery();
++		let added = 0;
++		const signal = {
++			aborted: false,
++			addEventListener() { added++; },
++			removeEventListener() {},
++		};
++		const error = await t.throwsAsync(emitter.once('test', {timeout, signal}), {instanceOf: errorType});
++		if (timeout === null) {
++			t.true(error instanceof TypeError);
++		}
++		t.is(emitter.listenerCount('test'), 0);
++		t.is(added, 0);
++	}
++
++	for (const timeout of [0, 1, 2_147_483_647, undefined]) {
++		const emitter = new Emittery();
++		const promise = emitter.once('test', {timeout});
++		promise.off();
++		t.is(emitter.listenerCount('test'), 0);
++	}
++});
++
++test('once() - timeout rejects and removes all event names', async t => {
++	const emitter = new Emittery();
++	const promise = emitter.once(['first', 'second'], {timeout: 10});
++	const error = await t.throwsAsync(promise);
++	t.is(error.name, 'TimeoutError');
++	t.is(emitter.listenerCount('first'), 0);
++	t.is(emitter.listenerCount('second'), 0);
++});
++
++test('once() - pre-aborted signal preserves its reason without subscribing', async t => {
++	const emitter = new Emittery();
++	const reason = new Error('already aborted');
++	const controller = new AbortController();
++	controller.abort(reason);
++	const error = await t.throwsAsync(emitter.once('event', {signal: controller.signal, timeout: 10}));
++	t.is(error, reason);
++	t.is(emitter.listenerCount('event'), 0);
++});
++
++test('once() - synchronous abort during signal initialization does not schedule deadline', async t => {
++	const emitter = new Emittery();
++	let aborted = false;
++	const reason = new Error('sync abort');
++	const signal = {
++		get aborted() { return aborted; },
++		get reason() { return reason; },
++		addEventListener(_type, listener) { aborted = true; listener(); },
++		removeEventListener() {},
++	};
++	const error = await t.throwsAsync(emitter.once('event', {signal, timeout: 10}));
++	t.is(error, reason);
++	t.is(emitter.listenerCount('event'), 0);
++});
++
++test('once() - matching event cancels timeout; false predicate does not', async t => {
++	const emitter = new Emittery();
++	const first = emitter.once('event', {timeout: 30});
++	await emitter.emit('event', 'winner');
++	t.deepEqual(await first, {name: 'event', data: 'winner'});
++	await delay(40);
++	t.is(emitter.listenerCount('event'), 0);
++
++	const second = emitter.once('event', {timeout: 10, predicate: ({data}) => data === 'yes'});
++	await emitter.emit('event', 'no');
++	const error = await t.throwsAsync(second);
++	t.is(error.name, 'TimeoutError');
++	t.is(emitter.listenerCount('event'), 0);
++});
++
++test('once() - off() cancels timeout while leaving promise pending', async t => {
++	const emitter = new Emittery();
++	const promise = emitter.once('event', {timeout: 10});
++	let settled = false;
++	promise.then(() => { settled = true; }, () => { settled = true; });
++	promise.off();
++	await delay(25);
++	t.false(settled);
++	t.is(emitter.listenerCount('event'), 0);
++});
++
+ test('once() - eventName must be a string, symbol, or number', async t => {
+ 	const emitter = new Emittery();
+ 

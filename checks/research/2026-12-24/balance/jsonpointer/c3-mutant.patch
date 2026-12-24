@@ -1,0 +1,129 @@
+diff --git a/doc/tutorial.rst b/doc/tutorial.rst
+index 384f779..b0f3314 100644
+--- a/doc/tutorial.rst
++++ b/doc/tutorial.rst
+@@ -105,3 +105,19 @@ The comparison is between whole path parts, so ``/foo/b`` is not a prefix of
+     True
+     >>> child in parent
+     False
++
++``child.relative_to(base)`` returns a new pointer containing the parts after
++an ancestor pointer. It compares whole decoded parts, rather than textual
++prefixes. The base may be a ``JsonPointer`` or a pointer string. Equal
++pointers return the root pointer, while the root pointer as a base preserves
++the whole path. A valid base that is not an ancestor raises
++``JsonPointerException``; other input types raise ``TypeError``:
++
++    >>> child.relative_to(parent).path
++    '/bar'
++    >>> JsonPointer('/a/b').relative_to('/a').path
++    '/b'
++    >>> JsonPointer('/a/b').relative_to('').path
++    '/a/b'
++    >>> JsonPointer('/a/b').relative_to('/a/b').path
++    ''
+diff --git a/jsonpointer-stubs/__init__.pyi b/jsonpointer-stubs/__init__.pyi
+index b483df3..84c6833 100644
+--- a/jsonpointer-stubs/__init__.pyi
++++ b/jsonpointer-stubs/__init__.pyi
+@@ -52,6 +52,7 @@ class JsonPointer:
+     def contains(self, ptr: JsonPointer) -> bool: ...
+     def __contains__(self, item: JsonPointer) -> bool: ...
+     def join(self, suffix: JsonPointer | str | Iterable[object]) -> Self: ...
++    def relative_to(self, base: JsonPointer | str) -> Self: ...
+     def __truediv__(self, suffix: JsonPointer | str | Iterable[object]) -> Self: ...
+     @property
+     def path(self) -> str: ...
+diff --git a/jsonpointer.py b/jsonpointer.py
+index 52bce20..0f124c2 100644
+--- a/jsonpointer.py
++++ b/jsonpointer.py
+@@ -393,6 +393,19 @@ class JsonPointer:
+         except Exception as e:
+             raise JsonPointerException("Invalid suffix") from e
+ 
++    def relative_to(self, base):
++        if isinstance(base, str):
++            base = JsonPointer(base)
++        elif not isinstance(base, JsonPointer):
++            raise TypeError("base must be a JsonPointer or pointer string")
++        path, prefix = self.path, base.path
++        if not path.startswith(prefix):
++            raise JsonPointerException("base is not an ancestor")
++        suffix = path[len(prefix):]
++        if suffix and not suffix.startswith('/'):
++            suffix = '/' + suffix
++        return self.__class__.from_parts(JsonPointer(suffix).parts)
++
+     def __truediv__(self, suffix):
+         return self.join(suffix)
+ 
+diff --git a/tests.py b/tests.py
+index 8f96dd2..06823a8 100755
+--- a/tests.py
++++ b/tests.py
+@@ -239,6 +239,64 @@ class ComparisonTests(unittest.TestCase):
+         self.assertTrue(self.ptr1 in self.ptr1)
+         self.assertFalse(self.ptr3 in self.ptr1)
+ 
++    def test_relative_to(self):
++        cases = [
++            (JsonPointer('/a/b'), '/a', '/b', ['b']),
++            (JsonPointer('/a~1b/m~0n'), '/a~1b', '/m~0n', ['m~n']),
++            (JsonPointer('//x'), '/', '/x', ['x']),
++            (JsonPointer('/x/'), '/x', '/', ['']),
++            (JsonPointer('/~01/tail'), '/~01', '/tail', ['tail']),
++        ]
++        for pointer, base, expected_path, expected_parts in cases:
++            with self.subTest(pointer=pointer, base=base):
++                result = pointer.relative_to(base)
++                self.assertEqual(result.path, expected_path)
++                self.assertEqual(result.parts, expected_parts)
++
++        pointer = JsonPointer('/a/b')
++        for base in (JsonPointer('/a'), '/a'):
++            result = pointer.relative_to(base)
++            self.assertEqual(result, JsonPointer('/b'))
++            self.assertIsNot(result, pointer)
++        self.assertEqual(pointer.relative_to('').path, '/a/b')
++        self.assertEqual(pointer.relative_to(JsonPointer('')).parts, ['a', 'b'])
++        equal = pointer.relative_to(JsonPointer('/a/b'))
++        self.assertEqual(equal.path, '')
++        self.assertEqual(equal.parts, [])
++        self.assertIsNot(equal, pointer)
++
++    def test_relative_to_errors_and_no_aliasing(self):
++        for pointer, base in ((JsonPointer('/a/b'), '/a/c'),
++                              (JsonPointer('/ab/c'), '/a'),
++                              (JsonPointer('/a/b'), '/a/bc')):
++            with self.subTest(base=base):
++                self.assertRaises(JsonPointerException,
++                                  pointer.relative_to, base)
++        with self.assertRaises(JsonPointerException):
++            JsonPointer('/a').relative_to('/bad~2escape')
++        for base in (None, 1, object()):
++            with self.subTest(base=base):
++                self.assertRaises(TypeError, JsonPointer('/a').relative_to, base)
++
++        class Pointer(JsonPointer):
++            pass
++
++        class OtherPointer(JsonPointer):
++            pass
++
++        receiver = Pointer('/a/b')
++        base = OtherPointer('/a')
++        receiver_parts = receiver.parts[:]
++        base_parts = base.parts[:]
++        result = receiver.relative_to(base)
++        self.assertIs(type(result), Pointer)
++        self.assertIsNot(result, receiver)
++        self.assertIsNot(result, base)
++        result.parts.append('changed')
++        self.assertEqual(receiver.parts, receiver_parts)
++        self.assertEqual(base.parts, base_parts)
++        self.assertIs(type(receiver.relative_to('/a')), Pointer)
++
+     def test_join(self):
+         ptr12a = self.ptr1.join(self.ptr2)
+         self.assertEqual(ptr12a.path, "/a/b/c/a/b")

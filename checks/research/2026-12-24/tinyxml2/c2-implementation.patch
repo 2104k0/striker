@@ -1,0 +1,169 @@
+diff --git a/tinyxml2.cpp b/tinyxml2.cpp
+index 66ef0c9..096b906 100644
+--- a/tinyxml2.cpp
++++ b/tinyxml2.cpp
+@@ -1019,6 +1019,65 @@ XMLNode* XMLNode::InsertAfterChild( XMLNode* afterThis, XMLNode* addThis )
+ }
+ 
+ 
++bool XMLNode::SpliceChildren( XMLNode* first, XMLNode* last, XMLNode* afterThis )
++{
++    if ( !first || !last || first->_document != _document || last->_document != _document ) {
++        return false;
++    }
++    XMLNode* source = first->_parent;
++    if ( !source || last->_parent != source ) {
++        return false;
++    }
++
++    bool anchorInRange = false;
++    bool reachedLast = false;
++    for ( XMLNode* node = first; node; node = node->_next ) {
++        if ( node == afterThis ) {
++            anchorInRange = true;
++        }
++        if ( node == last ) {
++            reachedLast = true;
++            break;
++        }
++    }
++    if ( !reachedLast ) {
++        return false;
++    }
++    if ( afterThis && ( afterThis->_document != _document || afterThis->_parent != this || anchorInRange ) ) {
++        return false;
++    }
++
++    // If a moved node is an ancestor of this node, the splice would create a cycle.
++    for ( XMLNode* ancestor = this; ancestor; ancestor = ancestor->_parent ) {
++        for ( XMLNode* node = first; ; node = node->_next ) {
++            if ( node == ancestor ) {
++                return false;
++            }
++            if ( node == last ) {
++                break;
++            }
++        }
++    }
++
++    // The requested position already holds this range. Avoid touching any links.
++    if ( ( !afterThis && first == _firstChild ) || ( afterThis && first == afterThis->_next ) ) {
++        return true;
++    }
++
++    // Inserting backwards before/after a fixed position preserves the source order.
++    for ( XMLNode* node = last; ; ) {
++        XMLNode* previous = node->_prev;
++        XMLNode* inserted = afterThis ? InsertAfterChild( afterThis, node ) : InsertFirstChild( node );
++        TIXMLASSERT( inserted == node );
++        if ( node == first ) {
++            break;
++        }
++        node = previous;
++    }
++    return true;
++}
++
++
+ 
+ 
+ const XMLElement* XMLNode::FirstChildElement( const char* name ) const
+diff --git a/tinyxml2.h b/tinyxml2.h
+index 3d65f7f..ad6310b 100644
+--- a/tinyxml2.h
++++ b/tinyxml2.h
+@@ -865,6 +865,17 @@ public:
+     */
+     XMLNode* InsertAfterChild( XMLNode* afterThis, XMLNode* addThis );
+ 
++    /**
++        Move an inclusive, contiguous range of children to this node.
++        The range endpoints must be siblings in the same document as this node.
++        If afterThis is null, the range is moved to the front; otherwise afterThis
++        must be a child of this node and the range is placed immediately after it.
++        The existing node objects are moved without copying. Returns false for
++        invalid endpoints, range, anchor, document, or a move that would create
++        a cycle. A rejected operation leaves the tree unchanged.
++    */
++    bool SpliceChildren( XMLNode* first, XMLNode* last, XMLNode* afterThis = 0 );
++
+     /**
+     	Delete all the children of this node.
+     */
+diff --git a/xmltest.cpp b/xmltest.cpp
+index f7408d1..7b77c64 100644
+--- a/xmltest.cpp
++++ b/xmltest.cpp
+@@ -2179,6 +2179,72 @@ int main( int argc, const char ** argv )
+ 		XMLTest("Move node from within <one> after <two>", xmlAfterTwo, printer4.CStr(), false);
+ 	}
+ 
++	{
++		// SpliceChildren moves an inclusive range without replacing node objects.
++		XMLDocument doc;
++		XMLTest( "SpliceChildren parse", XML_SUCCESS, doc.Parse( "<r><s><a/><b/><c/><d/></s><t><x/><y/></t></r>" ), false );
++		XMLElement* root = doc.RootElement();
++		XMLNode* source = root->FirstChildElement( "s" );
++		XMLNode* dest = root->FirstChildElement( "t" );
++		XMLNode* b = source->FirstChildElement( "b" );
++		XMLNode* c = source->FirstChildElement( "c" );
++		XMLNode* x = dest->FirstChildElement( "x" );
++		XMLNode* y = dest->FirstChildElement( "y" );
++		XMLTest( "SpliceChildren cross-parent front", true, dest->SpliceChildren( b, c ) );
++		XMLTest( "SpliceChildren preserves first object", true, dest->FirstChild() == b );
++		XMLTest( "SpliceChildren preserves second object", true, b->NextSibling() == c );
++		XMLTest( "SpliceChildren keeps destination links", true, c->NextSibling() == x && x->PreviousSibling() == c && dest->LastChild() == y );
++		XMLTest( "SpliceChildren updates source links", true, source->FirstChild()->NextSibling() == doc.RootElement()->FirstChildElement( "s" )->LastChild() && source->LastChild() == source->FirstChild()->NextSibling() );
++		XMLPrinter spliced( 0, true );
++		doc.Accept( &spliced );
++		XMLTest( "SpliceChildren serialized tree", "<r><s><a/><d/></s><t><b/><c/><x/><y/></t></r>", spliced.CStr(), false );
++
++		// Same-parent forward and front moves, including a no-op.
++		XMLDocument reorderDoc;
++		XMLTest( "SpliceChildren reorder parse", XML_SUCCESS, reorderDoc.Parse( "<r><a/><b/><c/><d/><e/></r>" ), false );
++		XMLNode* reorder = reorderDoc.RootElement();
++		XMLNode* a = reorder->FirstChild();
++		XMLNode* rb = a->NextSibling();
++		XMLNode* rc = rb->NextSibling();
++		XMLNode* rd = rc->NextSibling();
++		XMLNode* re = rd->NextSibling();
++		XMLTest( "SpliceChildren same-parent forward", true, reorder->SpliceChildren( rb, rc, re ) );
++		XMLTest( "SpliceChildren forward order", true, reorder->FirstChild() == a && a->NextSibling() == rd && rd->NextSibling() == re && re->NextSibling() == rb && rb->NextSibling() == rc && rc->PreviousSibling() == rb );
++		XMLTest( "SpliceChildren same-parent front", true, reorder->SpliceChildren( re, rc, 0 ) );
++		XMLTest( "SpliceChildren front order", true, reorder->FirstChild() == re && re->NextSibling() == rb && rb->NextSibling() == rc && rc->NextSibling() == a );
++		XMLTest( "SpliceChildren no-op front", true, reorder->SpliceChildren( re, rc ) );
++
++		// Invalid range/anchor and cycle rejection must not change serialization.
++		XMLDocument rejectDoc;
++		XMLTest( "SpliceChildren rejection parse", XML_SUCCESS, rejectDoc.Parse( "<r><s><a/><b/><c/></s><t><x/></t></r>" ), false );
++		XMLNode* rejectRoot = rejectDoc.RootElement();
++		XMLNode* rejectSource = rejectRoot->FirstChildElement( "s" );
++		XMLNode* rejectDest = rejectRoot->FirstChildElement( "t" );
++		XMLNode* ra = rejectSource->FirstChild();
++		XMLNode* rb2 = ra->NextSibling();
++		XMLNode* rc2 = rb2->NextSibling();
++		XMLPrinter beforeReject( 0, true );
++		rejectDoc.Accept( &beforeReject );
++		XMLTest( "SpliceChildren rejects reversed endpoints", false, rejectDest->SpliceChildren( rc2, ra ) );
++		XMLTest( "SpliceChildren rejects null endpoint", false, rejectDest->SpliceChildren( 0, rb2 ) );
++		XMLTest( "SpliceChildren rejects anchor in range", false, rejectDest->SpliceChildren( ra, rb2, rb2 ) );
++		XMLTest( "SpliceChildren rejects non-child anchor", false, rejectDest->SpliceChildren( ra, rb2, rejectSource->FirstChild() ) );
++		XMLPrinter afterReject( 0, true );
++		rejectDoc.Accept( &afterReject );
++		XMLTest( "SpliceChildren rejection unchanged", beforeReject.CStr(), afterReject.CStr(), false );
++		XMLNode* nestedDest = rejectSource->InsertEndChild( rejectDoc.NewElement( "nested" ) );
++		XMLPrinter beforeCycle( 0, true );
++		rejectDoc.Accept( &beforeCycle );
++		XMLTest( "SpliceChildren rejects cycle", false, nestedDest->SpliceChildren( rejectSource, rejectSource ) );
++		XMLPrinter afterCycle( 0, true );
++		rejectDoc.Accept( &afterCycle );
++		XMLTest( "SpliceChildren cycle unchanged", beforeCycle.CStr(), afterCycle.CStr(), false );
++		XMLDocument foreignDoc;
++		foreignDoc.Parse( "<f><z/></f>" );
++		XMLTest( "SpliceChildren rejects foreign endpoint", false, rejectDest->SpliceChildren( foreignDoc.RootElement()->FirstChild(), rc2 ) );
++		XMLTest( "SpliceChildren rejects foreign anchor", false, rejectDest->SpliceChildren( ra, rb2, foreignDoc.RootElement()->FirstChild() ) );
++	}
++
+ 	{
+ 		const char* xml = "<svg width = \"128\" height = \"128\">"
+ 			"	<text> </text>"

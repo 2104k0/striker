@@ -1,0 +1,99 @@
+[
+  {
+    "name": "legacy once without timeout",
+    "passed": true
+  },
+  {
+    "name": "timeout rejection and multi-name cleanup",
+    "passed": true
+  },
+  {
+    "name": "success cancels timer and preserves payload",
+    "passed": false,
+    "error": "AssertionError: Expected values to be strictly equal:\n\n1 !== 0\n"
+  },
+  {
+    "name": "predicate mismatch leaves deadline live",
+    "passed": true
+  },
+  {
+    "name": "external abort preserves reason and cancels timer",
+    "passed": false,
+    "error": "AssertionError: Expected values to be strictly equal:\n\n1 !== 0\n"
+  },
+  {
+    "name": "pre-aborted signal creates no work",
+    "passed": true
+  },
+  {
+    "name": "manual off cancels timer but does not settle",
+    "passed": false,
+    "error": "AssertionError: Expected values to be strictly equal:\n\n1 !== 0\n"
+  },
+  {
+    "name": "timeout removes external abort listener",
+    "passed": true
+  },
+  {
+    "name": "timeout reason wins over throwing deinit",
+    "passed": true
+  },
+  {
+    "name": "manual off clears work even when deinit throws",
+    "passed": false,
+    "error": "AssertionError: Expected values to be strictly equal:\n\n1 !== 0\n"
+  },
+  {
+    "name": "external abort during synchronous registration",
+    "passed": true
+  },
+  {
+    "name": "partial registration error creates no pending work",
+    "passed": true
+  },
+  {
+    "name": "zero and max timeout accepted",
+    "passed": false,
+    "error": "AssertionError: Expected values to be strictly equal:\n\n1 !== 0\n"
+  },
+  {
+    "name": "explicit undefined remains no timeout",
+    "passed": true
+  },
+  {
+    "name": "invalid timeout null",
+    "passed": true
+  },
+  {
+    "name": "invalid timeout 5",
+    "passed": true
+  },
+  {
+    "name": "invalid timeout true",
+    "passed": true
+  },
+  {
+    "name": "invalid timeout -1",
+    "passed": true
+  },
+  {
+    "name": "invalid timeout 0.25",
+    "passed": true
+  },
+  {
+    "name": "invalid timeout NaN",
+    "passed": true
+  },
+  {
+    "name": "invalid timeout Infinity",
+    "passed": true
+  },
+  {
+    "name": "invalid timeout 2147483648",
+    "passed": true
+  },
+  {
+    "name": "throwing predicate behavior stays live until timeout",
+    "passed": true
+  }
+]

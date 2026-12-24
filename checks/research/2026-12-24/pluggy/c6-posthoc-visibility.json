@@ -1,0 +1,8 @@
+{
+  "passed": false,
+  "error": "Traceback (most recent call last):\n  File \"<scratch>/pluggy/posthoc-discovery-visibility.py\", line 24, in <module>\n    assert pm.register(n,'new')=='new';assert seen==[True];assert pm.hook.a_optional()==['a'] and pm.hook.z_later()==['z'];out['passed']=True\n           ^^^^^^^^^^^^^^^^^^^^\n  File \"<scratch>/pluggy/handoff/c6/code/src/pluggy/_manager.py\", line 159, in register\n    hookimpl_opts = self.parse_hookimpl_opts(plugin, attr_name)\n                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<scratch>/pluggy/posthoc-discovery-visibility.py\", line 15, in parse_hookimpl_opts\n    if hc is None:raise RuntimeError('previous hook caller unavailable during discovery')\n                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nRuntimeError: previous hook caller unavailable during discovery\n",
+  "seen": [
+    false
+  ],
+  "registered": false
+}

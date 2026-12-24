@@ -1,0 +1,156 @@
+diff --git a/tinyxml2.cpp b/tinyxml2.cpp
+index 66ef0c9..c4eefc6 100644
+--- a/tinyxml2.cpp
++++ b/tinyxml2.cpp
+@@ -1019,6 +1019,77 @@ XMLNode* XMLNode::InsertAfterChild( XMLNode* afterThis, XMLNode* addThis )
+ }
+ 
+ 
++bool XMLNode::SpliceChildren( XMLNode* first, XMLNode* last, XMLNode* afterThis )
++{
++    if ( !first || !last || first->_document != _document || last->_document != _document ) {
++        return false;
++    }
++    XMLNode* sourceParent = first->_parent;
++    if ( !sourceParent || last->_parent != sourceParent ) {
++        return false;
++    }
++
++    bool foundLast = false;
++    bool anchorInRange = false;
++    for ( XMLNode* node = first; node; node = node->_next ) {
++        if ( node == afterThis ) {
++            anchorInRange = true;
++        }
++        if ( node == last ) {
++            foundLast = true;
++            break;
++        }
++    }
++    if ( !foundLast || anchorInRange ) {
++        return false;
++    }
++    if ( afterThis && ( afterThis->_document != _document || afterThis->_parent != this ) ) {
++        return false;
++    }
++
++    // The destination may not be a moved node or its descendant. Walk its
++    // ancestry once; only a direct child of sourceParent can be in the range.
++    XMLNode* movedAncestor = 0;
++    for ( XMLNode* ancestor = this; ancestor; ancestor = ancestor->_parent ) {
++        if ( ancestor->_parent == sourceParent ) {
++            movedAncestor = ancestor;
++            break;
++        }
++    }
++    if ( movedAncestor ) {
++        for ( XMLNode* node = first; ; node = node->_next ) {
++            if ( node == movedAncestor ) {
++                return false;
++            }
++            if ( node == last ) {
++                break;
++            }
++        }
++    }
++
++    if ( ( afterThis == 0 && first == _firstChild ) ||
++         ( afterThis && first == afterThis->_next ) ) {
++        return true;
++    }
++
++    XMLNode* node = last;
++    while ( true ) {
++        XMLNode* previous = node->_prev;
++        if ( afterThis ) {
++            InsertAfterChild( afterThis, node );
++        }
++        else {
++            InsertFirstChild( node );
++        }
++        if ( node == first ) {
++            break;
++        }
++        node = previous;
++    }
++    return true;
++}
++
++
+ 
+ 
+ const XMLElement* XMLNode::FirstChildElement( const char* name ) const
+diff --git a/tinyxml2.h b/tinyxml2.h
+index 3d65f7f..3a390ee 100644
+--- a/tinyxml2.h
++++ b/tinyxml2.h
+@@ -865,6 +865,16 @@ public:
+     */
+     XMLNode* InsertAfterChild( XMLNode* afterThis, XMLNode* addThis );
+ 
++    /**
++        Move the inclusive sibling range [first, last] to this node.
++        The endpoints must be children of the same parent in this document.
++        A null afterThis inserts at the front; otherwise afterThis must be a
++        direct child of this node and outside the moved range. Existing node
++        objects are relinked without copying. Returns false for invalid input
++        or a move that would create a cycle; on failure the tree is unchanged.
++    */
++    bool SpliceChildren( XMLNode* first, XMLNode* last, XMLNode* afterThis = 0 );
++
+     /**
+     	Delete all the children of this node.
+     */
+diff --git a/xmltest.cpp b/xmltest.cpp
+index f7408d1..701e30a 100644
+--- a/xmltest.cpp
++++ b/xmltest.cpp
+@@ -2179,6 +2179,48 @@ int main( int argc, const char ** argv )
+ 		XMLTest("Move node from within <one> after <two>", xmlAfterTwo, printer4.CStr(), false);
+ 	}
+ 
++	{
++		// Range splice preserves node identity and correctly relinks both parents.
++		XMLDocument doc;
++		doc.Parse("<root><src><a/><b><inside/></b><c/><d/></src><dst><x/><y/></dst></root>");
++		XMLNode* root = doc.RootElement();
++		XMLNode* src = root->FirstChildElement("src");
++		XMLNode* dst = root->FirstChildElement("dst");
++		XMLNode* a = src->FirstChild();
++		XMLNode* b = a->NextSibling();
++		XMLNode* c = b->NextSibling();
++		XMLNode* d = c->NextSibling();
++		XMLNode* x = dst->FirstChild();
++		XMLNode* y = x->NextSibling();
++		XMLTest("SpliceChildren cross-parent after anchor", true, dst->SpliceChildren(b, c, x));
++		XMLTest("SpliceChildren preserves moved pointers/order", true,
++			 src->FirstChild() == a && src->LastChild() == d && a->NextSibling() == d &&
++			 dst->FirstChild() == x && x->NextSibling() == b && b->NextSibling() == c &&
++			 c->NextSibling() == y && b->Parent() == dst && c->Parent() == dst);
++		XMLTest("SpliceChildren same-parent reorder", true, src->SpliceChildren(d, d, 0));
++		XMLTest("SpliceChildren front reorder links", true,
++			 src->FirstChild() == d && d->NextSibling() == a && a->NextSibling() == 0 &&
++			 d->PreviousSibling() == 0 && a->Parent() == src);
++		XMLTest("SpliceChildren no-op", true, src->SpliceChildren(d, d, 0));
++		XMLTest("SpliceChildren no-op retains topology", true,
++			 src->FirstChild() == d && d->NextSibling() == a && a->PreviousSibling() == d);
++
++		XMLNode* movedDescendant = b->FirstChild();
++		XMLTest("SpliceChildren rejects cycle", false, movedDescendant->SpliceChildren(b, b, 0));
++		XMLTest("SpliceChildren cycle rejection unchanged", true,
++			 x->Parent() == dst && x->PreviousSibling() == 0 && dst->FirstChild() == x &&
++			 b->Parent() == dst && movedDescendant->Parent() == b);
++		XMLTest("SpliceChildren rejects anchor in range", false, dst->SpliceChildren(b, c, b));
++		XMLTest("SpliceChildren rejects reversed range", false, dst->SpliceChildren(c, b, 0));
++
++		XMLDocument other;
++		other.Parse("<foreign><n/></foreign>");
++		XMLNode* foreign = other.RootElement()->FirstChild();
++		XMLTest("SpliceChildren rejects foreign endpoint", false, dst->SpliceChildren(foreign, foreign, 0));
++		XMLTest("SpliceChildren foreign rejection unchanged", true,
++			 foreign->Parent() == other.RootElement() && dst->FirstChild() == x && x->NextSibling() == b);
++	}
++
+ 	{
+ 		const char* xml = "<svg width = \"128\" height = \"128\">"
+ 			"	<text> </text>"

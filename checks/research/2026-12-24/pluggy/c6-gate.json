@@ -1,0 +1,54 @@
+[
+  {
+    "case": "validation_partial_and_retry",
+    "passed": true
+  },
+  {
+    "case": "unknown_hook_not_left",
+    "passed": true
+  },
+  {
+    "case": "discovery_failure",
+    "passed": true
+  },
+  {
+    "case": "validate_all_before_history",
+    "passed": true
+  },
+  {
+    "case": "historic_throw_cleanup",
+    "passed": true
+  },
+  {
+    "case": "result_callback_throw_cleanup",
+    "passed": true
+  },
+  {
+    "case": "reentrant_unrelated_registration_survives",
+    "passed": true
+  },
+  {
+    "case": "multiple_impls_same_spec_rollback",
+    "passed": true
+  },
+  {
+    "case": "blocked_and_duplicate_controls",
+    "passed": true
+  },
+  {
+    "case": "success_history_visibility_and_order",
+    "passed": true
+  },
+  {
+    "case": "warning_as_error",
+    "passed": true
+  },
+  {
+    "case": "existing_subset_and_hookcaller_not_replaced",
+    "passed": true
+  },
+  {
+    "case": "success_unknown_and_alias",
+    "passed": true
+  }
+]

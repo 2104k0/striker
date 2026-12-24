@@ -1,0 +1,169 @@
+diff --git a/src/index.js b/src/index.js
+index 7759f6d..93dae8e 100644
+--- a/src/index.js
++++ b/src/index.js
+@@ -26,7 +26,7 @@ export {default as mode} from "./mode.js";
+ export {default as nice} from "./nice.js";
+ export {default as pairs} from "./pairs.js";
+ export {default as permute} from "./permute.js";
+-export {default as quantile, quantileIndex, quantileSorted} from "./quantile.js";
++export {default as quantile, quantileIndex, quantileSorted, quantiles} from "./quantile.js";
+ export {default as quickselect} from "./quickselect.js";
+ export {default as range} from "./range.js";
+ export {default as rank} from "./rank.js";
+diff --git a/src/quantile.js b/src/quantile.js
+index 75d9726..855ecbb 100644
+--- a/src/quantile.js
++++ b/src/quantile.js
+@@ -20,6 +20,13 @@ export default function quantile(values, p, valueof) {
+   return value0 + (value1 - value0) * (i - i0);
+ }
+ 
++export function quantiles(values, probabilities, valueof) {
++  const prepared = Float64Array.from(numbers(values, valueof));
++  const result = [];
++  for (const p of probabilities) result.push(quantile(prepared, p));
++  return result;
++}
++
+ export function quantileSorted(values, p, valueof = number) {
+   if (!(n = values.length) || isNaN(p = +p)) return;
+   if (p <= 0 || n < 2) return +valueof(values[0], 0, values);
+diff --git a/test/quantile-test.js b/test/quantile-test.js
+index c0923b7..8e10bad 100644
+--- a/test/quantile-test.js
++++ b/test/quantile-test.js
+@@ -1,6 +1,6 @@
+ import assert from "node:assert";
+ import {it} from "vitest";
+-import {quantile, quantileIndex, quantileSorted} from "d3-array";
++import {quantile, quantileIndex, quantileSorted, quantiles} from "d3-array";
+ 
+ it("quantileSorted(array, p) requires sorted numeric input, quantile doesn't", () => {
+   assert.strictEqual(quantileSorted([1, 2, 3, 4], 0), 1);
+@@ -134,3 +134,125 @@ function box(value) {
+ function unbox(box) {
+   return box.value;
+ }
++
++it("quantiles(values, probabilities) preserves scalar R-7 behavior and request order", () => {
++  const values = [15, 3, 10, 8, 8, 7, 6, 13, 16, 20];
++  const probabilities = [0.75, 0, 0.5, 0.75, 1, -1, 2, NaN, "no", null];
++  const actual = quantiles(values, probabilities);
++  assert.ok(Array.isArray(actual));
++  assert.deepStrictEqual(actual, probabilities.map(p => quantile(values, p)));
++  assert.deepStrictEqual(quantiles([], [0, 0.5, 1]), [undefined, undefined, undefined]);
++  assert.deepStrictEqual(quantiles([2], [0, 0.5, 1]), [2, 2, 2]);
++  assert.deepStrictEqual(quantiles([null, undefined, NaN], [0.5]), [undefined]);
++  assert.deepStrictEqual(quantiles(["1", "2", "3", "4"], [0, 0.5, 1]), [1, 2.5, 4]);
++});
++
++it("quantiles enumerates one-shot inputs once and accesses each original element once", () => {
++  let valueIterations = 0, probabilityIterations = 0;
++  const seen = [];
++  const values = {
++    *[Symbol.iterator]() {
++      if (++valueIterations > 1) throw new Error("values iterated twice");
++      yield* [{v: 9}, {v: null}, {v: 1}, {v: 7}, {v: NaN}, {v: 3}, {v: 5}];
++    }
++  };
++  const probabilities = {
++    *[Symbol.iterator]() {
++      if (++probabilityIterations > 1) throw new Error("probabilities iterated twice");
++      yield* [0.75, 0, 0.5, 0.75];
++    }
++  };
++  const actual = quantiles(values, probabilities, (d, i, iterable) => {
++    assert.strictEqual(iterable, values);
++    seen.push([d, i]);
++    return d.v;
++  });
++  assert.deepStrictEqual(actual, [7, 1, 5, 7]);
++  assert.ok(Array.isArray(actual));
++  assert.strictEqual(valueIterations, 1);
++  assert.strictEqual(probabilityIterations, 1);
++  assert.deepStrictEqual(seen.map(d => d[1]), [0, 1, 2, 3, 4, 5, 6]);
++});
++
++it("quantiles preserves infinities, invalid probabilities, and scalar interpolation arithmetic", () => {
++  const result = quantiles([Infinity, null, 3, 1, NaN], [0.5, NaN, 1, 0.5]);
++  assert.strictEqual(result.length, 4);
++  assert.ok(Number.isNaN(result[0]));
++  assert.strictEqual(result[1], undefined);
++  assert.strictEqual(result[2], Infinity);
++  assert.ok(Number.isNaN(result[3]));
++  const negativeInfinity = quantiles([-Infinity, 3, 4], [0.25, 0]);
++  assert.ok(Number.isNaN(negativeInfinity[0]));
++  assert.strictEqual(negativeInfinity[1], -Infinity);
++});
++
++it("quantiles consumes values even when probabilities are empty and does not mutate inputs", () => {
++  let calls = 0;
++  const values = [4, 1, 3, 2];
++  const originalValues = values.slice();
++  const typed = new Float64Array([4, 1, 3, 2]);
++  const originalTyped = typed.slice();
++  const probabilities = [0.75, 0.25, 0.75];
++  const originalProbabilities = probabilities.slice();
++  assert.deepStrictEqual(quantiles(values, [], d => (calls++, d)), []);
++  assert.strictEqual(calls, 4);
++  assert.deepStrictEqual(quantiles(typed, probabilities), [3.25, 1.75, 3.25]);
++  assert.deepStrictEqual(values, originalValues);
++  assert.deepStrictEqual(typed, originalTyped);
++  assert.deepStrictEqual(probabilities, originalProbabilities);
++});
++
++it("quantiles matches quantile coercion and exception behavior", () => {
++  const badProbability = {valueOf() { throw new Error("p coercion"); }};
++  assert.deepStrictEqual(quantiles([], [badProbability]), [undefined]);
++  assert.throws(() => quantiles([1], [badProbability]), /p coercion/);
++  assert.throws(() => quantiles([1], [Symbol()]), TypeError);
++  let closedValues = false, startedProbabilities = false;
++  const failingValues = {
++    *[Symbol.iterator]() { try { yield 1; yield 2; } finally { closedValues = true; } }
++  };
++  const neverProbabilities = {
++    *[Symbol.iterator]() { startedProbabilities = true; yield 0.5; }
++  };
++  assert.throws(() => quantiles(failingValues, neverProbabilities, () => { throw new Error("accessor"); }), /accessor/);
++  assert.strictEqual(closedValues, true);
++  assert.strictEqual(startedProbabilities, false);
++  let closedProbabilities = false;
++  const failingProbabilities = {
++    *[Symbol.iterator]() { try { yield 0; yield badProbability; } finally { closedProbabilities = true; } }
++  };
++  assert.throws(() => quantiles([1, 2], failingProbabilities), /p coercion/);
++  assert.strictEqual(closedProbabilities, true);
++});
++
++it("quantiles prepares and sorts once regardless of probability count", () => {
++  const fromDescriptor = Object.getOwnPropertyDescriptor(Float64Array, "from");
++  const sortDescriptor = Object.getOwnPropertyDescriptor(Float64Array.prototype, "sort");
++  const originalFrom = Float64Array.from;
++  const originalSort = Float64Array.prototype.sort;
++  let fromCalls = 0, sortCalls = 0, prepared;
++  try {
++    Float64Array.from = function(...args) {
++      ++fromCalls;
++      prepared = Reflect.apply(originalFrom, this, args);
++      return prepared;
++    };
++    Float64Array.prototype.sort = function(...args) {
++      ++sortCalls;
++      assert.strictEqual(this, prepared);
++      return Reflect.apply(originalSort, this, args);
++    };
++    const values = { *[Symbol.iterator]() { for (let i = 0; i < 200; ++i) yield i % 3 ? i : null; } };
++    const probabilities = Array.from({length: 80}, (_, i) => i / 79);
++    const result = quantiles(values, probabilities);
++    assert.strictEqual(result.length, probabilities.length);
++    assert.strictEqual(prepared.length, 133);
++    assert.strictEqual(fromCalls, 1);
++    assert.strictEqual(sortCalls, 1);
++  } finally {
++    if (fromDescriptor) Object.defineProperty(Float64Array, "from", fromDescriptor);
++    else delete Float64Array.from;
++    if (sortDescriptor) Object.defineProperty(Float64Array.prototype, "sort", sortDescriptor);
++    else delete Float64Array.prototype.sort;
++  }
++});

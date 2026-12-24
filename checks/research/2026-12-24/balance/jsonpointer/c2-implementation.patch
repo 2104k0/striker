@@ -1,0 +1,144 @@
+diff --git a/doc/tutorial.rst b/doc/tutorial.rst
+index 384f779..be15270 100644
+--- a/doc/tutorial.rst
++++ b/doc/tutorial.rst
+@@ -105,3 +105,21 @@ The comparison is between whole path parts, so ``/foo/b`` is not a prefix of
+     True
+     >>> child in parent
+     False
++
++Getting a relative pointer
++--------------------------
++
++``relative_to(base)`` removes an ancestor pointer from the start of a
++pointer and returns the remaining path. It compares decoded path parts, not
++text prefixes. ``base`` may be a ``JsonPointer`` or a valid pointer string;
++other types raise ``TypeError``. A malformed string or a valid non-ancestor
++raises ``JsonPointerException``. Equal pointers produce the root pointer,
++and the root pointer as a base leaves the complete path unchanged.
++
++    >>> from jsonpointer import JsonPointer
++    >>> JsonPointer('/a/b').relative_to('/a').path
++    '/b'
++    >>> JsonPointer('/a/b').relative_to('/a/b').path
++    ''
++    >>> JsonPointer('/a/b').relative_to('').path
++    '/a/b'
+diff --git a/jsonpointer-stubs/__init__.pyi b/jsonpointer-stubs/__init__.pyi
+index b483df3..e9a59e0 100644
+--- a/jsonpointer-stubs/__init__.pyi
++++ b/jsonpointer-stubs/__init__.pyi
+@@ -51,6 +51,7 @@ class JsonPointer:
+     def walk(self, doc: Any, part: str | int) -> Any: ...
+     def contains(self, ptr: JsonPointer) -> bool: ...
+     def __contains__(self, item: JsonPointer) -> bool: ...
++    def relative_to(self, base: JsonPointer | str) -> Self: ...
+     def join(self, suffix: JsonPointer | str | Iterable[object]) -> Self: ...
+     def __truediv__(self, suffix: JsonPointer | str | Iterable[object]) -> Self: ...
+     @property
+diff --git a/jsonpointer.py b/jsonpointer.py
+index 52bce20..7b28b07 100644
+--- a/jsonpointer.py
++++ b/jsonpointer.py
+@@ -370,6 +370,25 @@ class JsonPointer:
+         """
+         return self.parts[:len(ptr.parts)] == ptr.parts
+ 
++    def relative_to(self, base):
++        """Return the suffix after an ancestor pointer.
++
++        ``base`` may be a JsonPointer or a valid pointer string. The
++        comparison is made between decoded path parts. Equal pointers yield
++        the root pointer; a non-ancestor raises JsonPointerException.
++        """
++        if isinstance(base, JsonPointer):
++            base_parts = base.parts
++        elif isinstance(base, str):
++            base_parts = JsonPointer(base).parts
++        else:
++            raise TypeError("base must be a JsonPointer or pointer string")
++
++        if self.parts[:len(base_parts)] != base_parts:
++            raise JsonPointerException("Base pointer is not an ancestor")
++
++        return self.__class__.from_parts(self.parts[len(base_parts):])
++
+     def __contains__(self, item):
+         """Equivalent to contains(): item must be a prefix of self.
+ 
+diff --git a/tests.py b/tests.py
+index 8f96dd2..54c9394 100755
+--- a/tests.py
++++ b/tests.py
+@@ -239,6 +239,71 @@ class ComparisonTests(unittest.TestCase):
+         self.assertTrue(self.ptr1 in self.ptr1)
+         self.assertFalse(self.ptr3 in self.ptr1)
+ 
++    def test_relative_to(self):
++        pointer = JsonPointer('/a/b')
++        for base in ('/a', JsonPointer('/a')):
++            with self.subTest(base=base):
++                result = pointer.relative_to(base)
++                self.assertEqual(result.path, '/b')
++                self.assertEqual(result.parts, ['b'])
++
++    def test_relative_to_roots_and_equal(self):
++        pointer = JsonPointer('/a/b')
++        for base in ('', JsonPointer('')):
++            with self.subTest(base=base):
++                result = pointer.relative_to(base)
++                self.assertEqual(result, pointer)
++                self.assertIsNot(result, pointer)
++        result = pointer.relative_to('/a/b')
++        self.assertEqual(result.path, '')
++        self.assertEqual(result.parts, [])
++        self.assertIsNot(result, pointer)
++
++    def test_relative_to_token_boundaries_and_errors(self):
++        for pointer, base in (('/ab/c', '/a'), ('/a/b', '/a/bc'),
++                              ('/a/b', '/a/c')):
++            with self.subTest(pointer=pointer, base=base):
++                with self.assertRaises(JsonPointerException):
++                    JsonPointer(pointer).relative_to(base)
++        with self.assertRaises(JsonPointerException):
++            JsonPointer('/x').relative_to('/bad~2escape')
++        for base in (None, 1, object()):
++            with self.subTest(base=base):
++                with self.assertRaises(TypeError):
++                    JsonPointer('/a').relative_to(base)
++
++    def test_relative_to_escaped_and_empty_tokens(self):
++        cases = [('/a~1b/m~0n', '/a~1b', '/m~0n', ['m~n']),
++                 ('//x', '/', '/x', ['x']),
++                 ('/x/', '/x', '/', ['']),
++                 ('/~01/tail', '/~01', '/tail', ['tail'])]
++        for pointer, base, expected_path, expected_parts in cases:
++            with self.subTest(pointer=pointer, base=base):
++                result = JsonPointer(pointer).relative_to(base)
++                self.assertEqual(result.path, expected_path)
++                self.assertEqual(result.parts, expected_parts)
++
++    def test_relative_to_preserves_subclass_and_does_not_alias(self):
++        class Pointer(JsonPointer):
++            pass
++
++        class OtherPointer(JsonPointer):
++            pass
++
++        receiver = Pointer('/a/b')
++        base = OtherPointer('/a')
++        receiver_parts = receiver.parts[:]
++        base_parts = base.parts[:]
++        result = receiver.relative_to(base)
++        self.assertIs(type(result), Pointer)
++        self.assertIsNot(result, receiver)
++        self.assertIsNot(result, base)
++        result.parts.append('changed')
++        self.assertEqual(receiver.parts, receiver_parts)
++        self.assertEqual(base.parts, base_parts)
++        self.assertEqual(receiver.path, '/a/b')
++        self.assertEqual(base.path, '/a')
++
+     def test_join(self):
+         ptr12a = self.ptr1.join(self.ptr2)
+         self.assertEqual(ptr12a.path, "/a/b/c/a/b")

@@ -1,0 +1,103 @@
+diff --git a/src/index.js b/src/index.js
+index 7759f6d..93dae8e 100644
+--- a/src/index.js
++++ b/src/index.js
+@@ -26,7 +26,7 @@ export {default as mode} from "./mode.js";
+ export {default as nice} from "./nice.js";
+ export {default as pairs} from "./pairs.js";
+ export {default as permute} from "./permute.js";
+-export {default as quantile, quantileIndex, quantileSorted} from "./quantile.js";
++export {default as quantile, quantileIndex, quantileSorted, quantiles} from "./quantile.js";
+ export {default as quickselect} from "./quickselect.js";
+ export {default as range} from "./range.js";
+ export {default as rank} from "./rank.js";
+diff --git a/src/quantile.js b/src/quantile.js
+index 75d9726..855ecbb 100644
+--- a/src/quantile.js
++++ b/src/quantile.js
+@@ -20,6 +20,13 @@ export default function quantile(values, p, valueof) {
+   return value0 + (value1 - value0) * (i - i0);
+ }
+ 
++export function quantiles(values, probabilities, valueof) {
++  const prepared = Float64Array.from(numbers(values, valueof));
++  const result = [];
++  for (const p of probabilities) result.push(quantile(prepared, p));
++  return result;
++}
++
+ export function quantileSorted(values, p, valueof = number) {
+   if (!(n = values.length) || isNaN(p = +p)) return;
+   if (p <= 0 || n < 2) return +valueof(values[0], 0, values);
+diff --git a/test/quantile-test.js b/test/quantile-test.js
+index c0923b7..31caf33 100644
+--- a/test/quantile-test.js
++++ b/test/quantile-test.js
+@@ -1,6 +1,66 @@
+ import assert from "node:assert";
+ import {it} from "vitest";
+-import {quantile, quantileIndex, quantileSorted} from "d3-array";
++import {quantile, quantileIndex, quantileSorted, quantiles} from "d3-array";
++
++it("quantiles(array, probabilities) matches quantile in requested order", () => {
++  const values = [8, 1, 4, 4, 10];
++  const probabilities = [0.75, 0, 0.5, 0.5, 1, -1, 2, null, "no", NaN];
++  assert.deepStrictEqual(quantiles(values, probabilities), probabilities.map(p => quantile(values, p)));
++  assert.ok(Array.isArray(quantiles(values, probabilities)));
++  assert.deepStrictEqual(values, [8, 1, 4, 4, 10]);
++});
++
++it("quantiles(array, probabilities) preserves filtering and infinity arithmetic", () => {
++  for (const values of [[], [null, undefined, NaN], ["3", null, "1", "2"], [new Date(0), new Date(10)], [Infinity, 1, -Infinity], [7]]) {
++    const probabilities = [NaN, -1, 0, 0.25, 0.5, 1, 2];
++    assert.deepStrictEqual(quantiles(values, probabilities), probabilities.map(p => quantile(values, p)));
++  }
++});
++
++it("quantiles consumes each input once and calls accessors with original values and indices", () => {
++  let valueIterations = 0;
++  const values = {
++    *[Symbol.iterator]() {
++      if (++valueIterations > 1) throw new Error("values iterated twice");
++      yield {v: 3}; yield null; yield {v: NaN}; yield {v: 1};
++    }
++  };
++  const seen = [];
++  const probabilities = {
++    *[Symbol.iterator]() { yield 1; yield 0.5; yield 0; }
++  };
++  assert.deepStrictEqual(quantiles(values, probabilities, (d, i, iterable) => {
++    assert.strictEqual(iterable, values);
++    seen.push([d, i]);
++    return d == null ? null : d.v;
++  }), [3, 2, 1]);
++  assert.strictEqual(valueIterations, 1);
++  assert.deepStrictEqual(seen.map(([, i]) => i), [0, 1, 2, 3]);
++});
++
++it("quantiles prepares a large one-shot input once for many probabilities", () => {
++  const n = 10000;
++  let visits = 0;
++  let calls = 0;
++  const values = {
++    *[Symbol.iterator]() {
++      for (let i = n - 1; i >= 0; --i) {
++        ++visits;
++        yield i;
++      }
++    }
++  };
++  const probabilities = Array.from({length: 100}, (_, i) => i / 99);
++  const result = quantiles(values, probabilities, (d) => {
++    ++calls;
++    return d;
++  });
++  assert.strictEqual(result.length, probabilities.length);
++  assert.strictEqual(result[0], 0);
++  assert.strictEqual(result.at(-1), n - 1);
++  assert.strictEqual(visits, n);
++  assert.strictEqual(calls, n);
++});
+ 
+ it("quantileSorted(array, p) requires sorted numeric input, quantile doesn't", () => {
+   assert.strictEqual(quantileSorted([1, 2, 3, 4], 0), 1);

@@ -1,0 +1,20 @@
+{
+  "selected": [
+    "01-path",
+    "02-ownership",
+    "02b-inputs",
+    "03-invariant",
+    "04-rival",
+    "05-contract",
+    "05b-operation",
+    "06-failure",
+    "07-resources",
+    "08-oracle",
+    "10-objection",
+    "11-closure",
+    "final-review"
+  ],
+  "omitted": {
+    "09-delivery": "No staged migration, generated/deployed artifact, rollout, or rollback is part of this feature plan."
+  }
+}

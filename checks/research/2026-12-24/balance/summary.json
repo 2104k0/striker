@@ -1,0 +1,371 @@
+{
+  "jsonpointer": {
+    "pin": "ab55f922cc5d7317abbfd09f7ea4ba5f64d7c41a",
+    "full_cards": 14,
+    "balanced_cards": 10,
+    "balanced_omitted": {
+      "06-failure": "The proposed method is a pure pointer transformation with no external effects, partial writes, retries, cancellation, lifecycle, or concurrency to recover from.",
+      "09-delivery": "The requested API, stub, docs, and tests are a single additive change with no staged rollout or separately deployed artifact described.",
+      "10-objection": "No unresolved caller/version disagreement or timing mismatch is identified; core input and subclass behavior are covered by selected input/contract checks.",
+      "11-closure": "The change is a single deterministic method with no interdependent operations or state transfer; the plan's acceptance can be completed in one increment."
+    },
+    "literal_instruction_words": {
+      "U": 6781,
+      "B": 6143,
+      "C_selection_only": 5283
+    },
+    "compact_mode": "balanced",
+    "compact_selected_count": 8,
+    "arms": {
+      "B": {
+        "primary": [
+          20,
+          20
+        ],
+        "mutant_primary": [
+          19,
+          20
+        ],
+        "regression_cases": 108,
+        "mutant_own_exit": 1
+      },
+      "D": {
+        "primary": [
+          20,
+          20
+        ],
+        "mutant_primary": [
+          19,
+          20
+        ],
+        "regression_cases": 109,
+        "mutant_own_exit": 1
+      },
+      "U": {
+        "primary": [
+          20,
+          20
+        ],
+        "mutant_primary": [
+          19,
+          20
+        ],
+        "regression_cases": 106,
+        "mutant_own_exit": 1
+      }
+    }
+  },
+  "emittery": {
+    "pin": "01326449864d598fa13e94f14d106516332326cc",
+    "full_cards": 14,
+    "balanced_cards": 13,
+    "balanced_omitted": {
+      "09-delivery": "No staged migration, generated/deployed artifact, rollout, or rollback is part of this feature plan."
+    },
+    "literal_instruction_words": {
+      "U": 6781,
+      "B": 7089,
+      "C_selection_only": 6872
+    },
+    "compact_mode": "full-direct",
+    "compact_selected_count": 14,
+    "arms": {
+      "U": {
+        "primary": [
+          23,
+          23
+        ],
+        "mutant_primary": [
+          18,
+          23
+        ],
+        "regression_cases": 326,
+        "diagnostic": [
+          3,
+          3
+        ],
+        "throw-remove": [
+          3,
+          3
+        ],
+        "mutant_own_exit": 1,
+        "mutant_detection": "assertion"
+      },
+      "B": {
+        "primary": [
+          23,
+          23
+        ],
+        "mutant_primary": [
+          18,
+          23
+        ],
+        "regression_cases": 323,
+        "diagnostic": [
+          3,
+          3
+        ],
+        "throw-remove": [
+          3,
+          3
+        ],
+        "mutant_own_exit": 1,
+        "mutant_detection": "runner_timeout"
+      },
+      "D": {
+        "primary": [
+          23,
+          23
+        ],
+        "mutant_primary": [
+          18,
+          23
+        ],
+        "regression_cases": 323,
+        "diagnostic": [
+          3,
+          3
+        ],
+        "throw-remove": [
+          3,
+          3
+        ],
+        "mutant_own_exit": 1,
+        "mutant_detection": "runner_timeout"
+      }
+    }
+  },
+  "cjson": {
+    "pin": "6d9f2443ab071f86e5d9b43025a40929ec41c46c",
+    "full_cards": 14,
+    "balanced_cards": 10,
+    "balanced_omitted": {
+      "02b-inputs": "One API receives a single array and caller-provided index/output buffers; no cache, in-flight, or representation/version path is proposed.",
+      "09-delivery": "The draft proposes one additive library API and ordinary test/docs changes, with no staged rollout, generated artifact, or rollback plan.",
+      "10-objection": "No distinct unresolved caller/receiver, version, or timing disagreement is identified beyond the single public API contract, covered by 05-contract and operation tests.",
+      "11-closure": "The feature is one synchronous lookup operation; no multi-operation state transfer or quantitative update is proposed."
+    },
+    "literal_instruction_words": {
+      "U": 6781,
+      "B": 6194,
+      "C_selection_only": 5961
+    },
+    "compact_mode": "balanced",
+    "compact_selected_count": 10,
+    "arms": {
+      "D": {
+        "primary": [
+          26,
+          26
+        ],
+        "mutant_primary": [
+          26,
+          26
+        ],
+        "regression_suites": [
+          18,
+          18
+        ],
+        "regression_cases": 154,
+        "mutant_own_suites": [
+          18,
+          18
+        ],
+        "link_probe": [
+          {
+            "n": 2048,
+            "m": 128,
+            "link_reads": 2047,
+            "peak_hook_bytes": 3072,
+            "allocs": 1,
+            "frees": 1
+          },
+          {
+            "n": 8192,
+            "m": 128,
+            "link_reads": 8191,
+            "peak_hook_bytes": 3072,
+            "allocs": 1,
+            "frees": 1
+          },
+          {
+            "n": 8192,
+            "m": 2048,
+            "link_reads": 8191,
+            "peak_hook_bytes": 49152,
+            "allocs": 1,
+            "frees": 1
+          }
+        ],
+        "mutant_link_probe": [
+          {
+            "n": 2048,
+            "m": 128,
+            "link_reads": 131062,
+            "peak_hook_bytes": 1024,
+            "allocs": 1,
+            "frees": 1
+          },
+          {
+            "n": 8192,
+            "m": 128,
+            "link_reads": 514038,
+            "peak_hook_bytes": 1024,
+            "allocs": 1,
+            "frees": 1
+          },
+          {
+            "n": 8192,
+            "m": 2048,
+            "link_reads": 8375606,
+            "peak_hook_bytes": 16384,
+            "allocs": 1,
+            "frees": 1
+          }
+        ]
+      },
+      "U": {
+        "primary": [
+          26,
+          26
+        ],
+        "mutant_primary": [
+          26,
+          26
+        ],
+        "regression_suites": [
+          18,
+          18
+        ],
+        "regression_cases": 156,
+        "mutant_own_suites": [
+          18,
+          18
+        ],
+        "link_probe": [
+          {
+            "n": 2048,
+            "m": 128,
+            "link_reads": 2048,
+            "peak_hook_bytes": 3072,
+            "allocs": 1,
+            "frees": 1
+          },
+          {
+            "n": 8192,
+            "m": 128,
+            "link_reads": 8192,
+            "peak_hook_bytes": 3072,
+            "allocs": 1,
+            "frees": 1
+          },
+          {
+            "n": 8192,
+            "m": 2048,
+            "link_reads": 8192,
+            "peak_hook_bytes": 49152,
+            "allocs": 1,
+            "frees": 1
+          }
+        ],
+        "mutant_link_probe": [
+          {
+            "n": 2048,
+            "m": 128,
+            "link_reads": 131062,
+            "peak_hook_bytes": 1024,
+            "allocs": 1,
+            "frees": 1
+          },
+          {
+            "n": 8192,
+            "m": 128,
+            "link_reads": 514038,
+            "peak_hook_bytes": 1024,
+            "allocs": 1,
+            "frees": 1
+          },
+          {
+            "n": 8192,
+            "m": 2048,
+            "link_reads": 8375606,
+            "peak_hook_bytes": 16384,
+            "allocs": 1,
+            "frees": 1
+          }
+        ]
+      },
+      "B": {
+        "primary": [
+          26,
+          26
+        ],
+        "mutant_primary": [
+          26,
+          26
+        ],
+        "regression_suites": [
+          18,
+          18
+        ],
+        "regression_cases": 154,
+        "mutant_own_suites": [
+          18,
+          18
+        ],
+        "link_probe": [
+          {
+            "n": 2048,
+            "m": 128,
+            "link_reads": 2047,
+            "peak_hook_bytes": 3072,
+            "allocs": 1,
+            "frees": 1
+          },
+          {
+            "n": 8192,
+            "m": 128,
+            "link_reads": 8191,
+            "peak_hook_bytes": 3072,
+            "allocs": 1,
+            "frees": 1
+          },
+          {
+            "n": 8192,
+            "m": 2048,
+            "link_reads": 8191,
+            "peak_hook_bytes": 49152,
+            "allocs": 1,
+            "frees": 1
+          }
+        ],
+        "mutant_link_probe": [
+          {
+            "n": 2048,
+            "m": 128,
+            "link_reads": 131062,
+            "peak_hook_bytes": 1024,
+            "allocs": 1,
+            "frees": 1
+          },
+          {
+            "n": 8192,
+            "m": 128,
+            "link_reads": 514038,
+            "peak_hook_bytes": 1024,
+            "allocs": 1,
+            "frees": 1
+          },
+          {
+            "n": 8192,
+            "m": 2048,
+            "link_reads": 8375606,
+            "peak_hook_bytes": 16384,
+            "allocs": 1,
+            "frees": 1
+          }
+        ]
+      }
+    }
+  }
+}

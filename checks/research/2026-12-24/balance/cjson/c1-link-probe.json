@@ -1,0 +1,1 @@
+[{"n":2048,"m":128,"link_reads":2047,"peak_hook_bytes":3072,"allocs":1,"frees":1},{"n":8192,"m":128,"link_reads":8191,"peak_hook_bytes":3072,"allocs":1,"frees":1},{"n":8192,"m":2048,"link_reads":8191,"peak_hook_bytes":49152,"allocs":1,"frees":1}]

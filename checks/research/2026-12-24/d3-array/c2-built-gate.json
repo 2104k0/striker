@@ -1,0 +1,72 @@
+{
+  "rows": [
+    {
+      "name": "legacy single quantile control",
+      "kind": "functional",
+      "passed": true
+    },
+    {
+      "name": "public named function",
+      "kind": "functional",
+      "passed": true
+    },
+    {
+      "name": "R7 independent exact values, input order and repeats",
+      "kind": "functional",
+      "passed": true
+    },
+    {
+      "name": "single use iterable values and probabilities",
+      "kind": "functional",
+      "passed": true
+    },
+    {
+      "name": "invalid and clamped probabilities",
+      "kind": "functional",
+      "passed": true
+    },
+    {
+      "name": "empty data and empty probabilities",
+      "kind": "functional",
+      "passed": true
+    },
+    {
+      "name": "filter, coercion and singleton",
+      "kind": "functional",
+      "passed": true
+    },
+    {
+      "name": "infinite values exact existing numerical semantics",
+      "kind": "functional",
+      "passed": true
+    },
+    {
+      "name": "accessor sees source objects, order and original iterable",
+      "kind": "functional",
+      "passed": true
+    },
+    {
+      "name": "typed arrays unchanged",
+      "kind": "functional",
+      "passed": true
+    },
+    {
+      "name": "seeded mixed-case differential",
+      "kind": "functional",
+      "passed": true
+    },
+    {
+      "name": "one value preparation regardless of probability count",
+      "kind": "resource",
+      "passed": true
+    }
+  ],
+  "allocations": {
+    "n": 2048,
+    "m": 127,
+    "fromCount": 1,
+    "fromElements": 2048,
+    "sortCount": 1,
+    "sortElements": 2048
+  }
+}

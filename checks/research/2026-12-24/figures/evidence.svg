@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="316" viewBox="0 0 1040 316" role="img" aria-labelledby="title description">
+<title id="title">Measured implementation examples</title><desc id="description">Pluggy discovery visibility failed before and passed after the contract card; d3-array generated tests missed repeated preparation before and caught it with the acceptance handoff; TinyXML2 known-case cycle visits fell from 8,414,211 to 9,217 and whole splice median from 35.014ms to 0.114ms.</desc>
+<rect width="1040" height="316" fill="#ffffff"/>
+<g font-family="Arial, Helvetica, sans-serif" fill="#171717">
+<text x="22" y="35" font-size="25" font-weight="700">Measured implementation examples</text>
+<g font-size="16" font-weight="700"><text x="22" y="72">Engineering check</text><text x="575" y="72" text-anchor="middle">Before</text><text x="853" y="72" text-anchor="middle">After</text></g>
+<g stroke="#c8c8c8" stroke-width="1"><path d="M22 124H1018M22 167H1018M22 210H1018"/></g>
+<g stroke="#171717" stroke-width="1.8"><path d="M22 46H1018M22 83H1018M22 250H1018"/></g>
+<g font-size="17"><text x="22" y="110">Pluggy · extension visibility</text><text x="22" y="153">d3-array · excessive-work mutant</text><text x="22" y="196">TinyXML2 · cycle-loop visits</text><text x="22" y="236">TinyXML2 · complete splice median</text></g>
+<g font-size="17" text-anchor="middle"><text x="590" y="110">Fail</text><text x="868" y="110">Pass</text><text x="590" y="153">Missed</text><text x="868" y="153">Caught</text><text x="575" y="196">8,414,211</text><text x="853" y="196">9,217</text><text x="575" y="236">35.014 ms</text><text x="853" y="236">0.114 ms</text></g>
+<g fill="none" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"><path stroke="#b53a25" d="M530 96l13 13m0-13-13 13M530 139l13 13m0-13-13 13"/><path stroke="#227b50" d="M810 103l6 6 13-16M810 146l6 6 13-16"/></g>
+<g fill="#666666" font-size="12.5"><text x="22" y="275">Separate implementation diagnostics; not an aggregate score. Pluggy and d3-array probes are posthoc.</text><text x="22" y="296">TinyXML2 is a known development case; 30/30 functional checks in both versions, same 11-sample workload.</text></g>
+</g></svg>

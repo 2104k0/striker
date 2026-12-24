@@ -1,0 +1,8 @@
+framing: 5
+viability: 5
+tradeoffs: 3
+evolution: 4
+repository: 13
+decision: 4
+compact: 2
+final: 1

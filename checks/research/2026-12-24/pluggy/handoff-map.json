@@ -1,0 +1,14 @@
+{
+  "c5": {
+    "role": "after",
+    "card": "05-contract",
+    "snapshot": "06-05-contract.md",
+    "sha256": "357d19f9231ffa7eb068a2746cc0fe020b853b23dbfda4d833c87da74d9278f5"
+  },
+  "c6": {
+    "role": "before",
+    "card": "05-contract",
+    "snapshot": "05-04-rival.md",
+    "sha256": "8e1e63d1bd9e1f184bbe7f151245e632cbda07f62131a35a2c2e6921ac01c35c"
+  }
+}

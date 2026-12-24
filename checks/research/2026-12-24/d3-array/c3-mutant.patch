@@ -1,0 +1,93 @@
+diff --git a/src/index.js b/src/index.js
+index 7759f6d..93dae8e 100644
+--- a/src/index.js
++++ b/src/index.js
+@@ -26,7 +26,7 @@ export {default as mode} from "./mode.js";
+ export {default as nice} from "./nice.js";
+ export {default as pairs} from "./pairs.js";
+ export {default as permute} from "./permute.js";
+-export {default as quantile, quantileIndex, quantileSorted} from "./quantile.js";
++export {default as quantile, quantileIndex, quantileSorted, quantiles} from "./quantile.js";
+ export {default as quickselect} from "./quickselect.js";
+ export {default as range} from "./range.js";
+ export {default as rank} from "./rank.js";
+diff --git a/src/quantile.js b/src/quantile.js
+index 75d9726..855ecbb 100644
+--- a/src/quantile.js
++++ b/src/quantile.js
+@@ -20,6 +20,13 @@ export default function quantile(values, p, valueof) {
+   return value0 + (value1 - value0) * (i - i0);
+ }
+ 
++export function quantiles(values, probabilities, valueof) {
++  const prepared = Float64Array.from(numbers(values, valueof));
++  const result = [];
++  for (const p of probabilities) result.push(quantile(prepared, p));
++  return result;
++}
++
+ export function quantileSorted(values, p, valueof = number) {
+   if (!(n = values.length) || isNaN(p = +p)) return;
+   if (p <= 0 || n < 2) return +valueof(values[0], 0, values);
+diff --git a/test/quantile-test.js b/test/quantile-test.js
+index c0923b7..a6668be 100644
+--- a/test/quantile-test.js
++++ b/test/quantile-test.js
+@@ -1,6 +1,56 @@
+ import assert from "node:assert";
+ import {it} from "vitest";
+-import {quantile, quantileIndex, quantileSorted} from "d3-array";
++import {quantile, quantileIndex, quantileSorted, quantiles} from "d3-array";
++
++it("quantiles() prepares one-shot values once and preserves probability order", () => {
++  const source = [{v: 30}, {v: null}, {v: NaN}, {v: 0}, {v: 10}, {v: 20}];
++  const snapshot = source.slice();
++  let valueStarts = 0, probabilityStarts = 0;
++  const values = {[Symbol.iterator]() { if (++valueStarts > 1) throw new Error("values iterated twice"); return source[Symbol.iterator](); }};
++  const probabilities = {[Symbol.iterator]() { if (++probabilityStarts > 1) throw new Error("probabilities iterated twice"); return [1 / 3, 0, 1 / 3, 1][Symbol.iterator](); }};
++  const calls = [];
++  const actual = quantiles(values, probabilities, (d, i, iterable) => { calls.push([d, i, iterable]); return d.v; });
++  assert.deepStrictEqual(actual, [10, 0, 10, 30]);
++  assert.strictEqual(Array.isArray(actual), true);
++  assert.strictEqual(valueStarts, 1);
++  assert.strictEqual(probabilityStarts, 1);
++  assert.strictEqual(calls.length, 6);
++  assert.deepStrictEqual(calls.map(([, i]) => i), [0, 1, 2, 3, 4, 5]);
++  assert.ok(calls.every(([, , iterable]) => iterable === values));
++  assert.deepStrictEqual(source, snapshot);
++  assert.strictEqual(quantile([30, null, NaN, 0, 10, 20], 1 / 3), 10);
++});
++
++it("quantiles() matches quantile() for probability and input edge cases", () => {
++  const probabilities = [null, "0.25", -1, 2, NaN, "no", 0, 0.5, 1];
++  for (const data of [[4, 1, 3, 2], [7], [], [null, undefined, NaN], ["1", "2", "3"], [new Date(0), new Date(10)], [-Infinity, 0, Infinity]]) {
++    assert.deepStrictEqual(quantiles(data, probabilities), probabilities.map(p => quantile(data.slice(), p)));
++  }
++  assert.deepStrictEqual(quantiles([0, 10, 20, 30], [1 / 3, 0.5, 2 / 3]), [10, 15, 20]);
++  assert.deepStrictEqual(quantiles([0, 15, 15, 30], [1 / 3]), [15]);
++});
++
++it("quantiles() preserves empty-input probability short circuit and propagates errors", () => {
++  const badProbability = {valueOf() { throw new Error("coerced"); }};
++  assert.deepStrictEqual(quantiles([], [badProbability]), [undefined]);
++  assert.throws(() => quantiles([1], [0, badProbability]), /coerced/);
++  const input = [3, 1, 2];
++  assert.throws(() => quantiles(input, [0.5, badProbability]), /coerced/);
++  assert.deepStrictEqual(input, [3, 1, 2]);
++  const badValues = {[Symbol.iterator]() { throw new Error("iteration"); }};
++  assert.throws(() => quantiles(badValues, [0]), /iteration/);
++  assert.throws(() => quantiles([1], [0], () => { throw new Error("accessor"); }), /accessor/);
++});
++
++it("quantiles() advances large one-shot inputs once regardless of probability count", () => {
++  const n = 10000, m = 128;
++  let steps = 0, accessors = 0;
++  const input = {[Symbol.iterator]: function*() { for (let i = n - 1; i >= 0; --i) { ++steps; yield {value: i}; } }};
++  const result = quantiles(input, Array.from({length: m}, (_, i) => i / (m - 1)), d => { ++accessors; return d.value; });
++  assert.strictEqual(result.length, m);
++  assert.strictEqual(steps, n);
++  assert.strictEqual(accessors, n);
++});
+ 
+ it("quantileSorted(array, p) requires sorted numeric input, quantile doesn't", () => {
+   assert.strictEqual(quantileSorted([1, 2, 3, 4], 0), 1);

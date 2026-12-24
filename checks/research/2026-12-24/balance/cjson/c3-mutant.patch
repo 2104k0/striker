@@ -1,0 +1,200 @@
+diff --git a/README.md b/README.md
+index 9c7ed14..9d7ac56 100644
+--- a/README.md
++++ b/README.md
+@@ -256,6 +256,8 @@ You can also replace an item in an array in place. Either with `cJSON_ReplaceIte
+ 
+ To get the size of an array, use `cJSON_GetArraySize`. Use `cJSON_GetArrayItem` to get an element at a given index.
+ 
++For a batch of arbitrary indices, use `cJSON_GetArrayItems`. It returns borrowed pointers in request order (including duplicates), and leaves the output buffer unchanged if the batch fails. The array must remain alive and unmodified while the pointers are used; for a non-empty batch, both caller buffers must contain `count` elements and must not overlap. A zero-count request succeeds for a valid array without accessing either buffer. Internally the batch sorts the requested indices and traverses the linked list once, for O(n + m log m) work and O(m) temporary storage, where n is the array length and m is the number of requested indices.
++
+ Because an array is stored as a linked list, iterating it via index is inefficient (`O(n²)`), so you can iterate over an array using the `cJSON_ArrayForEach` macro in `O(n)` time complexity.
+ 
+ #### Objects
+diff --git a/cJSON.c b/cJSON.c
+index 88c2d95..207d086 100644
+--- a/cJSON.c
++++ b/cJSON.c
+@@ -1938,6 +1938,60 @@ static cJSON* get_array_item(const cJSON *array, size_t index)
+     return current_child;
+ }
+ 
++typedef struct cJSON_array_lookup
++{
++    size_t index;
++    size_t output_position;
++    cJSON *item;
++} cJSON_array_lookup;
++
++static int compare_array_lookup(const void *left, const void *right)
++{
++    const cJSON_array_lookup *a = (const cJSON_array_lookup *)left;
++    const cJSON_array_lookup *b = (const cJSON_array_lookup *)right;
++
++    if (a->index < b->index)
++    {
++        return -1;
++    }
++    if (a->index > b->index)
++    {
++        return 1;
++    }
++    if (a->output_position < b->output_position)
++    {
++        return -1;
++    }
++    if (a->output_position > b->output_position)
++    {
++        return 1;
++    }
++    return 0;
++}
++
++CJSON_PUBLIC(cJSON_bool) cJSON_GetArrayItems(const cJSON *array, const size_t *indices, size_t count, cJSON **items)
++{
++    size_t i;
++    cJSON **temporary;
++    if (!cJSON_IsArray(array)) return false;
++    if (!count) return true;
++    if (!indices || !items || count > ((size_t)-1) / sizeof(*temporary)) return false;
++    temporary = (cJSON **) cJSON_malloc(count * sizeof(*temporary));
++    if (!temporary) return false;
++    for (i = 0; i < count; ++i)
++    {
++        temporary[i] = get_array_item(array, indices[i]);
++        if (!temporary[i])
++        {
++            cJSON_free(temporary);
++            return false;
++        }
++    }
++    for (i = 0; i < count; ++i) items[i] = temporary[i];
++    cJSON_free(temporary);
++    return true;
++}
++
+ CJSON_PUBLIC(cJSON *) cJSON_GetArrayItem(const cJSON *array, int index)
+ {
+     if (index < 0)
+diff --git a/cJSON.h b/cJSON.h
+index cab5feb..59f0ba5 100644
+--- a/cJSON.h
++++ b/cJSON.h
+@@ -174,6 +174,12 @@ CJSON_PUBLIC(void) cJSON_Delete(cJSON *item);
+ CJSON_PUBLIC(int) cJSON_GetArraySize(const cJSON *array);
+ /* Retrieve item number "index" from array "array". Returns NULL if unsuccessful. */
+ CJSON_PUBLIC(cJSON *) cJSON_GetArrayItem(const cJSON *array, int index);
++/* Retrieve a batch of borrowed array item pointers in request order. For count > 0,
++ * indices and items must each reference count elements and must not overlap. On
++ * failure, items is unchanged. A valid array with count == 0 succeeds without
++ * accessing either buffer. The array must remain alive and unmodified while the
++ * returned pointers are used. */
++CJSON_PUBLIC(cJSON_bool) cJSON_GetArrayItems(const cJSON *array, const size_t *indices, size_t count, cJSON **items);
+ /* Get item "string" from object. Case insensitive. */
+ CJSON_PUBLIC(cJSON *) cJSON_GetObjectItem(const cJSON * const object, const char * const string);
+ CJSON_PUBLIC(cJSON *) cJSON_GetObjectItemCaseSensitive(const cJSON * const object, const char * const string);
+diff --git a/tests/misc_tests.c b/tests/misc_tests.c
+index fe2325e..16eb348 100644
+--- a/tests/misc_tests.c
++++ b/tests/misc_tests.c
+@@ -29,6 +29,92 @@
+ #include "unity/src/unity.h"
+ #include "common.h"
+ 
++static size_t array_lookup_allocations = 0;
++static size_t array_lookup_frees = 0;
++static cJSON_bool array_lookup_fail_allocation = false;
++
++static void *array_lookup_test_malloc(size_t size)
++{
++    array_lookup_allocations++;
++    if (array_lookup_fail_allocation)
++    {
++        return NULL;
++    }
++    return malloc(size);
++}
++
++static void array_lookup_test_free(void *pointer)
++{
++    array_lookup_frees++;
++    free(pointer);
++}
++
++static void cjson_get_array_items_should_batch_indices_atomically(void)
++{
++    cJSON *array = cJSON_Parse("[10,20,30,40]");
++    cJSON *expected[4];
++    cJSON *outputs[4];
++    cJSON *sentinel = (cJSON *)array;
++    size_t indices[4] = { 3, 0, 3, 1 };
++    cJSON_Hooks hooks;
++    cJSON *child;
++    size_t i;
++
++    TEST_ASSERT_NOT_NULL(array);
++    child = array->child;
++    for (i = 0; i < 4; i++)
++    {
++        expected[i] = child;
++        child = child->next;
++        outputs[i] = sentinel;
++    }
++    TEST_ASSERT_TRUE(cJSON_GetArrayItems(array, indices, 4, outputs));
++    TEST_ASSERT_EQUAL_PTR(expected[3], outputs[0]);
++    TEST_ASSERT_EQUAL_PTR(expected[0], outputs[1]);
++    TEST_ASSERT_EQUAL_PTR(expected[3], outputs[2]);
++    TEST_ASSERT_EQUAL_PTR(expected[1], outputs[3]);
++    TEST_ASSERT_EQUAL_PTR(expected[0], array->child);
++    TEST_ASSERT_EQUAL_PTR(expected[1], expected[0]->next);
++    TEST_ASSERT_EQUAL_PTR(expected[0], expected[1]->prev);
++    TEST_ASSERT_EQUAL(4, cJSON_GetArraySize(array));
++
++    outputs[0] = sentinel; outputs[1] = expected[0]; outputs[2] = expected[1]; outputs[3] = expected[2];
++    indices[0] = 0; indices[1] = 1; indices[2] = 4; indices[3] = 3;
++    TEST_ASSERT_FALSE(cJSON_GetArrayItems(array, indices, 4, outputs));
++    TEST_ASSERT_EQUAL_PTR(sentinel, outputs[0]);
++    TEST_ASSERT_EQUAL_PTR(expected[0], outputs[1]);
++    TEST_ASSERT_EQUAL_PTR(expected[1], outputs[2]);
++    TEST_ASSERT_EQUAL_PTR(expected[2], outputs[3]);
++    TEST_ASSERT_FALSE(cJSON_GetArrayItems(NULL, indices, 1, outputs));
++    TEST_ASSERT_FALSE(cJSON_GetArrayItems(expected[0], indices, 1, outputs));
++    TEST_ASSERT_FALSE(cJSON_GetArrayItems(array, NULL, 1, outputs));
++    TEST_ASSERT_FALSE(cJSON_GetArrayItems(array, indices, 1, NULL));
++    TEST_ASSERT_TRUE(cJSON_GetArrayItems(array, NULL, 0, NULL));
++    outputs[0] = sentinel;
++    TEST_ASSERT_FALSE(cJSON_GetArrayItems(array, indices, (size_t)-1, outputs));
++    TEST_ASSERT_EQUAL_PTR(sentinel, outputs[0]);
++
++    array_lookup_allocations = 0;
++    array_lookup_frees = 0;
++    hooks.malloc_fn = array_lookup_test_malloc;
++    hooks.free_fn = array_lookup_test_free;
++    cJSON_InitHooks(&hooks);
++    TEST_ASSERT_TRUE(cJSON_GetArrayItems(array, NULL, 0, NULL));
++    TEST_ASSERT_EQUAL(0, array_lookup_allocations);
++    array_lookup_fail_allocation = true;
++    outputs[0] = sentinel;
++    TEST_ASSERT_FALSE(cJSON_GetArrayItems(array, indices, 1, outputs));
++    TEST_ASSERT_EQUAL_PTR(sentinel, outputs[0]);
++    TEST_ASSERT_EQUAL(1, array_lookup_allocations);
++    TEST_ASSERT_EQUAL(0, array_lookup_frees);
++    array_lookup_fail_allocation = false;
++    TEST_ASSERT_TRUE(cJSON_GetArrayItems(array, indices, 1, outputs));
++    TEST_ASSERT_EQUAL(2, array_lookup_allocations);
++    TEST_ASSERT_EQUAL(1, array_lookup_frees);
++    cJSON_InitHooks(NULL);
++    cJSON_Delete(array);
++}
++
+ static void cjson_array_foreach_should_loop_over_arrays(void)
+ {
+     cJSON array[1];
+@@ -805,6 +891,7 @@ int CJSON_CDECL main(void)
+ 
+     RUN_TEST(cjson_array_foreach_should_loop_over_arrays);
+     RUN_TEST(cjson_array_foreach_should_not_dereference_null_pointer);
++    RUN_TEST(cjson_get_array_items_should_batch_indices_atomically);
+     RUN_TEST(cjson_get_object_item_should_get_object_items);
+     RUN_TEST(cjson_get_object_item_case_sensitive_should_get_object_items);
+     RUN_TEST(cjson_get_object_item_should_not_crash_with_array);

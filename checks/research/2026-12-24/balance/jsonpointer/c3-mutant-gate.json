@@ -1,0 +1,83 @@
+[
+  {
+    "name": "existing join/contains control",
+    "passed": true
+  },
+  {
+    "name": "ancestor string",
+    "passed": true
+  },
+  {
+    "name": "ancestor object",
+    "passed": true
+  },
+  {
+    "name": "equal pointer to root",
+    "passed": true
+  },
+  {
+    "name": "root base",
+    "passed": true
+  },
+  {
+    "name": "root equals root",
+    "passed": true
+  },
+  {
+    "name": "decoded token escape boundaries",
+    "passed": true
+  },
+  {
+    "name": "empty tokens preserved",
+    "passed": true
+  },
+  {
+    "name": "leading empty token",
+    "passed": true
+  },
+  {
+    "name": "unicode and array lexical tokens",
+    "passed": true
+  },
+  {
+    "name": "string prefix not token prefix",
+    "passed": false,
+    "error": "AssertionError: expected JsonPointerException"
+  },
+  {
+    "name": "base longer",
+    "passed": true
+  },
+  {
+    "name": "sibling",
+    "passed": true
+  },
+  {
+    "name": "malformed base escape",
+    "passed": true
+  },
+  {
+    "name": "malformed missing slash",
+    "passed": true
+  },
+  {
+    "name": "invalid base type None",
+    "passed": true
+  },
+  {
+    "name": "invalid base type 1",
+    "passed": true
+  },
+  {
+    "name": "invalid base type []",
+    "passed": true
+  },
+  {
+    "name": "invalid base type b'/a'",
+    "passed": true
+  },
+  {
+    "name": "subclass and fresh parts",
+    "passed": true
+  }
+]
