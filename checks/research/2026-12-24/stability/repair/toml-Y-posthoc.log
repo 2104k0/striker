@@ -1,0 +1,5 @@
+FAIL after proxy assignment ValueError ValueError('merged rename item is ambiguous')
+FAIL after earlier-part deletion and collision ValueError ValueError('rename owner is ambiguous')
+PASS retained nested parent
+FAIL same name under another owner AssertionError AssertionError()
+TOTAL 1/4

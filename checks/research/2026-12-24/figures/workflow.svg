@@ -1,14 +1,90 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="132" viewBox="0 0 1040 132" role="img" aria-labelledby="title description">
-<title id="title">Striker workflow</title><desc id="description">Begin with an ordinary complete plan, inspect source-grounded review cards, correct the plan in place, and deliver an implementable plan with discriminating acceptance checks.</desc>
-<rect width="1040" height="132" fill="#ffffff"/>
-<g fill="none" stroke="#1b1b1b" stroke-width="1.7">
-<rect x="14" y="23" width="222" height="84"/><rect x="274" y="23" width="222" height="84"/><rect x="534" y="23" width="222" height="84"/><rect x="794" y="23" width="232" height="84"/>
-<path d="M236 65h30m-7-6 7 6-7 6 M496 65h30m-7-6 7 6-7 6 M756 65h30m-7-6 7 6-7 6"/>
-</g>
-<g text-anchor="middle" font-family="Arial, Helvetica, sans-serif" fill="#202020" font-size="17" font-weight="600">
-<text x="125" y="56">Complete draft</text><text x="385" y="56">Evidence cards</text><text x="645" y="56">Correct in place</text><text x="910" y="56">Reviewed plan</text>
-</g>
-<g text-anchor="middle" font-family="Arial, Helvetica, sans-serif" fill="#666666" font-size="13">
-<text x="125" y="80">Ordinary answer first</text><text x="385" y="80">One check at a time</text><text x="645" y="80">Mechanism + acceptance</text><text x="910" y="80">Executable next steps</text>
-</g>
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1480" viewBox="0 0 1500 1480">
+<rect width="100%" height="100%" fill="#fff"/>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#252525"/></marker><marker id="arrowgray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#777"/></marker></defs>
+<text x="56" y="68" font-family="DejaVu Sans, Arial, sans-serif" font-size="43" font-weight="700" text-anchor="start" fill="#161616">STRIKER  /  REVIEW PROTOCOL</text>
+<text x="57" y="105" font-family="DejaVu Sans, Arial, sans-serif" font-size="22" font-weight="400" text-anchor="start" fill="#555">Repository route • sequential evidence checks • one maintained answer</text>
+<line x1="56" x2="1444" y1="127" y2="127" stroke="#222" stroke-width="2"/>
+<rect x="56" y="156" width="353" height="112" fill="#fff" stroke="#222" stroke-width="2" />
+<text x="73" y="188" font-family="DejaVu Sans, Arial, sans-serif" font-size="22" font-weight="700" text-anchor="start" fill="#202020">01  REQUEST + SOURCE</text>
+<text x="73" y="216" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" text-anchor="start" fill="#333">User requirements</text>
+<text x="73" y="242" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" text-anchor="start" fill="#333">Repository / supplied evidence</text>
+<rect x="487" y="156" width="438" height="112" fill="#fff" stroke="#222" stroke-width="2" />
+<text x="504" y="188" font-family="DejaVu Sans, Arial, sans-serif" font-size="22" font-weight="700" text-anchor="start" fill="#202020">02  ORDINARY DRAFT  D₀</text>
+<text x="504" y="216" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" text-anchor="start" fill="#333">Complete answer before any card</text>
+<text x="504" y="242" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" text-anchor="start" fill="#333">Save and verify working text</text>
+<rect x="1003" y="156" width="441" height="112" fill="#fff" stroke="#222" stroke-width="2" />
+<text x="1020" y="188" font-family="DejaVu Sans, Arial, sans-serif" font-size="22" font-weight="700" text-anchor="start" fill="#202020">03  SELECT ROUTE</text>
+<text x="1020" y="216" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" text-anchor="start" fill="#333">Repository / full / decision / compact</text>
+<text x="1020" y="242" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" text-anchor="start" fill="#333">Major repository change: fixed chain</text>
+<path d="M 409 212 L 487 212" fill="none" stroke="#252525" stroke-width="2.3"  marker-end="url(#arrow)"/>
+<path d="M 925 212 L 1003 212" fill="none" stroke="#252525" stroke-width="2.3"  marker-end="url(#arrow)"/>
+<rect x="56" y="321" width="353" height="237" fill="#f8f8f8" stroke="#222" stroke-width="2" />
+<text x="73" y="353" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" font-weight="700" text-anchor="start" fill="#202020">REPOSITORY CARD CHAIN</text>
+<text x="73" y="381" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#333">01 Path → 02 Ownership</text>
+<text x="73" y="407" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#333">02b Inputs → 03 Invariants</text>
+<text x="73" y="433" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#333">04 Rival → 05 Contract</text>
+<text x="73" y="459" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#333">05b Operation → 06 Failure</text>
+<text x="73" y="485" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#333">07 Resources → 08 Oracle</text>
+<text x="73" y="511" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#333">09 Delivery → 10 Objection</text>
+<text x="73" y="537" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#333">11 Closure → final</text>
+<rect x="487" y="321" width="438" height="92" fill="#fff" stroke="#222" stroke-width="2" />
+<text x="504" y="353" font-family="DejaVu Sans, Arial, sans-serif" font-size="22" font-weight="700" text-anchor="start" fill="#202020">04  OPEN NEXT CARD</text>
+<text x="504" y="381" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" text-anchor="start" fill="#333">One linked file; no preloading</text>
+<path d="M 1224 268 L 1224 295 L 706 295 L 706 321" fill="none" stroke="#252525" stroke-width="2.3"  marker-end="url(#arrow)"/>
+<path d="M 409 365 L 487 365" fill="none" stroke="#252525" stroke-width="2.3"  marker-end="url(#arrow)"/>
+<rect x="487" y="450" width="438" height="116" fill="#fff" stroke="#222" stroke-width="2" />
+<text x="504" y="482" font-family="DejaVu Sans, Arial, sans-serif" font-size="22" font-weight="700" text-anchor="start" fill="#202020">05  CHALLENGE A CLAIM</text>
+<text x="504" y="510" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" text-anchor="start" fill="#333">Pick a consequential claim in Dᵢ</text>
+<text x="504" y="536" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" text-anchor="start" fill="#333">Wrong outcome + decisive observation</text>
+<path d="M 706 413 L 706 450" fill="none" stroke="#252525" stroke-width="2.3"  marker-end="url(#arrow)"/>
+<rect x="1003" y="450" width="441" height="116" fill="#f8f8f8" stroke="#222" stroke-width="2" />
+<text x="1020" y="482" font-family="DejaVu Sans, Arial, sans-serif" font-size="22" font-weight="700" text-anchor="start" fill="#202020">EVIDENCE SOURCE</text>
+<text x="1020" y="510" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" text-anchor="start" fill="#333">Actual producer / consumer / caller</text>
+<text x="1020" y="536" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" text-anchor="start" fill="#333">Legal counterexample or safe probe</text>
+<path d="M 925 508 L 1003 508" fill="none" stroke="#252525" stroke-width="2.3"  marker-end="url(#arrow)"/>
+<path d="M 706 610 L 897 685 L 706 760 L 515 685 Z" fill="#fff" stroke="#222" stroke-width="2"/>
+<text x="706" y="676" font-family="DejaVu Sans, Arial, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#161616">06  EVIDENCE</text>
+<text x="706" y="706" font-family="DejaVu Sans, Arial, sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#161616">RESULT?</text>
+<path d="M 706 566 L 706 610" fill="none" stroke="#252525" stroke-width="2.3"  marker-end="url(#arrow)"/>
+<path d="M 1224 566 L 1224 620 L 822 620 L 822 655" fill="none" stroke="#252525" stroke-width="2.3"  marker-end="url(#arrow)"/>
+<rect x="56" y="813" width="353" height="112" fill="#fafafa" stroke="#222" stroke-width="2" />
+<text x="73" y="845" font-family="DejaVu Sans, Arial, sans-serif" font-size="22" font-weight="700" text-anchor="start" fill="#202020">CONFIRMED</text>
+<text x="73" y="873" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" text-anchor="start" fill="#333">Keep the justified passage</text>
+<text x="73" y="899" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" text-anchor="start" fill="#333">No invented defect</text>
+<rect x="487" y="813" width="438" height="112" fill="#fff" stroke="#222" stroke-width="2" />
+<text x="504" y="845" font-family="DejaVu Sans, Arial, sans-serif" font-size="22" font-weight="700" text-anchor="start" fill="#202020">CORRECTED</text>
+<text x="504" y="873" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" text-anchor="start" fill="#333">Replace concrete mechanism</text>
+<text x="504" y="899" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" text-anchor="start" fill="#333">Update acceptance and dependencies</text>
+<rect x="1003" y="813" width="441" height="112" fill="#fafafa" stroke="#222" stroke-width="2" />
+<text x="1020" y="845" font-family="DejaVu Sans, Arial, sans-serif" font-size="22" font-weight="700" text-anchor="start" fill="#202020">UNRESOLVED / N.A.</text>
+<text x="1020" y="873" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" text-anchor="start" fill="#333">Qualify missing evidence or scope</text>
+<text x="1020" y="899" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" text-anchor="start" fill="#333">Name the verification needed</text>
+<path d="M 515 685 L 232 685 L 232 813" fill="none" stroke="#252525" stroke-width="2.3"  marker-end="url(#arrow)"/>
+<text x="247" y="674" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="600" text-anchor="start" fill="#555">survives</text>
+<path d="M 706 760 L 706 813" fill="none" stroke="#252525" stroke-width="2.3"  marker-end="url(#arrow)"/>
+<text x="720" y="795" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="600" text-anchor="start" fill="#555">refuted</text>
+<path d="M 897 685 L 1224 685 L 1224 813" fill="none" stroke="#252525" stroke-width="2.3"  marker-end="url(#arrow)"/>
+<text x="1010" y="674" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="600" text-anchor="start" fill="#555">missing / not applicable</text>
+<rect x="487" y="971" width="438" height="125" fill="#fff" stroke="#222" stroke-width="2" />
+<text x="504" y="1003" font-family="DejaVu Sans, Arial, sans-serif" font-size="22" font-weight="700" text-anchor="start" fill="#202020">07  SAVE STATE  Dᵢ₊₁</text>
+<text x="504" y="1031" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" text-anchor="start" fill="#333">Persist revised answer</text>
+<text x="504" y="1057" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" text-anchor="start" fill="#333">Record finding / conditions if enabled</text>
+<text x="504" y="1083" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" text-anchor="start" fill="#333">Advance only to next linked card</text>
+<path d="M 232 925 L 232 950 L 706 950 L 706 971" fill="none" stroke="#252525" stroke-width="2.3"  marker-end="url(#arrow)"/>
+<path d="M 706 925 L 706 971" fill="none" stroke="#252525" stroke-width="2.3"  marker-end="url(#arrow)"/>
+<path d="M 1224 925 L 1224 950 L 706 950" fill="none" stroke="#252525" stroke-width="2.3"  marker-end="url(#arrow)"/>
+<path d="M 487 1033 L 24 1033 L 24 303 L 460 303 L 460 365 L 487 365" fill="none" stroke="#252525" stroke-width="2.3"  marker-end="url(#arrow)"/>
+<text x="66" y="1021" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="600" text-anchor="start" fill="#555">more cards</text>
+<rect x="487" y="1140" width="438" height="130" fill="#fff" stroke="#222" stroke-width="2" />
+<text x="504" y="1172" font-family="DejaVu Sans, Arial, sans-serif" font-size="22" font-weight="700" text-anchor="start" fill="#202020">08  FINAL REVIEW</text>
+<text x="504" y="1200" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" text-anchor="start" fill="#333">Re-read request + current answer</text>
+<text x="504" y="1226" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" text-anchor="start" fill="#333">Cross-section execution trace</text>
+<text x="504" y="1252" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" text-anchor="start" fill="#333">Resolve conditions; preserve valid detail</text>
+<path d="M 706 1096 L 706 1140" fill="none" stroke="#252525" stroke-width="2.3"  marker-end="url(#arrow)"/>
+<text x="724" y="1127" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="600" text-anchor="start" fill="#555">chain complete</text>
+<rect x="487" y="1320" width="438" height="96" fill="#fff" stroke="#222" stroke-width="2" />
+<text x="504" y="1352" font-family="DejaVu Sans, Arial, sans-serif" font-size="22" font-weight="700" text-anchor="start" fill="#202020">09  DELIVER  D*</text>
+<text x="504" y="1380" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" text-anchor="start" fill="#333">Read back final plan; no review report</text>
+<path d="M 706 1270 L 706 1320" fill="none" stroke="#252525" stroke-width="2.3"  marker-end="url(#arrow)"/>
+<text x="56" y="1451" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" text-anchor="start" fill="#666">Current portable protocol.  Full repository route: 13 linked direction cards and one final review.</text>
 </svg>

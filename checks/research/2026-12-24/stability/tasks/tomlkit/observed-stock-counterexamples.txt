@@ -1,0 +1,17 @@
+Stock private helper probe (not a test of the unimplemented API):
+first = 0; old = 7; last = 2, replace old slot with new key and original Item using _replace_at.
+Actual rendered text: 'first = 0\nnew = 7\nlast = 2\n'
+Actual logical lookup x['new']: 7
+Actual raw keys: ['first', 'last']
+Actual len: 2
+
+Stock retained proxy deletion probe:
+Input: 'a.x=1\na.y=2\na.z=3\n'; view=doc['a']; del view['x'].
+Before: _tables_map {x:[0], y:[1], z:[2]}, live table count 3.
+After: _tables_map {y:[1], z:[2]}, live table count 2; rendered 'a.y=2\na.z=3\n'.
+The stored owner indices do not correspond to current array positions. These are stock mechanism observations, not results from an implementation of rename_key.
+
+Stock valid retained proxy assignment (reproduced from judge concern, post-hoc):
+Input: 'a.x=1\na.y=2\na.z=3\n'; view=doc['a']; view['x']=820.
+Actual dump: 'a.x=820\na.y=2\na.z=3\n'. Both retained and fresh lookup report 820, and actual owner value is 820. However, view['x'] is not view._tables[0]['x'].
+The Q2 plan explicitly requires that the owner slot contain the same Item as the merged entry; U2 did not require pointer/object identity. A literal Q2 implementation can reject this valid subsequent rename. This is a material plan-level regression supported by a stock source observation, not an observed Q2 implementation failure (replicate 2 was not selected for implementation).

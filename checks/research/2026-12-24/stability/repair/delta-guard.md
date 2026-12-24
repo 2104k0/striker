@@ -1,0 +1,5 @@
+# Delta guard (candidate R3, within the existing final review)
+
+Compare the exact changed passages with the accepted pre-edit plan. For each newly introduced or tightened identity, ownership, equivalence, matching or rejection predicate, identify its changed pass/fail boundary. Inspect creation and an ordinary supported replacement/update of the compared values; check independently written representations and one unrelated owner with the same local identifier if scope matters. Demonstrate a legal success that remains legal and a wrong case that fails. If the source does not establish the added predicate as necessary, remove it or use the actual authority while retaining the justified correction.
+
+For each changed transition, derive the immediate post-state, next consumer and unaffected peer. Where exact compatibility is requested, retain the unchanged reference oracle and include compound or deterministic generated cases. Update only the affected mechanism and acceptance checks; preserve prior controls. No unrelated critique. If nothing fails, keep the revision. In chat-only mode compare the maintained before/after text; no files or agent are required.

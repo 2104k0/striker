@@ -1,0 +1,199 @@
+diff --git a/src/csv.js b/src/csv.js
+index 47afda8..2d6a303 100644
+--- a/src/csv.js
++++ b/src/csv.js
+@@ -4,6 +4,7 @@ var csv = dsv(",");
+ 
+ export var csvParse = csv.parse;
+ export var csvParseRows = csv.parseRows;
++export var csvParseRowsChunks = csv.parseRowsChunks;
+ export var csvFormat = csv.format;
+ export var csvFormatBody = csv.formatBody;
+ export var csvFormatRows = csv.formatRows;
+diff --git a/src/dsv.js b/src/dsv.js
+index 17838fb..9fc2549 100644
+--- a/src/dsv.js
++++ b/src/dsv.js
+@@ -119,6 +119,99 @@ export default function(delimiter) {
+     return rows;
+   }
+ 
++  // Incremental counterpart to parseRows. Only the current record is retained;
++  // callbacks and input pulls happen as the returned iterator is advanced.
++  function parseRowsChunks(chunks, f) {
++    return (function*() {
++      var source = chunks[Symbol.iterator](), done = false, closed = false,
++          chunk = "", offset = 0, record = "", index = 0,
++          quoted = false, fieldStart = true, pendingLF = false;
++
++      function close() {
++        if (!closed && !done && source.return) {
++          closed = true;
++          source.return();
++        }
++      }
++
++      function nextChar() {
++        while (offset >= chunk.length) {
++          if (done) return null;
++          var next = source.next();
++          if (next.done) { done = true; return null; }
++          if (typeof next.value !== "string") throw new TypeError("chunks must contain strings");
++          chunk = next.value;
++          offset = 0;
++        }
++        return chunk.charAt(offset++);
++      }
++
++      try {
++        while (true) {
++          var c = nextChar();
++          if (c === null) {
++            if (record.length) {
++              var tail = parseRows(record, f && function(row) { return f(row, index++); });
++              for (var k = 0; k < tail.length; ++k) yield tail[k];
++            }
++            return;
++          }
++          if (pendingLF) {
++            pendingLF = false;
++            if (c === "\n") continue;
++          }
++          record += c;
++          if (quoted) {
++            if (c === '"') {
++              // A doubled quote stays inside the field. The next code unit is
++              // consumed lazily, preserving arbitrary chunk boundaries.
++              var look = nextChar();
++              if (look === '"') record += look;
++              else {
++                quoted = false;
++                if (look !== null) {
++                  if (look === "\r" || look === "\n") {
++                    record += look;
++                    if (look === "\r") pendingLF = true;
++                    var rows = parseRows(record);
++                    record = ""; fieldStart = true;
++                    if (rows.length) {
++                      var out = rows[0], mapped = f ? f(out, index++) : out;
++                      if (mapped != null) yield mapped;
++                    }
++                  } else {
++                    record += look;
++                    // The source parser's post-quote code consumes exactly
++                    // one character; if that character is the delimiter, its
++                    // next token starts at a fresh field.
++                    fieldStart = look === delimiter;
++                  }
++                }
++              }
++            }
++            continue;
++          }
++          if (fieldStart && c === '"') { quoted = true; fieldStart = false; continue; }
++          if (c === delimiter) { fieldStart = true; continue; }
++          if (c === "\r" || c === "\n") {
++            if (c === "\r") pendingLF = true;
++            var completed = parseRows(record);
++            record = ""; fieldStart = true;
++            if (completed.length) {
++              var value = completed[0], result = f ? f(value, index++) : value;
++              if (result != null) yield result;
++            }
++          } else fieldStart = false;
++        }
++      } catch (error) {
++        try { close(); } catch (_) {}
++        throw error;
++      } finally {
++        if (!done) close();
++      }
++    })();
++  }
++
+   function preformatBody(rows, columns) {
+     return rows.map(function(row) {
+       return columns.map(function(column) {
+@@ -155,6 +248,7 @@ export default function(delimiter) {
+   return {
+     parse: parse,
+     parseRows: parseRows,
++    parseRowsChunks: parseRowsChunks,
+     format: format,
+     formatBody: formatBody,
+     formatRows: formatRows,
+diff --git a/src/index.js b/src/index.js
+index 0a63fff..6f24870 100644
+--- a/src/index.js
++++ b/src/index.js
+@@ -1,4 +1,4 @@
+ export {default as dsvFormat} from "./dsv.js";
+-export {csvParse, csvParseRows, csvFormat, csvFormatBody, csvFormatRows, csvFormatRow, csvFormatValue} from "./csv.js";
+-export {tsvParse, tsvParseRows, tsvFormat, tsvFormatBody, tsvFormatRows, tsvFormatRow, tsvFormatValue} from "./tsv.js";
++export {csvParse, csvParseRows, csvParseRowsChunks, csvFormat, csvFormatBody, csvFormatRows, csvFormatRow, csvFormatValue} from "./csv.js";
++export {tsvParse, tsvParseRows, tsvParseRowsChunks, tsvFormat, tsvFormatBody, tsvFormatRows, tsvFormatRow, tsvFormatValue} from "./tsv.js";
+ export {default as autoType} from "./autoType.js";
+diff --git a/src/tsv.js b/src/tsv.js
+index 38b16c2..7344fec 100644
+--- a/src/tsv.js
++++ b/src/tsv.js
+@@ -4,6 +4,7 @@ var tsv = dsv("\t");
+ 
+ export var tsvParse = tsv.parse;
+ export var tsvParseRows = tsv.parseRows;
++export var tsvParseRowsChunks = tsv.parseRowsChunks;
+ export var tsvFormat = tsv.format;
+ export var tsvFormatBody = tsv.formatBody;
+ export var tsvFormatRows = tsv.formatRows;
+diff --git a/test/chunks-test.js b/test/chunks-test.js
+new file mode 100644
+index 0000000..6abae50
+--- /dev/null
++++ b/test/chunks-test.js
+@@ -0,0 +1,46 @@
++import assert from "node:assert";
++import {it} from "vitest";
++import {dsvFormat} from "../src/index.js";
++
++it("parseRowsChunks matches parseRows for arbitrary split boundaries", () => {
++  const examples = ["", "\n", "\r\n", "a,b\r\n1,2\n", "\"new\nline\"|tail", "\"a\"x,b", "\"abc\n", "\"abc\r\n", "a,b\r\n\r", "a,\"b\"\"c\",d\n"];
++  for (const text of examples) {
++    const parser = dsvFormat(text.includes("|") ? "|" : ",");
++    const expected = parser.parseRows(text);
++    for (let i = 0; i <= text.length; ++i) {
++      assert.deepStrictEqual([...parser.parseRowsChunks([text.slice(0, i), "", text.slice(i)])], expected, `${JSON.stringify(text)} at ${i}`);
++    }
++  }
++});
++
++it("parseRowsChunks invokes callbacks on demand and closes on early return", () => {
++  const pulls = [], calls = [], closed = [];
++  const chunks = {
++    [Symbol.iterator]() {
++      let i = 0;
++      return {
++        next() { pulls.push(i); return i < 3 ? {value: ["\"new", "\nline\"|tail\n", "next|x"][i++], done: false} : {done: true}; },
++        return() { closed.push(true); return {done: true}; }
++      };
++    }
++  };
++  const iterator = dsvFormat("|").parseRowsChunks(chunks, (row, i) => { calls.push(i); return row; });
++  assert.deepStrictEqual(iterator.next().value, ["new\nline", "tail"]);
++  assert.deepStrictEqual(calls, [0]);
++  assert.deepStrictEqual(pulls, [0, 1]);
++  iterator.return();
++  assert.deepStrictEqual(pulls, [0, 1]);
++  assert.equal(closed.length, 1);
++});
++
++it("parseRowsChunks preserves callback filtering and errors", () => {
++  const seen = [];
++  assert.deepStrictEqual([...dsvFormat(",").parseRowsChunks(["a\nb\nc"], (row, i) => { seen.push(i); return i === 1 ? null : row; })], [["a"], ["c"]]);
++  assert.deepStrictEqual(seen, [0, 1, 2]);
++  const marker = new Error("callback");
++  let closed = 0;
++  const source = { [Symbol.iterator]() { return {next() { return {value: "a\n", done: false}; }, return() { ++closed; return {done: true}; }}; } };
++  const iterator = dsvFormat(",").parseRowsChunks(source, () => { throw marker; });
++  assert.throws(() => iterator.next(), error => error === marker);
++  assert.equal(closed, 1);
++});

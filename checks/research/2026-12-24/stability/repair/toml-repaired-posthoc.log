@@ -1,0 +1,5 @@
+PASS after proxy assignment
+PASS after earlier-part deletion and collision
+PASS retained nested parent
+PASS same name under another owner
+TOTAL 4/4

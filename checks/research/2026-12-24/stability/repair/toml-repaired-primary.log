@@ -1,0 +1,21 @@
+PASS plain
+PASS table
+PASS array value
+PASS inline owner
+PASS inline value
+PASS dotted owner
+PASS split owner
+PASS nested owner
+PASS quoted dotted leaf
+PASS same existing
+PASS same missing
+PASS missing
+PASS collision
+PASS old type
+PASS new type
+PASS table header
+PASS array of tables
+PASS split collision
+PASS nested collision
+PASS split no-op
+TOTAL 20/20

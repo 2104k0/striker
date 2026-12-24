@@ -1,0 +1,170 @@
+diff --git a/src/csv.js b/src/csv.js
+index 47afda8..2d6a303 100644
+--- a/src/csv.js
++++ b/src/csv.js
+@@ -4,6 +4,7 @@ var csv = dsv(",");
+ 
+ export var csvParse = csv.parse;
+ export var csvParseRows = csv.parseRows;
++export var csvParseRowsChunks = csv.parseRowsChunks;
+ export var csvFormat = csv.format;
+ export var csvFormatBody = csv.formatBody;
+ export var csvFormatRows = csv.formatRows;
+diff --git a/src/dsv.js b/src/dsv.js
+index 17838fb..5ceffbd 100644
+--- a/src/dsv.js
++++ b/src/dsv.js
+@@ -119,6 +119,76 @@ export default function(delimiter) {
+     return rows;
+   }
+ 
++  // Parse rows from a one-shot string iterable. Parsing and callbacks are lazy.
++  function parseRowsChunks(chunks, f) {
++    var source = chunks[Symbol.iterator](), chunk = "", offset = 0, ended = false, closed = false, pending = null;
++    function read() {
++      if (pending !== null) { var p = pending; pending = null; return p; }
++      while (offset >= chunk.length) {
++        if (ended) return null;
++        var next = source.next();
++        if (next.done) { ended = true; return null; }
++        if (typeof next.value !== "string") throw new TypeError("chunks must contain strings");
++        chunk = next.value; offset = 0;
++      }
++      return chunk.charAt(offset++);
++    }
++    function unread(c) { if (c !== null) pending = c; }
++    function close(error) {
++      if (!closed && !ended) {
++        closed = true;
++        if (source.return) try { source.return(); } catch (e) { if (!error) throw e; }
++      }
++    }
++    function *rows() {
++      var index = 0, eol = false, eof = false, afterDelimiter = false;
++      function token() {
++        if (eof) return EOF;
++        if (eol) { eol = false; return EOL; }
++        var c = read(), value = "";
++        if (c === null) { if (afterDelimiter) { afterDelimiter = false; eof = true; return ""; } eof = true; return EOF; }
++        afterDelimiter = false;
++        if (c === '"') {
++          var quoted = "", wasClosed = false;
++          while (true) {
++            c = read();
++            if (c === null) {
++              eof = true;
++              return quoted;
++            }
++            if (c !== '"') { quoted += c; continue; }
++            var after = read();
++            if (after === '"') { quoted += '"'; continue; }
++            wasClosed = true;
++            if (after === "\n") eol = true;
++            else if (after === "\r") { eol = true; var lf = read(); if (lf !== "\n") unread(lf); }
++            else if (after === null) eof = true;
++            return quoted;
++          }
++        }
++        while (true) {
++          if (c === delimiter) { afterDelimiter = true; return value; }
++          if (c === "\n") { eol = true; return value; }
++          if (c === "\r") { eol = true; var nextChar = read(); if (nextChar !== "\n") unread(nextChar); return value; }
++          value += c;
++          c = read();
++          if (c === null) { eof = true; return value; }
++        }
++      }
++      try {
++        var t;
++        while ((t = token()) !== EOF) {
++          var row = [];
++          while (t !== EOL && t !== EOF) { row.push(t); t = token(); }
++          if (f) { var result = f(row, index++); if (result != null) yield result; }
++          else yield row;
++        }
++      } catch (error) { close(error); throw error; }
++      finally { if (!ended) close(); }
++    }
++    return rows();
++  }
++
+   function preformatBody(rows, columns) {
+     return rows.map(function(row) {
+       return columns.map(function(column) {
+@@ -155,6 +225,7 @@ export default function(delimiter) {
+   return {
+     parse: parse,
+     parseRows: parseRows,
++    parseRowsChunks: parseRowsChunks,
+     format: format,
+     formatBody: formatBody,
+     formatRows: formatRows,
+diff --git a/src/index.js b/src/index.js
+index 0a63fff..6f24870 100644
+--- a/src/index.js
++++ b/src/index.js
+@@ -1,4 +1,4 @@
+ export {default as dsvFormat} from "./dsv.js";
+-export {csvParse, csvParseRows, csvFormat, csvFormatBody, csvFormatRows, csvFormatRow, csvFormatValue} from "./csv.js";
+-export {tsvParse, tsvParseRows, tsvFormat, tsvFormatBody, tsvFormatRows, tsvFormatRow, tsvFormatValue} from "./tsv.js";
++export {csvParse, csvParseRows, csvParseRowsChunks, csvFormat, csvFormatBody, csvFormatRows, csvFormatRow, csvFormatValue} from "./csv.js";
++export {tsvParse, tsvParseRows, tsvParseRowsChunks, tsvFormat, tsvFormatBody, tsvFormatRows, tsvFormatRow, tsvFormatValue} from "./tsv.js";
+ export {default as autoType} from "./autoType.js";
+diff --git a/src/tsv.js b/src/tsv.js
+index 38b16c2..7344fec 100644
+--- a/src/tsv.js
++++ b/src/tsv.js
+@@ -4,6 +4,7 @@ var tsv = dsv("\t");
+ 
+ export var tsvParse = tsv.parse;
+ export var tsvParseRows = tsv.parseRows;
++export var tsvParseRowsChunks = tsv.parseRowsChunks;
+ export var tsvFormat = tsv.format;
+ export var tsvFormatBody = tsv.formatBody;
+ export var tsvFormatRows = tsv.formatRows;
+diff --git a/test/chunks-node-test.js b/test/chunks-node-test.js
+new file mode 100644
+index 0000000..0735360
+--- /dev/null
++++ b/test/chunks-node-test.js
+@@ -0,0 +1,40 @@
++import test from "node:test";
++import assert from "node:assert/strict";
++import dsv from "../src/dsv.js";
++import {csvParseRowsChunks, tsvParseRowsChunks} from "../src/index.js";
++
++function check(text, pieces, delimiter = ",") {
++  assert.deepEqual([...dsv(delimiter).parseRowsChunks(pieces)], dsv(delimiter).parseRows(text));
++}
++
++test("chunk boundaries preserve parseRows output", () => {
++  for (const text of ["", "a,b", "a,b\n", "a,b\r\n", "a,", "\n", "\n\n", "\n\r", '"a,b",c', '"x\ny",z', '"a"x,b', '"a""b",c', '"abc', "a\rb", "a\r\nb"]) {
++    check(text, [text]);
++    for (let i = 0; i <= text.length; ++i) check(text, [text.slice(0, i), "", text.slice(i)]);
++  }
++  check('"new\nline"|tail', ['"new', '\nline"|tail'], "|");
++});
++
++test("named exports work", () => {
++  assert.deepEqual([...csvParseRowsChunks(["a,b\n"])], [["a", "b"]]);
++  assert.deepEqual([...tsvParseRowsChunks(["a\tb"])], [["a", "b"]]);
++});
++
++test("pull and callback are lazy; early return closes source", () => {
++  let pulls = 0, returns = 0, calls = [];
++  const source = { [Symbol.iterator]() { return { next() { ++pulls; return pulls === 1 ? {value: 'a,b\\nnext,c', done: false} : {done: true}; }, return() { ++returns; return {done: true}; } }; } };
++  const rows = dsv(",").parseRowsChunks(source, (row, i) => { calls.push(i); return row; });
++  assert.deepEqual(rows.next().value, ["a", "b\\nnext", "c"]);
++  assert.deepEqual(calls, [0]);
++  rows.return();
++  assert.equal(returns, 1);
++});
++
++test("callback errors propagate and close source", () => {
++  let returns = 0;
++  const error = new Error("callback");
++  const source = { [Symbol.iterator]() { return { next() { return {value: "x", done: false}; }, return() { ++returns; return {done: true}; } }; } };
++  const rows = dsv(",").parseRowsChunks(source, () => { throw error; });
++  assert.throws(() => rows.next(), e => e === error);
++  assert.equal(returns, 1);
++});

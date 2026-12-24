@@ -1,0 +1,20 @@
+PASS null document unchanged
+PASS empty (0)
+PASS null output
+PASS scalar root and unused scalar (1)
+PASS parsed aliases and self-cycle (3)
+PASS mapping keys and values, sharing and cycle, invalid unreachable ignored (4)
+PASS zero reachable reference unchanged
+PASS negative reachable reference unchanged
+PASS huge reachable reference unchanged
+PASS out-of-range reachable reference unchanged
+PASS invalid reachable node kind unchanged
+PASS invalid mapping key unchanged
+PASS invalid mapping value unchanged
+PASS repeat count (4)
+PASS document and nested edges unchanged
+PASS deep cyclic graph (30000)
+ALLOCATION_SITES 2
+PASS every observed allocation failure preserves output
+PASS high fan-in counts shared node once (2)
+TOTAL 18/18

@@ -1,0 +1,15 @@
+Direct pinned stock csvParseRows calls:
+"\"abc\r\n" [["abc\r"]]
+"\"abc\n" [["abc\n"]]
+"\"abc\r" [["abc\r"]]
+"\"\r\n" [["\r"]]
+"\"\n" [["\n"]]
+A global pre-trim would lose raw suffix characters; observations confirm the Q1 plan's discriminating malformed quote cases. Not an implementation result.
+
+Post-hoc minimized mismatch in completed anonymous X implementation (not the frozen gate):
+Enumerated strings over [a, comma, quote, CR, LF], lengths 5 to 8, using one-character chunks. First mismatch after 10,691 cases, length 6.
+Input JSON: "\"\"a\"\ra"
+Chunks JSON: ["\"","\"","a","\"","\r","a"]
+Stock output: [["","\ra"]]
+X output: [["","\r"],["a"]]
+The permissive tokenizer consumes the character after its closing quote as a separator even when it is not one, changing where the next field begins. An independently implemented record scanner disagrees with that malformed-field transition. This is a concrete parser parity defect, not a judgment of scores; primary random differential failures already established it.

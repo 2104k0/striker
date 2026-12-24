@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="695" viewBox="0 0 1100 695"><rect width="100%" height="100%" fill="#fff"/>
+<text x="54" y="58" font-family="DejaVu Sans,Arial,sans-serif" font-size="27" fill="#171b1f" font-weight="bold" text-anchor="start">STRIKER  /  INDEPENDENT EXECUTION</text>
+<text x="54" y="88" font-family="DejaVu Sans,Arial,sans-serif" font-size="16" fill="#50575c" font-weight="normal" text-anchor="start">Six isolated Luna High implementations · identical frozen acceptance gates</text>
+<line x1="54" y1="106" x2="1046" y2="106" stroke="#171b1f" stroke-width="2"/>
+<line x1="520.0" y1="138" x2="520.0" y2="555" stroke="#d7dce0" stroke-width="1"/>
+<text x="520.0" y="127" font-family="DejaVu Sans,Arial,sans-serif" font-size="15" fill="#535c63" font-weight="normal" text-anchor="middle">0%</text>
+<line x1="609.0" y1="138" x2="609.0" y2="555" stroke="#d7dce0" stroke-width="1"/>
+<text x="609.0" y="127" font-family="DejaVu Sans,Arial,sans-serif" font-size="15" fill="#535c63" font-weight="normal" text-anchor="middle">20%</text>
+<line x1="698.0" y1="138" x2="698.0" y2="555" stroke="#d7dce0" stroke-width="1"/>
+<text x="698.0" y="127" font-family="DejaVu Sans,Arial,sans-serif" font-size="15" fill="#535c63" font-weight="normal" text-anchor="middle">40%</text>
+<line x1="787.0" y1="138" x2="787.0" y2="555" stroke="#d7dce0" stroke-width="1"/>
+<text x="787.0" y="127" font-family="DejaVu Sans,Arial,sans-serif" font-size="15" fill="#535c63" font-weight="normal" text-anchor="middle">60%</text>
+<line x1="876.0" y1="138" x2="876.0" y2="555" stroke="#d7dce0" stroke-width="1"/>
+<text x="876.0" y="127" font-family="DejaVu Sans,Arial,sans-serif" font-size="15" fill="#535c63" font-weight="normal" text-anchor="middle">80%</text>
+<line x1="965.0" y1="138" x2="965.0" y2="555" stroke="#d7dce0" stroke-width="1"/>
+<text x="965.0" y="127" font-family="DejaVu Sans,Arial,sans-serif" font-size="15" fill="#535c63" font-weight="normal" text-anchor="middle">100%</text>
+<text x="1035" y="127" font-family="DejaVu Sans,Arial,sans-serif" font-size="15" fill="#535c63" font-weight="normal" text-anchor="end">Δ pp</text>
+<circle cx="54" cy="583" r="7" fill="#fff" stroke="#171b1f" stroke-width="2"/>
+<text x="73" y="589" font-family="DejaVu Sans,Arial,sans-serif" font-size="16" fill="#171b1f" font-weight="normal" text-anchor="start">U: current Striker</text>
+<circle cx="296" cy="583" r="7" fill="#171b1f" stroke="#171b1f" stroke-width="2"/>
+<text x="316" y="589" font-family="DejaVu Sans,Arial,sans-serif" font-size="16" fill="#171b1f" font-weight="normal" text-anchor="start">Q: U + focused closure</text>
+<text x="54" y="174" font-family="DejaVu Sans,Arial,sans-serif" font-size="20" fill="#171b1f" font-weight="bold" text-anchor="start">libyaml</text>
+<text x="54" y="199" font-family="DejaVu Sans,Arial,sans-serif" font-size="15" fill="#535c63" font-weight="normal" text-anchor="start">Independent gate groups</text>
+<text x="265" y="185" font-family="DejaVu Sans,Arial,sans-serif" font-size="18" fill="#171b1f" font-weight="bold" text-anchor="start">18/18 → 18/18</text>
+<line x1="965.0" y1="178" x2="965.0" y2="178" stroke="#171b1f" stroke-width="3"/>
+<circle cx="965.0" cy="178" r="7" fill="#fff" stroke="#171b1f" stroke-width="2"/>
+<circle cx="965.0" cy="187" r="7" fill="#171b1f" stroke="#171b1f" stroke-width="2"/>
+<text x="1035" y="185" font-family="DejaVu Sans,Arial,sans-serif" font-size="17" fill="#171b1f" font-weight="bold" text-anchor="end">+0.0</text>
+<line x1="54" y1="218" x2="1046" y2="218" stroke="#b9c0c6" stroke-width="1"/>
+<text x="54" y="259" font-family="DejaVu Sans,Arial,sans-serif" font-size="20" fill="#171b1f" font-weight="bold" text-anchor="start">tomlkit</text>
+<text x="54" y="284" font-family="DejaVu Sans,Arial,sans-serif" font-size="15" fill="#535c63" font-weight="normal" text-anchor="start">Independent gate groups</text>
+<text x="265" y="270" font-family="DejaVu Sans,Arial,sans-serif" font-size="18" fill="#171b1f" font-weight="bold" text-anchor="start">18/20 → 20/20</text>
+<line x1="920.5" y1="263" x2="965.0" y2="263" stroke="#171b1f" stroke-width="3"/>
+<circle cx="920.5" cy="263" r="7" fill="#fff" stroke="#171b1f" stroke-width="2"/>
+<circle cx="965.0" cy="263" r="7" fill="#171b1f" stroke="#171b1f" stroke-width="2"/>
+<text x="1035" y="270" font-family="DejaVu Sans,Arial,sans-serif" font-size="17" fill="#171b1f" font-weight="bold" text-anchor="end">+10.0</text>
+<line x1="54" y1="303" x2="1046" y2="303" stroke="#b9c0c6" stroke-width="1"/>
+<text x="54" y="344" font-family="DejaVu Sans,Arial,sans-serif" font-size="20" fill="#171b1f" font-weight="bold" text-anchor="start">d3-dsv</text>
+<text x="54" y="369" font-family="DejaVu Sans,Arial,sans-serif" font-size="15" fill="#535c63" font-weight="normal" text-anchor="start">Independent gate groups</text>
+<text x="265" y="355" font-family="DejaVu Sans,Arial,sans-serif" font-size="18" fill="#171b1f" font-weight="bold" text-anchor="start">9/14 → 13/14</text>
+<line x1="806.0714285714287" y1="348" x2="933.2142857142858" y2="348" stroke="#171b1f" stroke-width="3"/>
+<circle cx="806.0714285714287" cy="348" r="7" fill="#fff" stroke="#171b1f" stroke-width="2"/>
+<circle cx="933.2142857142858" cy="348" r="7" fill="#171b1f" stroke="#171b1f" stroke-width="2"/>
+<text x="1035" y="355" font-family="DejaVu Sans,Arial,sans-serif" font-size="17" fill="#171b1f" font-weight="bold" text-anchor="end">+28.6</text>
+<line x1="54" y1="388" x2="1046" y2="388" stroke="#b9c0c6" stroke-width="1"/>
+<text x="54" y="429" font-family="DejaVu Sans,Arial,sans-serif" font-size="20" fill="#171b1f" font-weight="bold" text-anchor="start">d3-dsv</text>
+<text x="54" y="454" font-family="DejaVu Sans,Arial,sans-serif" font-size="15" fill="#535c63" font-weight="normal" text-anchor="start">Short partitions</text>
+<text x="265" y="440" font-family="DejaVu Sans,Arial,sans-serif" font-size="18" fill="#171b1f" font-weight="bold" text-anchor="start">5615/5795 → 5795/5795</text>
+<line x1="951.1777394305436" y1="433" x2="965.0" y2="433" stroke="#171b1f" stroke-width="3"/>
+<circle cx="951.1777394305436" cy="433" r="7" fill="#fff" stroke="#171b1f" stroke-width="2"/>
+<circle cx="965.0" cy="433" r="7" fill="#171b1f" stroke="#171b1f" stroke-width="2"/>
+<text x="1035" y="440" font-family="DejaVu Sans,Arial,sans-serif" font-size="17" fill="#171b1f" font-weight="bold" text-anchor="end">+3.1</text>
+<text x="54" y="514" font-family="DejaVu Sans,Arial,sans-serif" font-size="20" fill="#171b1f" font-weight="bold" text-anchor="start">d3-dsv</text>
+<text x="54" y="539" font-family="DejaVu Sans,Arial,sans-serif" font-size="15" fill="#535c63" font-weight="normal" text-anchor="start">Long random input</text>
+<text x="265" y="525" font-family="DejaVu Sans,Arial,sans-serif" font-size="18" fill="#171b1f" font-weight="bold" text-anchor="start">190/200 → 161/200</text>
+<line x1="878.225" y1="518" x2="942.75" y2="518" stroke="#171b1f" stroke-width="3"/>
+<circle cx="942.75" cy="518" r="7" fill="#fff" stroke="#171b1f" stroke-width="2"/>
+<circle cx="878.225" cy="518" r="7" fill="#171b1f" stroke="#171b1f" stroke-width="2"/>
+<text x="1035" y="525" font-family="DejaVu Sans,Arial,sans-serif" font-size="17" fill="#171b1f" font-weight="bold" text-anchor="end">-14.5</text>
+<line x1="54" y1="610" x2="1046" y2="610" stroke="#171b1f" stroke-width="2"/>
+<text x="54" y="642" font-family="DejaVu Sans,Arial,sans-serif" font-size="18" fill="#171b1f" font-weight="bold" text-anchor="start">TOMLKit improves; d3-dsv trades short-input correctness for random-input failures.</text>
+<text x="54" y="668" font-family="DejaVu Sans,Arial,sans-serif" font-size="15" fill="#50575c" font-weight="normal" text-anchor="start">DSV partitions are diagnostics within gate groups, not additional independent tasks.</text>
+</svg>

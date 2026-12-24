@@ -1,0 +1,23 @@
+PASS plain
+PASS table
+PASS array value
+PASS inline owner
+PASS inline value
+FAIL dotted owner AssertionError ('x .new   = 3 # comment\nx.other = 4\n', 'x . new   = 3 # comment\nx.other = 4\n')
+PASS split owner
+PASS nested owner
+FAIL quoted dotted leaf AssertionError x ."new.key"   = 3 # keep
+x.other = 4
+
+PASS same existing
+PASS same missing
+PASS missing
+PASS collision
+PASS old type
+PASS new type
+PASS table header
+PASS array of tables
+PASS split collision
+PASS nested collision
+PASS split no-op
+TOTAL 18/20

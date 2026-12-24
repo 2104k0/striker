@@ -1,0 +1,1 @@
+The ordinary planner delivered the full plan in its final message; coordinator saved the text without editorial changes.

@@ -1,0 +1,15 @@
+PASS public exports
+FAIL all small partitions 5615/5795 [[["\"\"a"],"AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n"],[["\"","\"a"],"AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n"],[["\"\"","a"],"AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n"]]
+FAIL deterministic random partitions 190/200 [[["\n,,\"","","\r\"\",\r,","a,\",\r","\"\"\r,a\"a,","","\naa\"\"","\n\r,\"\",,","\",\"\"a","\r\n\r\r","aa\r\r,\"",",a\na,\r","\ra\"\r\r\r","",",\n\r","aaa\na\"a\n",",,",",\n,\n","\"\n\n","\r,,\"\"","\n\",",""],"AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n... S"],[["a","\"a,","\r\",","a,\n,\n\na","a,\"\"\r","\"a\r,","\r\n\n\"",",aa\n\n\"\"\"","\"\r\"a\"\n\r","",",a,\n\n\r\r","\r\n,,\"\"\r","\"a,\"a","\n\n\n","a,\n,\r\n","a\"","","\r\r,a\"a","\n",",\n","","\r\n\r,\r\"\n","\r","\n"],"AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n... S"],[[",a\n,","","\n,aa,a\"","\",","\n\n,\n\n","\ra\n\ra\"","",",a,\r\"","",",","a,,a","","aa\na\n\na\r","\na","","\",\ra\"\n\r","\n\",\r","\ra\n,\",\r","","a\"\"aa,aa","\r","","\"a",",\r\n\na\"","","aaa\na,\r","\"a\r\n"],"AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n... S"]]
+FAIL empty chunks at boundaries 5615/5795 [[["","\"\"a",""],"AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n"],[["","\"","","\"a",""],"AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n"],[["","\"\"","","a",""],"AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n"]]
+FAIL TSV separator 5615/5795 [[["\"\"a"],"AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n"],[["\"","\"a"],"AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n"],[["\"\"","a"],"AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n"]]
+FAIL custom separator 5615/5795 [[["\"\"a"],"AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n"],[["\"","\"a"],"AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n"],[["\"\"","a"],"AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n"]]
+PASS callback values and raw indices
+PASS lazy first row and early closure
+PASS consumer break closes source
+PASS callback exception closes source and propagates
+PASS input exception closes source and propagates
+PASS many records streamed with bounded pull count
+PASS wide field split across chunks
+PASS legacy parse/format remain unchanged
+TOTAL 9/14

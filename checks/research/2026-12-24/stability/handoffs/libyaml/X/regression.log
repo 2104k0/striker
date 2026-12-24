@@ -1,0 +1,13 @@
+Test project <build>
+    Start 1: version
+1/4 Test #1: version ..........................   Passed    0.00 sec
+    Start 2: reader
+2/4 Test #2: reader ...........................   Passed    0.01 sec
+    Start 3: nesting
+3/4 Test #3: nesting ..........................   Passed    0.03 sec
+    Start 4: document
+4/4 Test #4: document .........................   Passed    0.01 sec
+
+100% tests passed out of 4
+
+Total Test time (real) =   0.05 sec

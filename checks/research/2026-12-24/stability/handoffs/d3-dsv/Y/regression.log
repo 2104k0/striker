@@ -1,0 +1,826 @@
+TAP version 13
+# Subtest: autoType(object) mutates in-place
+ok 1 - autoType(object) mutates in-place
+  ---
+  duration_ms: 1.889715
+  type: 'test'
+  ...
+# Subtest: autoType(object) detects numbers
+ok 2 - autoType(object) detects numbers
+  ---
+  duration_ms: 0.28989
+  type: 'test'
+  ...
+# Subtest: autoType(object) detects NaN
+ok 3 - autoType(object) detects NaN
+  ---
+  duration_ms: 0.182631
+  type: 'test'
+  ...
+# Subtest: autoType(object) detects dates
+ok 4 - autoType(object) detects dates
+  ---
+  duration_ms: 0.480954
+  type: 'test'
+  ...
+# Subtest: autoType(object) detects extended years
+ok 5 - autoType(object) detects extended years
+  ---
+  duration_ms: 0.207938
+  type: 'test'
+  ...
+# Subtest: autoType(object) detects date-times
+ok 6 - autoType(object) detects date-times
+  ---
+  duration_ms: 0.32999
+  type: 'test'
+  ...
+# Subtest: autoType(object) detects booleans
+ok 7 - autoType(object) detects booleans
+  ---
+  duration_ms: 0.204744
+  type: 'test'
+  ...
+# Subtest: autoType(object) detects null
+ok 8 - autoType(object) detects null
+  ---
+  duration_ms: 0.160649
+  type: 'test'
+  ...
+# Subtest: autoType(object) detects strings
+ok 9 - autoType(object) detects strings
+  ---
+  duration_ms: 0.347906
+  type: 'test'
+  ...
+# Subtest: autoType(object) ignores leading and trailing whitespace
+ok 10 - autoType(object) ignores leading and trailing whitespace
+  ---
+  duration_ms: 0.443729
+  type: 'test'
+  ...
+# Subtest: autoType(array) mutates in-place
+ok 11 - autoType(array) mutates in-place
+  ---
+  duration_ms: 0.233797
+  type: 'test'
+  ...
+# Subtest: autoType(array) can take an array
+ok 12 - autoType(array) can take an array
+  ---
+  duration_ms: 0.17528
+  type: 'test'
+  ...
+# Subtest: csvParse(string) returns the expected objects
+ok 13 - csvParse(string) returns the expected objects
+  ---
+  duration_ms: 2.575712
+  type: 'test'
+  ...
+# Subtest: csvParse(string) does not strip whitespace
+ok 14 - csvParse(string) does not strip whitespace
+  ---
+  duration_ms: 0.241739
+  type: 'test'
+  ...
+# Subtest: csvParse(string) treats empty fields as the empty string
+ok 15 - csvParse(string) treats empty fields as the empty string
+  ---
+  duration_ms: 0.686995
+  type: 'test'
+  ...
+# Subtest: csvParse(string) treats a trailing empty field as the empty string
+ok 16 - csvParse(string) treats a trailing empty field as the empty string
+  ---
+  duration_ms: 0.213627
+  type: 'test'
+  ...
+# Subtest: csvParse(string) treats a trailing empty field on the last line as the empty string
+ok 17 - csvParse(string) treats a trailing empty field on the last line as the empty string
+  ---
+  duration_ms: 0.184083
+  type: 'test'
+  ...
+# Subtest: csvParse(string) treats quoted empty strings as the empty string
+ok 18 - csvParse(string) treats quoted empty strings as the empty string
+  ---
+  duration_ms: 0.230452
+  type: 'test'
+  ...
+# Subtest: csvParse(string) allows the last field to have unterminated quotes
+ok 19 - csvParse(string) allows the last field to have unterminated quotes
+  ---
+  duration_ms: 1.089376
+  type: 'test'
+  ...
+# Subtest: csvParse(string) ignores a blank last line
+ok 20 - csvParse(string) ignores a blank last line
+  ---
+  duration_ms: 0.17557
+  type: 'test'
+  ...
+# Subtest: csvParse(string) treats a blank non-last line as a single-column empty string
+ok 21 - csvParse(string) treats a blank non-last line as a single-column empty string
+  ---
+  duration_ms: 0.231463
+  type: 'test'
+  ...
+# Subtest: csvParse(string) returns empty strings for missing columns
+ok 22 - csvParse(string) returns empty strings for missing columns
+  ---
+  duration_ms: 0.340125
+  type: 'test'
+  ...
+# Subtest: csvParse(string) does not ignore a whitespace-only last line
+ok 23 - csvParse(string) does not ignore a whitespace-only last line
+  ---
+  duration_ms: 0.232185
+  type: 'test'
+  ...
+# Subtest: csvParse(string) parses quoted values
+ok 24 - csvParse(string) parses quoted values
+  ---
+  duration_ms: 0.154359
+  type: 'test'
+  ...
+# Subtest: csvParse(string) parses quoted values with quotes
+ok 25 - csvParse(string) parses quoted values with quotes
+  ---
+  duration_ms: 0.200768
+  type: 'test'
+  ...
+# Subtest: csvParse(string) parses quoted values with newlines
+ok 26 - csvParse(string) parses quoted values with newlines
+  ---
+  duration_ms: 0.305554
+  type: 'test'
+  ...
+# Subtest: csvParse(string) observes Unix, Mac and DOS newlines
+ok 27 - csvParse(string) observes Unix, Mac and DOS newlines
+  ---
+  duration_ms: 0.327706
+  type: 'test'
+  ...
+# Subtest: csvParse(string) returns columns in the input order
+ok 28 - csvParse(string) returns columns in the input order
+  ---
+  duration_ms: 0.221569
+  type: 'test'
+  ...
+# Subtest: csvParse(string) passes the csv-spectrum test suite
+ok 29 - csvParse(string) passes the csv-spectrum test suite # SKIP
+  ---
+  duration_ms: 0.051286
+  type: 'test'
+  ...
+# Subtest: csvParse(string, row) returns the expected converted objects
+ok 30 - csvParse(string, row) returns the expected converted objects
+  ---
+  duration_ms: 0.252745
+  type: 'test'
+  ...
+# Subtest: csvParse(string, row) skips rows if row returns null or undefined
+ok 31 - csvParse(string, row) skips rows if row returns null or undefined
+  ---
+  duration_ms: 0.207178
+  type: 'test'
+  ...
+# Subtest: csvParse(string, row) calls row(d, i) for each row d, in order
+ok 32 - csvParse(string, row) calls row(d, i) for each row d, in order
+  ---
+  duration_ms: 0.329318
+  type: 'test'
+  ...
+# Subtest: csvParseRows(string) returns the expected array of array of string
+ok 33 - csvParseRows(string) returns the expected array of array of string
+  ---
+  duration_ms: 0.083043
+  type: 'test'
+  ...
+# Subtest: csvParseRows(string) does not strip whitespace
+ok 34 - csvParseRows(string) does not strip whitespace
+  ---
+  duration_ms: 0.055332
+  type: 'test'
+  ...
+# Subtest: csvParseRows(string) treats empty fields as the empty string
+ok 35 - csvParseRows(string) treats empty fields as the empty string
+  ---
+  duration_ms: 0.051487
+  type: 'test'
+  ...
+# Subtest: csvParseRows(string) treats a trailing empty field as the empty string
+ok 36 - csvParseRows(string) treats a trailing empty field as the empty string
+  ---
+  duration_ms: 0.048041
+  type: 'test'
+  ...
+# Subtest: csvParseRows(string) treats a trailing empty field on the last line as the empty string
+ok 37 - csvParseRows(string) treats a trailing empty field on the last line as the empty string
+  ---
+  duration_ms: 0.089193
+  type: 'test'
+  ...
+# Subtest: csvParseRows(string) treats quoted empty strings as the empty string
+ok 38 - csvParseRows(string) treats quoted empty strings as the empty string
+  ---
+  duration_ms: 0.088151
+  type: 'test'
+  ...
+# Subtest: csvParseRows(string) allows the last field to have unterminated quotes
+ok 39 - csvParseRows(string) allows the last field to have unterminated quotes
+  ---
+  duration_ms: 0.056964
+  type: 'test'
+  ...
+# Subtest: csvParseRows(string) ignores a blank last line
+ok 40 - csvParseRows(string) ignores a blank last line
+  ---
+  duration_ms: 0.044116
+  type: 'test'
+  ...
+# Subtest: csvParseRows(string) treats a blank non-last line as a single-column empty string
+ok 41 - csvParseRows(string) treats a blank non-last line as a single-column empty string
+  ---
+  duration_ms: 0.052237
+  type: 'test'
+  ...
+# Subtest: csvParseRows(string) can return rows of varying length
+ok 42 - csvParseRows(string) can return rows of varying length
+  ---
+  duration_ms: 0.046689
+  type: 'test'
+  ...
+# Subtest: csvParseRows(string) does not ignore a whitespace-only last line
+ok 43 - csvParseRows(string) does not ignore a whitespace-only last line
+  ---
+  duration_ms: 0.120028
+  type: 'test'
+  ...
+# Subtest: csvParseRows(string) parses quoted values
+ok 44 - csvParseRows(string) parses quoted values
+  ---
+  duration_ms: 0.099919
+  type: 'test'
+  ...
+# Subtest: csvParseRows(string) parses quoted values with quotes
+ok 45 - csvParseRows(string) parses quoted values with quotes
+  ---
+  duration_ms: 0.098816
+  type: 'test'
+  ...
+# Subtest: csvParseRows(string) parses quoted values with newlines
+ok 46 - csvParseRows(string) parses quoted values with newlines
+  ---
+  duration_ms: 0.114319
+  type: 'test'
+  ...
+# Subtest: csvParseRows(string) parses Unix, Mac and DOS newlines
+ok 47 - csvParseRows(string) parses Unix, Mac and DOS newlines
+  ---
+  duration_ms: 0.143593
+  type: 'test'
+  ...
+# Subtest: csvParseRows("") returns the empty array
+ok 48 - csvParseRows("") returns the empty array
+  ---
+  duration_ms: 0.123433
+  type: 'test'
+  ...
+# Subtest: csvParseRows("\\n") returns an array of one empty string
+ok 49 - csvParseRows("\\n") returns an array of one empty string
+  ---
+  duration_ms: 0.109282
+  type: 'test'
+  ...
+# Subtest: csvParseRows("\\n\\n") returns an array of two empty strings
+ok 50 - csvParseRows("\\n\\n") returns an array of two empty strings
+  ---
+  duration_ms: 0.15488
+  type: 'test'
+  ...
+# Subtest: csvParseRows(string, row) returns the expected converted array of array of string
+ok 51 - csvParseRows(string, row) returns the expected converted array of array of string
+  ---
+  duration_ms: 0.244493
+  type: 'test'
+  ...
+# Subtest: csvParseRows(string, row) skips rows if row returns null or undefined
+ok 52 - csvParseRows(string, row) skips rows if row returns null or undefined
+  ---
+  duration_ms: 0.126507
+  type: 'test'
+  ...
+# Subtest: csvParseRows(string, row) invokes row(d, i) for each row d, in order
+ok 53 - csvParseRows(string, row) invokes row(d, i) for each row d, in order
+  ---
+  duration_ms: 0.149392
+  type: 'test'
+  ...
+# Subtest: csvFormat(array) takes an array of objects as input
+ok 54 - csvFormat(array) takes an array of objects as input
+  ---
+  duration_ms: 0.335168
+  type: 'test'
+  ...
+# Subtest: csvFormat(array) converts dates to ISO 8601
+ok 55 - csvFormat(array) converts dates to ISO 8601
+  ---
+  duration_ms: 0.327326
+  type: 'test'
+  ...
+# Subtest: csvFormat(array) escapes field names and values containing delimiters
+ok 56 - csvFormat(array) escapes field names and values containing delimiters
+  ---
+  duration_ms: 0.120319
+  type: 'test'
+  ...
+# Subtest: csvFormat(array) computes the union of all fields
+ok 57 - csvFormat(array) computes the union of all fields
+  ---
+  duration_ms: 0.104405
+  type: 'test'
+  ...
+# Subtest: csvFormat(array) orders fields by first-seen
+ok 58 - csvFormat(array) orders fields by first-seen
+  ---
+  duration_ms: 0.090514
+  type: 'test'
+  ...
+# Subtest: csvFormat(array, columns) observes the specified array of column names
+ok 59 - csvFormat(array, columns) observes the specified array of column names
+  ---
+  duration_ms: 0.151525
+  type: 'test'
+  ...
+# Subtest: csvFormat(array, columns) coerces column names to strings
+ok 60 - csvFormat(array, columns) coerces column names to strings
+  ---
+  duration_ms: 0.118766
+  type: 'test'
+  ...
+# Subtest: csvFormat(array, columns) coerces field values to strings
+ok 61 - csvFormat(array, columns) coerces field values to strings
+  ---
+  duration_ms: 0.098456
+  type: 'test'
+  ...
+# Subtest: csvFormatBody(array) omits the header row
+ok 62 - csvFormatBody(array) omits the header row
+  ---
+  duration_ms: 0.14152
+  type: 'test'
+  ...
+# Subtest: csvFormatBody(array, columns) omits the header row
+ok 63 - csvFormatBody(array, columns) omits the header row
+  ---
+  duration_ms: 0.116563
+  type: 'test'
+  ...
+# Subtest: csvFormatRows(array) takes an array of array of string as input
+ok 64 - csvFormatRows(array) takes an array of array of string as input
+  ---
+  duration_ms: 0.130884
+  type: 'test'
+  ...
+# Subtest: csvFormatRows(array) separates lines using Unix newline
+ok 65 - csvFormatRows(array) separates lines using Unix newline
+  ---
+  duration_ms: 0.103514
+  type: 'test'
+  ...
+# Subtest: csvFormatRows(array) converts dates to ISO 8601
+ok 66 - csvFormatRows(array) converts dates to ISO 8601
+  ---
+  duration_ms: 0.18896
+  type: 'test'
+  ...
+# Subtest: csvFormatRows(array) does not strip whitespace
+ok 67 - csvFormatRows(array) does not strip whitespace
+  ---
+  duration_ms: 0.11424
+  type: 'test'
+  ...
+# Subtest: csvFormatRows(array) does not quote simple values
+ok 68 - csvFormatRows(array) does not quote simple values
+  ---
+  duration_ms: 0.089833
+  type: 'test'
+  ...
+# Subtest: csvFormatRows(array) escapes double quotes
+ok 69 - csvFormatRows(array) escapes double quotes
+  ---
+  duration_ms: 0.063123
+  type: 'test'
+  ...
+# Subtest: csvFormatRows(array) escapes Unix newlines
+ok 70 - csvFormatRows(array) escapes Unix newlines
+  ---
+  duration_ms: 0.046079
+  type: 'test'
+  ...
+# Subtest: csvFormatRows(array) escapes Windows newlines
+ok 71 - csvFormatRows(array) escapes Windows newlines
+  ---
+  duration_ms: 0.156883
+  type: 'test'
+  ...
+# Subtest: csvFormatRows(array) escapes values containing delimiters
+ok 72 - csvFormatRows(array) escapes values containing delimiters
+  ---
+  duration_ms: 0.057365
+  type: 'test'
+  ...
+# Subtest: csvFormatRow(array) takes a single array of string as input
+ok 73 - csvFormatRow(array) takes a single array of string as input
+  ---
+  duration_ms: 0.043264
+  type: 'test'
+  ...
+# Subtest: dsv("|").parse(string) returns the expected objects
+ok 74 - dsv("|").parse(string) returns the expected objects
+  ---
+  duration_ms: 2.730161
+  type: 'test'
+  ...
+# Subtest: dsv("|").parse(string) does not strip whitespace
+ok 75 - dsv("|").parse(string) does not strip whitespace
+  ---
+  duration_ms: 0.267187
+  type: 'test'
+  ...
+# Subtest: dsv("|").parse(string) parses quoted values
+ok 76 - dsv("|").parse(string) parses quoted values
+  ---
+  duration_ms: 0.192416
+  type: 'test'
+  ...
+# Subtest: dsv("|").parse(string) parses quoted values with quotes
+ok 77 - dsv("|").parse(string) parses quoted values with quotes
+  ---
+  duration_ms: 0.158195
+  type: 'test'
+  ...
+# Subtest: dsv("|").parse(string) parses quoted values with newlines
+ok 78 - dsv("|").parse(string) parses quoted values with newlines
+  ---
+  duration_ms: 0.310741
+  type: 'test'
+  ...
+# Subtest: dsv("|").parse(string) observes Unix, Mac and DOS newlines
+ok 79 - dsv("|").parse(string) observes Unix, Mac and DOS newlines
+  ---
+  duration_ms: 0.218504
+  type: 'test'
+  ...
+# Subtest: dsv("|").parse(string, row) returns the expected converted objects
+ok 80 - dsv("|").parse(string, row) returns the expected converted objects
+  ---
+  duration_ms: 0.270521
+  type: 'test'
+  ...
+# Subtest: dsv("|").parse(string, row) skips rows if row returns null or undefined
+ok 81 - dsv("|").parse(string, row) skips rows if row returns null or undefined
+  ---
+  duration_ms: 0.388387
+  type: 'test'
+  ...
+# Subtest: dsv("|").parse(string, row) invokes row(d, i, columns) for each row d, in order
+ok 82 - dsv("|").parse(string, row) invokes row(d, i, columns) for each row d, in order
+  ---
+  duration_ms: 0.240677
+  type: 'test'
+  ...
+# Subtest: dsv("|").parseRows(string) returns the expected array of array of string
+ok 83 - dsv("|").parseRows(string) returns the expected array of array of string
+  ---
+  duration_ms: 0.189822
+  type: 'test'
+  ...
+# Subtest: dsv("|").parseRows(string) parses quoted values
+ok 84 - dsv("|").parseRows(string) parses quoted values
+  ---
+  duration_ms: 0.160268
+  type: 'test'
+  ...
+# Subtest: dsv("|").parseRows(string) parses quoted values with quotes
+ok 85 - dsv("|").parseRows(string) parses quoted values with quotes
+  ---
+  duration_ms: 0.091085
+  type: 'test'
+  ...
+# Subtest: dsv("|").parseRows(string) parses quoted values with newlines
+ok 86 - dsv("|").parseRows(string) parses quoted values with newlines
+  ---
+  duration_ms: 0.07446
+  type: 'test'
+  ...
+# Subtest: dsv("|").parseRows(string) parses Unix, Mac and DOS newlines
+ok 87 - dsv("|").parseRows(string) parses Unix, Mac and DOS newlines
+  ---
+  duration_ms: 1.243926
+  type: 'test'
+  ...
+# Subtest: dsv("|").parseRows(string, row) returns the expected converted array of array of string
+ok 88 - dsv("|").parseRows(string, row) returns the expected converted array of array of string
+  ---
+  duration_ms: 0.167949
+  type: 'test'
+  ...
+# Subtest: dsv("|").parseRows(string, row) skips rows if row returns null or undefined
+ok 89 - dsv("|").parseRows(string, row) skips rows if row returns null or undefined
+  ---
+  duration_ms: 0.135962
+  type: 'test'
+  ...
+# Subtest: dsv("|").parseRows(string, row) invokes row(d, i) for each row d, in order
+ok 90 - dsv("|").parseRows(string, row) invokes row(d, i) for each row d, in order
+  ---
+  duration_ms: 0.130133
+  type: 'test'
+  ...
+# Subtest: dsv("|").format(array) takes an array of objects as input
+ok 91 - dsv("|").format(array) takes an array of objects as input
+  ---
+  duration_ms: 0.270111
+  type: 'test'
+  ...
+# Subtest: dsv("|").format(array) escapes field names and values containing delimiters
+ok 92 - dsv("|").format(array) escapes field names and values containing delimiters
+  ---
+  duration_ms: 0.096924
+  type: 'test'
+  ...
+# Subtest: dsv("|").format(array) computes the union of all fields
+ok 93 - dsv("|").format(array) computes the union of all fields
+  ---
+  duration_ms: 0.090574
+  type: 'test'
+  ...
+# Subtest: dsv("|").format(array) orders fields by first-seen
+ok 94 - dsv("|").format(array) orders fields by first-seen
+  ---
+  duration_ms: 0.080629
+  type: 'test'
+  ...
+# Subtest: dsv("|").format(array, columns) observes the specified array of column names
+ok 95 - dsv("|").format(array, columns) observes the specified array of column names
+  ---
+  duration_ms: 0.166707
+  type: 'test'
+  ...
+# Subtest: dsv("|").formatRows(array) takes an array of array of string as input
+ok 96 - dsv("|").formatRows(array) takes an array of array of string as input
+  ---
+  duration_ms: 0.085036
+  type: 'test'
+  ...
+# Subtest: dsv("|").formatRows(array) separates lines using Unix newline
+ok 97 - dsv("|").formatRows(array) separates lines using Unix newline
+  ---
+  duration_ms: 0.100339
+  type: 'test'
+  ...
+# Subtest: dsv("|").formatRows(array) does not strip whitespace
+ok 98 - dsv("|").formatRows(array) does not strip whitespace
+  ---
+  duration_ms: 0.059028
+  type: 'test'
+  ...
+# Subtest: dsv("|").formatRows(array) does not quote simple values
+ok 99 - dsv("|").formatRows(array) does not quote simple values
+  ---
+  duration_ms: 0.047991
+  type: 'test'
+  ...
+# Subtest: dsv("|").formatRows(array) escapes double quotes
+ok 100 - dsv("|").formatRows(array) escapes double quotes
+  ---
+  duration_ms: 0.101591
+  type: 'test'
+  ...
+# Subtest: dsv("|").formatRows(array) escapes Unix newlines
+ok 101 - dsv("|").formatRows(array) escapes Unix newlines
+  ---
+  duration_ms: 0.064465
+  type: 'test'
+  ...
+# Subtest: dsv("|").formatRows(array) escapes Windows newlines
+ok 102 - dsv("|").formatRows(array) escapes Windows newlines
+  ---
+  duration_ms: 0.045617
+  type: 'test'
+  ...
+# Subtest: dsv("|").formatRows(array) escapes values containing delimiters
+ok 103 - dsv("|").formatRows(array) escapes values containing delimiters
+  ---
+  duration_ms: 0.048192
+  type: 'test'
+  ...
+# Subtest: dsv("|").formatRow(array) takes a single array of string as input
+ok 104 - dsv("|").formatRow(array) takes a single array of string as input
+  ---
+  duration_ms: 0.045388
+  type: 'test'
+  ...
+# Subtest: tsvParse(string) returns the expected objects
+ok 105 - tsvParse(string) returns the expected objects
+  ---
+  duration_ms: 3.291124
+  type: 'test'
+  ...
+# Subtest: tsvParse(string) does not strip whitespace
+ok 106 - tsvParse(string) does not strip whitespace
+  ---
+  duration_ms: 0.284212
+  type: 'test'
+  ...
+# Subtest: tsvParse(string) parses quoted values
+ok 107 - tsvParse(string) parses quoted values
+  ---
+  duration_ms: 0.303871
+  type: 'test'
+  ...
+# Subtest: tsvParse(string) parses quoted values with quotes
+ok 108 - tsvParse(string) parses quoted values with quotes
+  ---
+  duration_ms: 0.280306
+  type: 'test'
+  ...
+# Subtest: tsvParse(string) parses quoted values with newlines
+ok 109 - tsvParse(string) parses quoted values with newlines
+  ---
+  duration_ms: 0.37733
+  type: 'test'
+  ...
+# Subtest: tsvParse(string) observes Unix, Mac and DOS newlines
+ok 110 - tsvParse(string) observes Unix, Mac and DOS newlines
+  ---
+  duration_ms: 0.32389
+  type: 'test'
+  ...
+# Subtest: tsvParse(string, row) returns the expected converted objects
+ok 111 - tsvParse(string, row) returns the expected converted objects
+  ---
+  duration_ms: 0.466502
+  type: 'test'
+  ...
+# Subtest: tsvParse(string, row) skips rows if row returns null or undefined
+ok 112 - tsvParse(string, row) skips rows if row returns null or undefined
+  ---
+  duration_ms: 0.504559
+  type: 'test'
+  ...
+# Subtest: tsvParse(string, row) invokes row(d, i) for each row d, in order
+ok 113 - tsvParse(string, row) invokes row(d, i) for each row d, in order
+  ---
+  duration_ms: 0.489086
+  type: 'test'
+  ...
+# Subtest: tsvParse(string) accepts numbers as names
+ok 114 - tsvParse(string) accepts numbers as names
+  ---
+  duration_ms: 0.492691
+  type: 'test'
+  ...
+# Subtest: tsvParseRows(string) returns the expected array of array of string
+ok 115 - tsvParseRows(string) returns the expected array of array of string
+  ---
+  duration_ms: 0.180327
+  type: 'test'
+  ...
+# Subtest: tsvParseRows(string) parses quoted values
+ok 116 - tsvParseRows(string) parses quoted values
+  ---
+  duration_ms: 0.154669
+  type: 'test'
+  ...
+# Subtest: tsvParseRows(string) parses quoted values with quotes
+ok 117 - tsvParseRows(string) parses quoted values with quotes
+  ---
+  duration_ms: 2.571776
+  type: 'test'
+  ...
+# Subtest: tsvParseRows(string) parses quoted values with newlines
+ok 118 - tsvParseRows(string) parses quoted values with newlines
+  ---
+  duration_ms: 0.112186
+  type: 'test'
+  ...
+# Subtest: tsvParseRows(string) parses Unix, Mac and DOS newlines
+ok 119 - tsvParseRows(string) parses Unix, Mac and DOS newlines
+  ---
+  duration_ms: 0.082472
+  type: 'test'
+  ...
+# Subtest: tsvParseRows(string, row) returns the expected converted array of array of string
+ok 120 - tsvParseRows(string, row) returns the expected converted array of array of string
+  ---
+  duration_ms: 0.142621
+  type: 'test'
+  ...
+# Subtest: tsvParseRows(string, row) skips rows if row returns null or undefined
+ok 121 - tsvParseRows(string, row) skips rows if row returns null or undefined
+  ---
+  duration_ms: 0.159837
+  type: 'test'
+  ...
+# Subtest: tsvParseRows(string, row) invokes row(d, i) for each row d, in order
+ok 122 - tsvParseRows(string, row) invokes row(d, i) for each row d, in order
+  ---
+  duration_ms: 0.138916
+  type: 'test'
+  ...
+# Subtest: tsvFormat(array) takes an array of objects as input
+ok 123 - tsvFormat(array) takes an array of objects as input
+  ---
+  duration_ms: 0.361476
+  type: 'test'
+  ...
+# Subtest: tsvFormat(array) escapes field names and values containing delimiters
+ok 124 - tsvFormat(array) escapes field names and values containing delimiters
+  ---
+  duration_ms: 0.138375
+  type: 'test'
+  ...
+# Subtest: tsvFormat(array) computes the union of all fields
+ok 125 - tsvFormat(array) computes the union of all fields
+  ---
+  duration_ms: 0.097344
+  type: 'test'
+  ...
+# Subtest: tsvFormat(array) orders fields by first-seen
+ok 126 - tsvFormat(array) orders fields by first-seen
+  ---
+  duration_ms: 0.076093
+  type: 'test'
+  ...
+# Subtest: tsvFormat(array, columns) observes the specified array of column names
+ok 127 - tsvFormat(array, columns) observes the specified array of column names
+  ---
+  duration_ms: 0.164514
+  type: 'test'
+  ...
+# Subtest: tsvFormatRows(array) takes an array of array of string as input
+ok 128 - tsvFormatRows(array) takes an array of array of string as input
+  ---
+  duration_ms: 0.136142
+  type: 'test'
+  ...
+# Subtest: tsvFormatRows(array) separates lines using Unix newline
+ok 129 - tsvFormatRows(array) separates lines using Unix newline
+  ---
+  duration_ms: 0.099718
+  type: 'test'
+  ...
+# Subtest: tsvFormatRows(array) does not strip whitespace
+ok 130 - tsvFormatRows(array) does not strip whitespace
+  ---
+  duration_ms: 0.091345
+  type: 'test'
+  ...
+# Subtest: tsvFormatRows(array) does not quote simple values
+ok 131 - tsvFormatRows(array) does not quote simple values
+  ---
+  duration_ms: 0.088562
+  type: 'test'
+  ...
+# Subtest: tsvFormatRows(array) escapes double quotes
+ok 132 - tsvFormatRows(array) escapes double quotes
+  ---
+  duration_ms: 0.145997
+  type: 'test'
+  ...
+# Subtest: tsvFormatRows(array) escapes Unix newlines
+ok 133 - tsvFormatRows(array) escapes Unix newlines
+  ---
+  duration_ms: 0.109863
+  type: 'test'
+  ...
+# Subtest: tsvFormatRows(array) escapes Windows newlines
+ok 134 - tsvFormatRows(array) escapes Windows newlines
+  ---
+  duration_ms: 0.092087
+  type: 'test'
+  ...
+# Subtest: tsvFormatRows(array) escapes values containing delimiters
+ok 135 - tsvFormatRows(array) escapes values containing delimiters
+  ---
+  duration_ms: 0.08781
+  type: 'test'
+  ...
+# Subtest: tsvFormatRow(array) takes a single array of string as input
+ok 136 - tsvFormatRow(array) takes a single array of string as input
+  ---
+  duration_ms: 0.08752
+  type: 'test'
+  ...
+1..136
+# tests 136
+# suites 0
+# pass 135
+# fail 0
+# cancelled 0
+# skipped 1
+# todo 0
+# duration_ms 215.346774

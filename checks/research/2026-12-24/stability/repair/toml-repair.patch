@@ -1,0 +1,56 @@
+--- a/tomlkit/container.py
++++ b/tomlkit/container.py
+@@ -1312,7 +1312,16 @@
+         new_key = SingleKey(new)
+         if new_key in self._internal_container._map:
+             raise KeyAlreadyPresent(new_key)
+-        owners = self._tables_map.get(old_key, [])
++        # Derive ownership from live rendered parts; old positional hints can shift.
++        live_map = {}
++        for table_index, part in enumerate(self._tables):
++            for key, _item in part.value.body:
++                indices = live_map.setdefault(key, [])
++                if table_index not in indices:
++                    indices.append(table_index)
++        owners = live_map.get(old_key, [])
++        if not owners:
++            raise NonExistentKey(old_key)
+         if len(owners) != 1:
+             raise ValueError("rename requires exactly one real assignment owner")
+         owner_idx = owners[0]
+@@ -1327,7 +1336,9 @@
+         if not isinstance(merged_idx, int):
+             raise ValueError("merged rename slot is ambiguous")
+         merged_key, merged_item = self._internal_container.body[merged_idx]
+-        if merged_key is None or merged_item is not owner_item:
++        # A supported proxy assignment can create distinct Items in owner and view.
++        # Preserve their respective objects; the unique live assignment key owns the edit.
++        if merged_key is None or isinstance(merged_item, (Table, AoT)):
+             raise ValueError("merged rename item is ambiguous")
+         def replacement(key: Key) -> SingleKey:
+             token = SingleKey(new)
+@@ -1354,21 +1365,15 @@
+             for k, v in table_entries_new:
+                 dict.__setitem__(table, k, v)
+             self._internal_container._rename_key_at(merged_idx, merged_key, merged_new_key)
++            self._tables_map.clear()
++            self._tables_map.update(live_map)
+             self._tables_map.pop(old_key)
+             self._tables_map[owner_new_key] = [owner_idx]
+             entries = [(new if k == old else k, v) for k, v in proxy_entries]
+             dict.clear(self)
+             for k, v in entries:
+                 dict.__setitem__(self, k, v)
+-            if self._parent is not None:
+-                parent = self._parent
+-                pkey = SingleKey(old)
+-                if pkey in parent._tables_map:
+-                    parent._tables_map[new_key] = parent._tables_map.pop(pkey)
+-                pentries = [(new if k == old else k, v) for k, v in parent_entries or []]
+-                dict.clear(parent)
+-                for k, v in pentries:
+-                    dict.__setitem__(parent, k, v)
++            # Parent entries describe the child table, not a same-named sibling leaf.
+         except Exception:
+             for c, body, mapping, entries, cache, out_keys in snapshots:
+                 c._body[:] = body

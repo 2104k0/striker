@@ -1,0 +1,284 @@
+diff --git a/include/yaml.h b/include/yaml.h
+index 1e5c6fe..96481d2 100644
+--- a/include/yaml.h
++++ b/include/yaml.h
+@@ -880,6 +880,24 @@ yaml_document_get_node(yaml_document_t *document, int index);
+ YAML_DECLARE(yaml_node_t *)
+ yaml_document_get_root_node(yaml_document_t *document);
+ 
++/**
++ * Count the distinct nodes reachable from the root of a YAML document.
++ *
++ * Sequence items and both mapping keys and values are followed. Shared nodes
++ * and cycles are counted once. Unreachable nodes are ignored. An initialized
++ * empty document succeeds with a count of zero. The document is not modified.
++ *
++ * @param[in]       document        A document object.
++ * @param[out]      count           The resulting count; unchanged on failure.
++ *
++ * @returns @c 1 on success, or @c 0 for invalid arguments, reachable invalid
++ * nodes, allocation failure, or arithmetic overflow.
++ */
++
++YAML_DECLARE(int)
++yaml_document_get_reachable_node_count(const yaml_document_t *document,
++        size_t *count);
++
+ /**
+  * Create a SCALAR node and attach it to the document.
+  *
+diff --git a/src/api.c b/src/api.c
+index 16f88bd..6100d8f 100644
+--- a/src/api.c
++++ b/src/api.c
+@@ -1187,6 +1187,86 @@ yaml_document_get_root_node(yaml_document_t *document)
+     return NULL;
+ }
+ 
++/* Count distinct nodes reachable from a document root. */
++YAML_DECLARE(int)
++yaml_document_get_reachable_node_count(const yaml_document_t *document,
++        size_t *count)
++{
++    size_t node_count, visited_count = 0, pending = 0, i;
++    size_t *worklist = NULL;
++    unsigned char *visited = NULL;
++    ptrdiff_t distance;
++    const yaml_node_t *node;
++
++    if (!document || !count) return 0;
++    if (document->nodes.start == document->nodes.top) {
++        *count = 0;
++        return 1;
++    }
++    distance = document->nodes.top - document->nodes.start;
++    if (distance <= 0) return 0;
++    node_count = (size_t)distance;
++    if ((ptrdiff_t)node_count != distance) return 0;
++    if (node_count > (size_t)-1 / sizeof(size_t)) return 0;
++
++    visited = yaml_malloc(node_count);
++    if (!visited) goto error;
++    worklist = yaml_malloc(node_count * sizeof(size_t));
++    if (!worklist) goto error;
++    memset(visited, 0, node_count);
++    visited[0] = 1;
++    worklist[pending++] = 0;
++
++    while (pending) {
++        size_t offset = worklist[--pending];
++        node = document->nodes.start + offset;
++        if (visited_count == (size_t)-1) goto error;
++        visited_count++;
++
++#define ADD_CHILD(id) do { \
++            int child_id = (id); \
++            size_t child_offset; \
++            if (child_id < 1) goto error; \
++            if ((int)(size_t)child_id != child_id) goto error; \
++            child_offset = (size_t)child_id - 1; \
++            if (child_offset >= node_count) goto error; \
++            if (!visited[child_offset]) { \
++                if (pending >= node_count) goto error; \
++                visited[child_offset] = 1; \
++                worklist[pending++] = child_offset; \
++            } \
++        } while (0)
++        switch (node->type) {
++            case YAML_SCALAR_NODE:
++                break;
++            case YAML_SEQUENCE_NODE:
++                for (i = 0; i < (size_t)(node->data.sequence.items.top -
++                            node->data.sequence.items.start); i++)
++                    ADD_CHILD(node->data.sequence.items.start[i]);
++                break;
++            case YAML_MAPPING_NODE:
++                for (i = 0; i < (size_t)(node->data.mapping.pairs.top -
++                            node->data.mapping.pairs.start); i++) {
++                    ADD_CHILD(node->data.mapping.pairs.start[i].key);
++                    ADD_CHILD(node->data.mapping.pairs.start[i].value);
++                }
++                break;
++            default:
++                goto error;
++        }
++#undef ADD_CHILD
++    }
++    yaml_free(worklist);
++    yaml_free(visited);
++    *count = visited_count;
++    return 1;
++
++error:
++    yaml_free(worklist);
++    yaml_free(visited);
++    return 0;
++}
++
+ /*
+  * Add a scalar node to a document.
+  */
+diff --git a/tests/CMakeLists.txt b/tests/CMakeLists.txt
+index 17a9c67..00a5920 100644
+--- a/tests/CMakeLists.txt
++++ b/tests/CMakeLists.txt
+@@ -17,6 +17,7 @@ foreach(name IN ITEMS
+   run-parser-test-suite
+   run-scanner
+   test-nesting
++  test-document
+   test-reader
+   test-version
+   )
+@@ -26,4 +27,5 @@ endforeach()
+ add_test(NAME version COMMAND test-version)
+ add_test(NAME reader COMMAND test-reader)
+ add_test(NAME nesting COMMAND test-nesting)
++add_test(NAME document COMMAND test-document)
+ 
+diff --git a/tests/Makefile.am b/tests/Makefile.am
+index 8b8a456..e7733cd 100644
+--- a/tests/Makefile.am
++++ b/tests/Makefile.am
+@@ -1,8 +1,8 @@
+ AM_CPPFLAGS = -I$(top_srcdir)/include -Wall
+ #AM_CFLAGS = -Wno-pointer-sign
+ LDADD = $(top_builddir)/src/libyaml.la
+-TESTS = test-version test-reader test-nesting
+-check_PROGRAMS = test-version test-reader test-nesting
++TESTS = test-version test-reader test-nesting test-document
++check_PROGRAMS = test-version test-reader test-nesting test-document
+ noinst_PROGRAMS = run-scanner run-parser run-loader run-emitter run-dumper	\
+ 				  example-reformatter example-reformatter-alt	\
+ 				  example-deconstructor example-deconstructor-alt \
+diff --git a/tests/test-document.c b/tests/test-document.c
+new file mode 100644
+index 0000000..f6d4b78
+--- /dev/null
++++ b/tests/test-document.c
+@@ -0,0 +1,125 @@
++#include <assert.h>
++#include <limits.h>
++#include <string.h>
++#include <yaml.h>
++
++static void init(yaml_document_t *document)
++{
++    assert(yaml_document_initialize(document, NULL, NULL, NULL, 1, 1));
++}
++
++static void test_empty_and_null(void)
++{
++    yaml_document_t document;
++    size_t count = 77;
++    init(&document);
++    assert(yaml_document_get_reachable_node_count(&document, &count));
++    assert(count == 0);
++    count = 77;
++    assert(!yaml_document_get_reachable_node_count(NULL, &count) && count == 77);
++    assert(!yaml_document_get_reachable_node_count(&document, NULL));
++    assert(!yaml_document_get_reachable_node_count(NULL, NULL));
++    yaml_document_delete(&document);
++}
++
++static void test_graphs(void)
++{
++    yaml_document_t document;
++    yaml_node_t *root;
++    size_t count = 99;
++    int seq, child, scalar;
++    init(&document);
++    seq = yaml_document_add_sequence(&document, NULL, YAML_BLOCK_SEQUENCE_STYLE);
++    child = yaml_document_add_sequence(&document, NULL, YAML_BLOCK_SEQUENCE_STYLE);
++    scalar = yaml_document_add_scalar(&document, NULL, (yaml_char_t *)"x", 1,
++            YAML_PLAIN_SCALAR_STYLE);
++    assert(seq == 1 && child == 2 && scalar == 3);
++    assert(yaml_document_append_sequence_item(&document, seq, child));
++    assert(yaml_document_append_sequence_item(&document, seq, scalar));
++    assert(yaml_document_append_sequence_item(&document, child, scalar));
++    assert(yaml_document_append_sequence_item(&document, child, child));
++    assert(yaml_document_get_reachable_node_count(&document, &count));
++    assert(count == 3);
++
++    root = yaml_document_get_node(&document, seq);
++    assert(root);
++    /* A reachable malformed edge fails without committing the output. */
++    root->data.sequence.items.start[1] = INT_MAX;
++    count = 1234;
++    assert(!yaml_document_get_reachable_node_count(&document, &count));
++    assert(count == 1234);
++    root->data.sequence.items.start[1] = scalar;
++    assert(yaml_document_get_reachable_node_count(&document, &count));
++    assert(count == 3);
++
++    yaml_document_delete(&document);
++}
++
++static void test_mapping_and_unreachable_bad_node(void)
++{
++    yaml_document_t document;
++    yaml_node_t *unused;
++    size_t count = 0;
++    int mapping, key, value, unused_id;
++    init(&document);
++    mapping = yaml_document_add_mapping(&document, NULL, YAML_BLOCK_MAPPING_STYLE);
++    key = yaml_document_add_scalar(&document, NULL, (yaml_char_t *)"k", 1,
++            YAML_PLAIN_SCALAR_STYLE);
++    value = yaml_document_add_scalar(&document, NULL, (yaml_char_t *)"v", 1,
++            YAML_PLAIN_SCALAR_STYLE);
++    unused_id = yaml_document_add_sequence(&document, NULL, YAML_BLOCK_SEQUENCE_STYLE);
++    assert(yaml_document_append_mapping_pair(&document, mapping, key, value));
++    unused = yaml_document_get_node(&document, unused_id);
++    unused->type = (yaml_node_type_t)999;
++    assert(yaml_document_get_reachable_node_count(&document, &count));
++    assert(count == 3);
++    unused->type = YAML_SEQUENCE_NODE;
++    yaml_document_delete(&document);
++}
++
++static void test_deep_chain(void)
++{
++    yaml_document_t document;
++    size_t count = 0;
++    int previous, current, i;
++    const int depth = 5000;
++    init(&document);
++    previous = yaml_document_add_sequence(&document, NULL, YAML_BLOCK_SEQUENCE_STYLE);
++    assert(previous == 1);
++    for (i = 1; i < depth; i++) {
++        current = yaml_document_add_sequence(&document, NULL, YAML_BLOCK_SEQUENCE_STYLE);
++        assert(current == i + 1);
++        assert(yaml_document_append_sequence_item(&document, previous, current));
++        previous = current;
++    }
++    assert(yaml_document_append_sequence_item(&document, previous, 1));
++    assert(yaml_document_get_reachable_node_count(&document, &count));
++    assert(count == (size_t)depth);
++    yaml_document_delete(&document);
++}
++
++static void test_parser_aliases(void)
++{
++    static const unsigned char input[] =
++        "&root {key: &child [*root], again: *child}\n";
++    yaml_parser_t parser;
++    yaml_document_t document;
++    size_t count = 0;
++    assert(yaml_parser_initialize(&parser));
++    yaml_parser_set_input_string(&parser, input, sizeof(input) - 1);
++    assert(yaml_parser_load(&parser, &document));
++    assert(yaml_document_get_reachable_node_count(&document, &count));
++    assert(count == 4);
++    yaml_document_delete(&document);
++    yaml_parser_delete(&parser);
++}
++
++int main(void)
++{
++    test_empty_and_null();
++    test_graphs();
++    test_mapping_and_unreachable_bad_node();
++    test_deep_chain();
++    test_parser_aliases();
++    return 0;
++}

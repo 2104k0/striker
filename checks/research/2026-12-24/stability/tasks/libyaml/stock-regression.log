@@ -1,0 +1,11 @@
+Test project /tmp/striker-stability-libyaml-stock
+    Start 1: version
+1/3 Test #1: version ..........................   Passed    0.00 sec
+    Start 2: reader
+2/3 Test #2: reader ...........................   Passed    0.00 sec
+    Start 3: nesting
+3/3 Test #3: nesting ..........................   Passed    0.01 sec
+
+100% tests passed out of 3
+
+Total Test time (real) =   0.02 sec

@@ -1,0 +1,11 @@
+--- a/src/dsv.js
++++ b/src/dsv.js
+@@ -184,7 +184,7 @@
+                     // The source parser's post-quote code consumes exactly
+                     // one character; if that character is the delimiter, its
+                     // next token starts at a fresh field.
+-                    fieldStart = look === delimiter;
++                    fieldStart = true; // Stock tokenization starts a new token after its consumed post-quote code unit.
+                   }
+                 }
+               }

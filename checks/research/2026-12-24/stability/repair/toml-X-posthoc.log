@@ -1,0 +1,5 @@
+FAIL after proxy assignment ValueError ValueError('Ambiguous out-of-order key ownership')
+FAIL after earlier-part deletion and collision NonExistentKey NonExistentKey('Key "y" does not exist.')
+PASS retained nested parent
+PASS same name under another owner
+TOTAL 2/4

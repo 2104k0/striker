@@ -1,0 +1,15 @@
+PASS public exports
+PASS all small partitions 5795/5795 []
+PASS deterministic random partitions 200/200 []
+PASS empty chunks at boundaries 5795/5795 []
+PASS TSV separator 5795/5795 []
+PASS custom separator 5795/5795 []
+PASS callback values and raw indices
+PASS lazy first row and early closure
+PASS consumer break closes source
+PASS callback exception closes source and propagates
+PASS input exception closes source and propagates
+PASS many records streamed with bounded pull count
+PASS wide field split across chunks
+PASS legacy parse/format remain unchanged
+TOTAL 14/14

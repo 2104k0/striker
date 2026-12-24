@@ -1,0 +1,12 @@
+libyaml U1: Recorded sequence and fields valid: 13 direction cards and final review.
+libyaml Q1: Recorded sequence and fields valid: 13 direction cards and final review.
+libyaml U2: Recorded sequence and fields valid: 13 direction cards and final review.
+libyaml Q2: Recorded sequence and fields valid: 13 direction cards and final review.
+tomlkit U1: Recorded sequence and fields valid: 13 direction cards and final review.
+tomlkit Q1: Recorded sequence and fields valid: 13 direction cards and final review.
+tomlkit U2: Recorded sequence and fields valid: 13 direction cards and final review.
+tomlkit Q2: Recorded sequence and fields valid: 13 direction cards and final review.
+d3-dsv U1: Recorded sequence and fields valid: 13 direction cards and final review.
+d3-dsv Q1: Recorded sequence and fields valid: 13 direction cards and final review.
+d3-dsv U2: Recorded sequence and fields valid: 13 direction cards and final review.
+d3-dsv Q2: Recorded sequence and fields valid: 13 direction cards and final review.

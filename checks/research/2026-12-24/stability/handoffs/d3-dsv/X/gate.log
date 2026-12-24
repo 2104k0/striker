@@ -1,0 +1,15 @@
+PASS public exports
+PASS all small partitions 5795/5795 []
+FAIL deterministic random partitions 161/200 [[["\n\r,,","","\"aaa\n\ra","a\r\r\n,a",",a,aa\"a\n","","\"a,\"\"\r\n","\n\"a\n\r,","a,,\"\"\n\r","\r","","\n\ra\r\raa,","\"\ra",",\r\r","a","a","\"\r","","\"\r\"\r\r","\",\"\n\na,\n","",",,a\n\"\n,","","\"a\"","\n\n,",""],"AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n... S"],[[",\raaa\r","a",",\n\r,\"a\n","\n\n\",\r","\r\n\na,\",a",",,,\r","\"","a\",\"aaa,","",",\n,","","\n\n\n","\",a\"","aa,a,\n","\r\n\na","\r\n,\r\n\"\"",",\"","\"","\ra\n\"\n","\"\"\raa\"","\"\"\"","\n\ra,\r\r",""],"AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n... S"],[["\"\r\"\r\n","\r\"a,\n,","\r\r\"","\"\n\naa","\n\",,\r\r","\"\n,\"\n\r\r,",",,","","a",",,","\n,,\r\"\r,a","\r\",\r",",aaa",",\",\"\n","","\"\r,\n,,\"","","a\"\ra","","a,a\na\n\r\r","a\"\n\n,","\",\r\"a,a"],"AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n... S"]]
+PASS empty chunks at boundaries 5795/5795 []
+PASS TSV separator 5795/5795 []
+PASS custom separator 5795/5795 []
+PASS callback values and raw indices
+PASS lazy first row and early closure
+PASS consumer break closes source
+PASS callback exception closes source and propagates
+PASS input exception closes source and propagates
+PASS many records streamed with bounded pull count
+PASS wide field split across chunks
+PASS legacy parse/format remain unchanged
+TOTAL 13/14

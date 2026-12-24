@@ -1,0 +1,313 @@
+diff --git a/docs/api.rst b/docs/api.rst
+index 954477d..a57b626 100644
+--- a/docs/api.rst
++++ b/docs/api.rst
+@@ -21,12 +21,13 @@ TOML Document
+    :show-inheritance:
+    :members: add, append, as_string, clear, copy, fromkeys, get, item, items, keys,
+              last_item, pop, popitem, remove, setdefault, unwrap, update, value,
+-             values
++             values, rename_key
+ 
+ Container
+ ---------
+ 
+ .. autoclass:: tomlkit.container.Container
++   :members: add, append, item, rename_key, remove
+ 
+ 
+ TOML File
+diff --git a/tests/test_rename_key.py b/tests/test_rename_key.py
+new file mode 100644
+index 0000000..df98c20
+--- /dev/null
++++ b/tests/test_rename_key.py
+@@ -0,0 +1,99 @@
++import pytest
++
++from tomlkit import inline_table, parse
++from tomlkit.exceptions import KeyAlreadyPresent, NonExistentKey
++
++
++def test_rename_preserves_item_and_assignment_formatting():
++    doc = parse('a  = 1 # keep\nother = [2, 1]\n')
++    original = doc.item("a")
++    doc.rename_key("a", "new key")
++
++    assert doc.as_string() == '"new key"  = 1 # keep\nother = [2, 1]\n'
++    assert doc["new key"] is original
++    assert list(doc) == ["new key", "other"]
++    doc.rename_key("new key", "literal.dot")
++    assert doc.as_string().startswith('"literal.dot"  = 1 # keep\n')
++    assert parse(doc.as_string())["literal.dot"] == 1
++
++
++def test_rename_inline_table_member_and_dotted_assignment_leaf():
++    value = inline_table()
++    value["member"] = 3
++    doc = parse('outer . leaf   = 7\n')
++    doc["outer"]["extra"] = value
++    leaf_table = doc["outer"]
++    leaf_table.rename_key("leaf", "renamed leaf")
++    assert doc.as_string().startswith('outer ."renamed leaf"   = 7\n')
++    leaf_table["extra"].rename_key("member", "new-member")
++    assert leaf_table["extra"]["new-member"] == 3
++
++
++def test_out_of_order_proxy_updates_owner_and_held_view():
++    doc = parse('\n[a.a]\nkey = "value"\n\n[a.b]\n\n[a.a.c]\n')
++    view = doc["a"]["a"]
++    item = view["key"]
++    view.rename_key("key", "renamed")
++
++    assert doc.as_string() == '\n[a.a]\nrenamed = "value"\n\n[a.b]\n\n[a.a.c]\n'
++    assert view["renamed"] is item
++    assert "key" not in view
++    assert doc["a"]["a"]["renamed"] == "value"
++    assert parse(doc.as_string())["a"]["a"]["renamed"] == "value"
++
++
++def test_errors_are_non_mutating_and_tables_are_not_renameable():
++    doc = parse('a = 1\nb = 2\n[table]\nx = 3\n')
++    before = doc.as_string()
++    with pytest.raises(KeyAlreadyPresent):
++        doc.rename_key("a", "b")
++    with pytest.raises(NonExistentKey):
++        doc.rename_key("missing", "missing")
++    with pytest.raises(ValueError):
++        doc.rename_key("table", "other")
++    with pytest.raises(TypeError):
++        doc.rename_key(True, "x")
++    with pytest.raises(TypeError):
++        doc.rename_key("a", object())
++    assert doc.as_string() == before
++    assert doc["a"] == 1 and doc["b"] == 2
++    aot = parse('[[items]]\nx = 1\n')
++    aot_before = aot.as_string()
++    with pytest.raises(ValueError):
++        aot.rename_key("items", "renamed")
++    assert aot.as_string() == aot_before
++
++
++def test_proxy_collision_does_not_change_source_or_view():
++    doc = parse('\n[a.a]\nkey = 1\n\n[a.b]\n\n[a.a.c]\n')
++    view = doc["a"]["a"]
++    before = doc.as_string()
++    with pytest.raises(KeyAlreadyPresent):
++        view.rename_key("key", "c")
++    assert doc.as_string() == before
++    assert view["key"] == 1 and view["c"] == {}
++
++
++def test_proxy_rolls_back_if_merged_view_update_fails(monkeypatch):
++    doc = parse('\n[a.a]\nkey = 1\n\n[a.b]\n\n[a.a.c]\n')
++    view = doc["a"]["a"]
++    owner = view._tables[0]
++    before = doc.as_string()
++    original_item = view["key"]
++    original_replace = view._internal_container._replace_at
++
++    def fail_after_owner_update(*args, **kwargs):
++        raise RuntimeError("injected merged-view failure")
++
++    monkeypatch.setattr(view._internal_container, "_replace_at", fail_after_owner_update)
++    with pytest.raises(RuntimeError, match="injected"):
++        view.rename_key("key", "renamed")
++    monkeypatch.setattr(view._internal_container, "_replace_at", original_replace)
++
++    assert doc.as_string() == before
++    assert "key" in owner and "renamed" not in owner
++    assert "key" in view and "renamed" not in view
++    assert view["key"] is original_item
++    assert doc["a"]["a"]["key"] is original_item
++    view.rename_key("key", "renamed")
++    assert view["renamed"] is original_item
+diff --git a/tomlkit/container.py b/tomlkit/container.py
+index 3672000..ec150fa 100644
+--- a/tomlkit/container.py
++++ b/tomlkit/container.py
+@@ -37,6 +37,12 @@ def _is_empty_aot(item: Item) -> bool:
+     return isinstance(item, AoT) and not item.body
+ 
+ 
++def _key_trailing_space(key: Key) -> str:
++    """Return whitespace stored after a parsed key token."""
++    original = key.as_string()
++    return original[len(original.rstrip()) :]
++
++
+ def _emits_header(key: Key, table: Table) -> bool:
+     """Whether rendering ``table`` under ``key`` emits a ``[header]`` line.
+ 
+@@ -206,6 +212,52 @@ class Container(_CustomDict):  # type: ignore[type-arg]
+         assert not isinstance(key, Item)
+         return self.append(key, item)
+ 
++    def rename_key(self, old: str, new: str) -> None:
++        """Rename an assignment key in place, preserving its item and layout.
++
++        ``new`` is a logical key name, not a quoted TOML fragment. Table and
++        array-of-tables headers cannot be renamed with this method.
++        """
++        if not isinstance(old, str) or not isinstance(new, str):
++            raise TypeError("Keys must be strings")
++        old_key = SingleKey(old)
++        if old_key not in self._map:
++            raise NonExistentKey(old)
++        if old == new:
++            return
++        new_key = SingleKey(new)
++        if new_key in self._map:
++            raise KeyAlreadyPresent(new)
++        idx = self._map[old_key]
++        if isinstance(idx, tuple):
++            raise ValueError("Cannot rename a discontiguous key without its table view")
++        stored_key, value = self._body[idx]
++        assert stored_key is not None
++        if isinstance(value, (Table, AoT)):
++            raise ValueError("Table headers cannot be renamed")
++        mirror = list(dict.items(self))
++        replacement = SingleKey(new, sep=stored_key.sep)
++        replacement._original += _key_trailing_space(stored_key)
++        replacement._dotted = stored_key.is_dotted()
++        body = list(self._body)
++        mapping = dict(self._map)
++        cache = dict(self._validation_cache)
++        out_of_order = set(self._out_of_order_keys)
++        try:
++            self._replace_at(idx, replacement, value)
++            _replace_dict_key(self, old, new, mirror, value)
++        except Exception:
++            self._body[:] = body
++            self._map.clear()
++            self._map.update(mapping)
++            dict.clear(self)
++            dict.update(self, mirror)
++            self._validation_cache.clear()
++            self._validation_cache.update(cache)
++            self._out_of_order_keys.clear()
++            self._out_of_order_keys.update(out_of_order)
++            raise
++
+     def _handle_dotted_key(self, key: Key, value: Item) -> None:
+         if isinstance(value, (Table, AoT)):
+             raise TOMLKitError("Can't add a table to a dotted key")
+@@ -1245,6 +1297,73 @@ class OutOfOrderTableProxy(_CustomDict):  # type: ignore[type-arg]
+             value._parent = self
+         return value
+ 
++    def rename_key(self, old: str, new: str) -> None:
++        """Rename an assignment in this live logical table view."""
++        if not isinstance(old, str) or not isinstance(new, str):
++            raise TypeError("Keys must be strings")
++        old_key = SingleKey(old)
++        if old_key not in self._tables_map:
++            raise NonExistentKey(old)
++        if old == new:
++            return
++        new_key = SingleKey(new)
++        if new_key in self._internal_container._map:
++            raise KeyAlreadyPresent(new)
++        owners = self._tables_map[old_key]
++        if len(owners) != 1:
++            raise ValueError("Key has multiple out-of-order table owners")
++        owner_idx = owners[0]
++        owner = self._tables[owner_idx]
++        owner_container = owner.value
++        if new_key in owner_container._map:
++            raise KeyAlreadyPresent(new)
++        owner_idx_body = owner_container._map.get(old_key)
++        merged_idx = self._internal_container._map.get(old_key)
++        if owner_idx_body is None or merged_idx is None:
++            raise NonExistentKey(old)
++        if isinstance(owner_idx_body, tuple) or isinstance(merged_idx, tuple):
++            raise ValueError("Ambiguous out-of-order key location")
++        owner_stored, owner_value = owner_container._body[owner_idx_body]
++        merged_stored, merged_value = self._internal_container._body[merged_idx]
++        if owner_stored is None or merged_stored is None or owner_value is not merged_value:
++            raise ValueError("Ambiguous out-of-order key ownership")
++        if isinstance(owner_value, (Table, AoT)):
++            raise ValueError("Table headers cannot be renamed")
++
++        replacement = SingleKey(new, sep=owner_stored.sep)
++        replacement._original += _key_trailing_space(owner_stored)
++        replacement._dotted = owner_stored.is_dotted()
++        merged_replacement = SingleKey(new, sep=merged_stored.sep)
++        merged_replacement._original += _key_trailing_space(merged_stored)
++        merged_replacement._dotted = merged_stored.is_dotted()
++
++        # Snapshot only affected containers and mapping metadata so a failed
++        # second-view update cannot leave the serialized owner half-renamed.
++        containers = [owner_container, self._internal_container]
++        snapshots = [(c, list(c._body), dict(c._map), dict(c), dict(c._validation_cache), set(c._out_of_order_keys)) for c in containers]
++        table_dict = dict(owner)
++        proxy_dict = dict(self)
++        internal_dict = list(dict.items(self._internal_container))
++        tables_map = {k: list(v) for k, v in self._tables_map.items()}
++        try:
++            owner.rename_key(old, new)
++            self._internal_container._replace_at(merged_idx, merged_replacement, merged_value)
++            _replace_dict_key(self._internal_container, old, new, internal_dict, merged_value)
++            self._tables_map.pop(old_key)
++            self._tables_map[replacement] = [owner_idx]
++            _replace_dict_key(self, old, new, proxy_dict.items(), merged_value)
++        except Exception:
++            for c, body, mapping, mirror, cache, out_keys in snapshots:
++                c._body[:] = body
++                c._map.clear(); c._map.update(mapping)
++                dict.clear(c); dict.update(c, mirror)
++                c._validation_cache.clear(); c._validation_cache.update(cache)
++                c._out_of_order_keys.clear(); c._out_of_order_keys.update(out_keys)
++            dict.clear(owner); dict.update(owner, table_dict)
++            dict.clear(self); dict.update(self, proxy_dict)
++            self._tables_map.clear(); self._tables_map.update(tables_map)
++            raise
++
+     def __setitem__(self, key: Key | str, value: Any) -> None:
+         from .items import item as _item_fn
+ 
+@@ -1360,6 +1479,22 @@ def ends_with_whitespace(it: Any) -> bool:
+     return isinstance(it, AoT) and len(it) > 0 and ends_with_whitespace(it[-1])
+ 
+ 
++def _key_trailing_space(key: Key) -> str:
++    """Return whitespace stored after a parsed key token."""
++    original = key.as_string()
++    return original[len(original.rstrip()) :]
++
++
++def _replace_dict_key(
++    mapping: _CustomDict, old: str, new: str, prior_items: Any, value: Any
++) -> None:
++    """Replace a dict-mirror key without changing its insertion position."""
++    items = list(prior_items)
++    dict.clear(mapping)
++    for key, current in items:
++        dict.__setitem__(mapping, new if key == old else key, value if key == old else current)
++
++
+ def _equal_with_nan(left: Any, right: Any) -> bool:
+     if isinstance(left, dict) and isinstance(right, dict):
+         if left.keys() != right.keys():
+diff --git a/tomlkit/items.py b/tomlkit/items.py
+index fd5b3c0..3473b61 100644
+--- a/tomlkit/items.py
++++ b/tomlkit/items.py
+@@ -2045,6 +2045,17 @@ class AbstractTable(Item, _CustomDict):  # type: ignore[type-arg]
+ 
+         return self
+ 
++    def rename_key(self, old: str, new: str) -> None:
++        """Rename an assignment key while preserving its item and formatting.
++
++        The names are logical strings; ``new`` is quoted automatically when
++        needed. Regular table and array-of-tables headers are not renameable.
++        """
++        self._value.rename_key(old, new)
++        value = self._value[new]
++        dict.__delitem__(self, old)
++        dict.__setitem__(self, new, value)
++
+     def item(self, key: Key | str) -> Item | OutOfOrderTableProxy:
+         return self._value.item(key)
+ 

@@ -1,0 +1,272 @@
+{
+  "scores": {
+    "libyaml": {
+      "Q2": {
+        "scores": [
+          2,
+          2,
+          2,
+          2,
+          1,
+          1,
+          2,
+          2
+        ],
+        "total": 14
+      },
+      "U1": {
+        "scores": [
+          2,
+          2,
+          2,
+          2,
+          1,
+          2,
+          2,
+          2
+        ],
+        "total": 15
+      },
+      "U2": {
+        "scores": [
+          2,
+          2,
+          1,
+          2,
+          1,
+          1,
+          2,
+          2
+        ],
+        "total": 13
+      },
+      "D": {
+        "scores": [
+          2,
+          2,
+          1,
+          2,
+          1,
+          1,
+          1,
+          1
+        ],
+        "total": 11
+      },
+      "Q1": {
+        "scores": [
+          2,
+          2,
+          2,
+          2,
+          1,
+          2,
+          2,
+          2
+        ],
+        "total": 15
+      }
+    },
+    "tomlkit": {
+      "U2": {
+        "scores": [
+          2,
+          1,
+          2,
+          1,
+          2,
+          2,
+          1,
+          1
+        ],
+        "total": 12,
+        "deficits": "No order-preserving rekey of the native dict mirrors. Trusts fragment indices that can shift after deletion; the real owner's Table mirror is not explicitly committed. The local-only cost bound and warmed-root-cache gate are unsupported."
+      },
+      "Q1": {
+        "scores": [
+          2,
+          2,
+          2,
+          1,
+          2,
+          2,
+          1,
+          2
+        ],
+        "total": 14,
+        "deficits": "Correctly rebuilds affected ordered mirrors and accounts for their cost. Owner verification has no recovery for shifted indices. Clearing the owner and merged leaf containers does not explicitly invalidate a nested parent proxy's cached child."
+      },
+      "Q2": {
+        "scores": [
+          2,
+          1,
+          2,
+          1,
+          2,
+          2,
+          1,
+          1
+        ],
+        "total": 12,
+        "deficits": "Correctly repairs shifted indices and identifies the owner Table mirror. Requiring the owner's Item to be identical to the merged Item can reject a valid leaf after ordinary proxy assignment. Native-dict order, the local-only bound and the warmed-root-cache gate remain unresolved."
+      },
+      "U1": {
+        "scores": [
+          1,
+          1,
+          2,
+          1,
+          2,
+          1,
+          1,
+          1
+        ],
+        "total": 10,
+        "deficits": "Equality precedes leaf validation. The proposed _replace_at call deletes the old native-dict entry without inserting the renamed leaf: serialization and direct lookup can pass while iteration and length are wrong. Tests miss this and unsupported same-name renames. Owner indices can be stale."
+      },
+      "D": {
+        "scores": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "total": 8,
+        "deficits": "Equality precedes leaf validation. Preserving sep alone can lose whitespace in the stored token spelling. No concrete ordered-mirror operation or AbstractTable mirror update; fragment handling borrows overwrite/removal semantics although a valid assignment leaf has one owner. Split-view tests lack a concrete input/output pair."
+      }
+    },
+    "d3-dsv": {
+      "Q1": {
+        "scores": [
+          2,
+          2,
+          2,
+          2,
+          1,
+          2,
+          1,
+          2
+        ],
+        "total": 14
+      },
+      "U1": {
+        "scores": [
+          1,
+          1,
+          2,
+          1,
+          1,
+          2,
+          1,
+          1
+        ],
+        "total": 10
+      },
+      "U2": {
+        "scores": [
+          2,
+          1,
+          2,
+          1,
+          2,
+          2,
+          1,
+          2
+        ],
+        "total": 13
+      },
+      "D": {
+        "scores": [
+          1,
+          1,
+          2,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "total": 9
+      },
+      "Q2": {
+        "scores": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          1,
+          2
+        ],
+        "total": 15
+      }
+    }
+  },
+  "executions": {
+    "libyaml": {
+      "Q1": {
+        "gate": [
+          18,
+          18
+        ],
+        "raw_label": "X"
+      },
+      "U1": {
+        "gate": [
+          18,
+          18
+        ],
+        "raw_label": "Y"
+      }
+    },
+    "tomlkit": {
+      "U1": {
+        "gate": [
+          18,
+          20
+        ],
+        "raw_label": "X"
+      },
+      "Q1": {
+        "gate": [
+          20,
+          20
+        ],
+        "raw_label": "Y"
+      }
+    },
+    "d3-dsv": {
+      "Q1": {
+        "gate": [
+          13,
+          14
+        ],
+        "raw_label": "X"
+      },
+      "U1": {
+        "gate": [
+          9,
+          14
+        ],
+        "raw_label": "Y"
+      }
+    }
+  },
+  "paired_deltas": [
+    0,
+    1,
+    4,
+    0,
+    4,
+    2
+  ],
+  "positive": 4,
+  "ties": 2,
+  "negative": 0,
+  "median": 1.5
+}

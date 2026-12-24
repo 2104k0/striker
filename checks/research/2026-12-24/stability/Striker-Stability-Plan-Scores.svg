@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="900" viewBox="0 0 1100 900"><rect width="100%" height="100%" fill="#fff"/>
+<text x="54" y="58" font-family="DejaVu Sans,Arial,sans-serif" font-size="27" fill="#171b1f" font-weight="bold" text-anchor="start">STRIKER  /  FOCUSED-CLOSURE STUDY</text>
+<text x="54" y="88" font-family="DejaVu Sans,Arial,sans-serif" font-size="16" fill="#50575c" font-weight="normal" text-anchor="start">Luna High plans · independent blind Astra 6.2 MAX scoring · 0–16 per plan</text>
+<line x1="54" y1="106" x2="1046" y2="106" stroke="#171b1f" stroke-width="2"/>
+<line x1="300.0" y1="138" x2="300.0" y2="681" stroke="#d7dce0" stroke-width="1"/>
+<text x="300.0" y="127" font-family="DejaVu Sans,Arial,sans-serif" font-size="15" fill="#535c63" font-weight="normal" text-anchor="middle">0</text>
+<line x1="381.25" y1="138" x2="381.25" y2="681" stroke="#d7dce0" stroke-width="1"/>
+<text x="381.25" y="127" font-family="DejaVu Sans,Arial,sans-serif" font-size="15" fill="#535c63" font-weight="normal" text-anchor="middle">2</text>
+<line x1="462.5" y1="138" x2="462.5" y2="681" stroke="#d7dce0" stroke-width="1"/>
+<text x="462.5" y="127" font-family="DejaVu Sans,Arial,sans-serif" font-size="15" fill="#535c63" font-weight="normal" text-anchor="middle">4</text>
+<line x1="543.75" y1="138" x2="543.75" y2="681" stroke="#d7dce0" stroke-width="1"/>
+<text x="543.75" y="127" font-family="DejaVu Sans,Arial,sans-serif" font-size="15" fill="#535c63" font-weight="normal" text-anchor="middle">6</text>
+<line x1="625.0" y1="138" x2="625.0" y2="681" stroke="#d7dce0" stroke-width="1"/>
+<text x="625.0" y="127" font-family="DejaVu Sans,Arial,sans-serif" font-size="15" fill="#535c63" font-weight="normal" text-anchor="middle">8</text>
+<line x1="706.25" y1="138" x2="706.25" y2="681" stroke="#d7dce0" stroke-width="1"/>
+<text x="706.25" y="127" font-family="DejaVu Sans,Arial,sans-serif" font-size="15" fill="#535c63" font-weight="normal" text-anchor="middle">10</text>
+<line x1="787.5" y1="138" x2="787.5" y2="681" stroke="#d7dce0" stroke-width="1"/>
+<text x="787.5" y="127" font-family="DejaVu Sans,Arial,sans-serif" font-size="15" fill="#535c63" font-weight="normal" text-anchor="middle">12</text>
+<line x1="868.75" y1="138" x2="868.75" y2="681" stroke="#d7dce0" stroke-width="1"/>
+<text x="868.75" y="127" font-family="DejaVu Sans,Arial,sans-serif" font-size="15" fill="#535c63" font-weight="normal" text-anchor="middle">14</text>
+<line x1="950.0" y1="138" x2="950.0" y2="681" stroke="#d7dce0" stroke-width="1"/>
+<text x="950.0" y="127" font-family="DejaVu Sans,Arial,sans-serif" font-size="15" fill="#535c63" font-weight="normal" text-anchor="middle">16</text>
+<text x="1032" y="127" font-family="DejaVu Sans,Arial,sans-serif" font-size="15" fill="#535c63" font-weight="normal" text-anchor="end">Δ pts</text>
+<circle cx="54" cy="730" r="7" fill="#fff" stroke="#171b1f" stroke-width="2"/>
+<text x="73" y="736" font-family="DejaVu Sans,Arial,sans-serif" font-size="16" fill="#171b1f" font-weight="normal" text-anchor="start">U: current Striker</text>
+<circle cx="296" cy="730" r="7" fill="#171b1f" stroke="#171b1f" stroke-width="2"/>
+<text x="316" y="736" font-family="DejaVu Sans,Arial,sans-serif" font-size="16" fill="#171b1f" font-weight="normal" text-anchor="start">Q: U + focused closure</text>
+<line x1="584" y1="730" x2="620" y2="730" stroke="#8d969e" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="631" y="736" font-family="DejaVu Sans,Arial,sans-serif" font-size="16" fill="#171b1f" font-weight="normal" text-anchor="start">D: plain draft</text>
+<text x="54" y="179" font-family="DejaVu Sans,Arial,sans-serif" font-size="24" fill="#171b1f" font-weight="bold" text-anchor="start">libyaml</text>
+<line x1="746.875" y1="187" x2="746.875" y2="313" stroke="#8d969e" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="746.875" y="184" font-family="DejaVu Sans,Arial,sans-serif" font-size="15" fill="#69747c" font-weight="normal" text-anchor="middle">D 11</text>
+<text x="54" y="223" font-family="DejaVu Sans,Arial,sans-serif" font-size="18" fill="#171b1f" font-weight="normal" text-anchor="start">Pair 1</text>
+<text x="160" y="223" font-family="DejaVu Sans,Arial,sans-serif" font-size="18" fill="#171b1f" font-weight="bold" text-anchor="start">15 → 15</text>
+<line x1="909.375" y1="216" x2="909.375" y2="216" stroke="#171b1f" stroke-width="3"/>
+<circle cx="909.375" cy="216" r="7" fill="#fff" stroke="#171b1f" stroke-width="2"/>
+<circle cx="909.375" cy="224" r="7" fill="#171b1f" stroke="#171b1f" stroke-width="2"/>
+<text x="1032" y="223" font-family="DejaVu Sans,Arial,sans-serif" font-size="20" fill="#171b1f" font-weight="bold" text-anchor="end">+0</text>
+<text x="54" y="286" font-family="DejaVu Sans,Arial,sans-serif" font-size="18" fill="#171b1f" font-weight="normal" text-anchor="start">Pair 2</text>
+<text x="160" y="286" font-family="DejaVu Sans,Arial,sans-serif" font-size="18" fill="#171b1f" font-weight="bold" text-anchor="start">13 → 14</text>
+<line x1="828.125" y1="279" x2="868.75" y2="279" stroke="#171b1f" stroke-width="3"/>
+<circle cx="828.125" cy="279" r="7" fill="#fff" stroke="#171b1f" stroke-width="2"/>
+<circle cx="868.75" cy="279" r="7" fill="#171b1f" stroke="#171b1f" stroke-width="2"/>
+<text x="1032" y="286" font-family="DejaVu Sans,Arial,sans-serif" font-size="20" fill="#171b1f" font-weight="bold" text-anchor="end">+1</text>
+<line x1="54" y1="321" x2="1046" y2="321" stroke="#b9c0c6" stroke-width="1"/>
+<text x="54" y="356" font-family="DejaVu Sans,Arial,sans-serif" font-size="24" fill="#171b1f" font-weight="bold" text-anchor="start">tomlkit</text>
+<line x1="625.0" y1="364" x2="625.0" y2="490" stroke="#8d969e" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="625.0" y="361" font-family="DejaVu Sans,Arial,sans-serif" font-size="15" fill="#69747c" font-weight="normal" text-anchor="middle">D 8</text>
+<text x="54" y="400" font-family="DejaVu Sans,Arial,sans-serif" font-size="18" fill="#171b1f" font-weight="normal" text-anchor="start">Pair 1</text>
+<text x="160" y="400" font-family="DejaVu Sans,Arial,sans-serif" font-size="18" fill="#171b1f" font-weight="bold" text-anchor="start">10 → 14</text>
+<line x1="706.25" y1="393" x2="868.75" y2="393" stroke="#171b1f" stroke-width="3"/>
+<circle cx="706.25" cy="393" r="7" fill="#fff" stroke="#171b1f" stroke-width="2"/>
+<circle cx="868.75" cy="393" r="7" fill="#171b1f" stroke="#171b1f" stroke-width="2"/>
+<text x="1032" y="400" font-family="DejaVu Sans,Arial,sans-serif" font-size="20" fill="#171b1f" font-weight="bold" text-anchor="end">+4</text>
+<text x="54" y="463" font-family="DejaVu Sans,Arial,sans-serif" font-size="18" fill="#171b1f" font-weight="normal" text-anchor="start">Pair 2</text>
+<text x="160" y="463" font-family="DejaVu Sans,Arial,sans-serif" font-size="18" fill="#171b1f" font-weight="bold" text-anchor="start">12 → 12</text>
+<line x1="787.5" y1="456" x2="787.5" y2="456" stroke="#171b1f" stroke-width="3"/>
+<circle cx="787.5" cy="456" r="7" fill="#fff" stroke="#171b1f" stroke-width="2"/>
+<circle cx="787.5" cy="464" r="7" fill="#171b1f" stroke="#171b1f" stroke-width="2"/>
+<text x="1032" y="463" font-family="DejaVu Sans,Arial,sans-serif" font-size="20" fill="#171b1f" font-weight="bold" text-anchor="end">+0</text>
+<line x1="54" y1="498" x2="1046" y2="498" stroke="#b9c0c6" stroke-width="1"/>
+<text x="54" y="533" font-family="DejaVu Sans,Arial,sans-serif" font-size="24" fill="#171b1f" font-weight="bold" text-anchor="start">d3-dsv</text>
+<line x1="665.625" y1="541" x2="665.625" y2="667" stroke="#8d969e" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="665.625" y="538" font-family="DejaVu Sans,Arial,sans-serif" font-size="15" fill="#69747c" font-weight="normal" text-anchor="middle">D 9</text>
+<text x="54" y="577" font-family="DejaVu Sans,Arial,sans-serif" font-size="18" fill="#171b1f" font-weight="normal" text-anchor="start">Pair 1</text>
+<text x="160" y="577" font-family="DejaVu Sans,Arial,sans-serif" font-size="18" fill="#171b1f" font-weight="bold" text-anchor="start">10 → 14</text>
+<line x1="706.25" y1="570" x2="868.75" y2="570" stroke="#171b1f" stroke-width="3"/>
+<circle cx="706.25" cy="570" r="7" fill="#fff" stroke="#171b1f" stroke-width="2"/>
+<circle cx="868.75" cy="570" r="7" fill="#171b1f" stroke="#171b1f" stroke-width="2"/>
+<text x="1032" y="577" font-family="DejaVu Sans,Arial,sans-serif" font-size="20" fill="#171b1f" font-weight="bold" text-anchor="end">+4</text>
+<text x="54" y="640" font-family="DejaVu Sans,Arial,sans-serif" font-size="18" fill="#171b1f" font-weight="normal" text-anchor="start">Pair 2</text>
+<text x="160" y="640" font-family="DejaVu Sans,Arial,sans-serif" font-size="18" fill="#171b1f" font-weight="bold" text-anchor="start">13 → 15</text>
+<line x1="828.125" y1="633" x2="909.375" y2="633" stroke="#171b1f" stroke-width="3"/>
+<circle cx="828.125" cy="633" r="7" fill="#fff" stroke="#171b1f" stroke-width="2"/>
+<circle cx="909.375" cy="633" r="7" fill="#171b1f" stroke="#171b1f" stroke-width="2"/>
+<text x="1032" y="640" font-family="DejaVu Sans,Arial,sans-serif" font-size="20" fill="#171b1f" font-weight="bold" text-anchor="end">+2</text>
+<line x1="54" y1="675" x2="1046" y2="675" stroke="#b9c0c6" stroke-width="1"/>
+<line x1="54" y1="756" x2="1046" y2="756" stroke="#171b1f" stroke-width="2"/>
+<text x="54" y="789" font-family="DejaVu Sans,Arial,sans-serif" font-size="22" fill="#171b1f" font-weight="bold" text-anchor="start">Paired results: 4 improved / 2 tied / 0 declined (6 pairs)</text>
+<text x="54" y="819" font-family="DejaVu Sans,Arial,sans-serif" font-size="15" fill="#50575c" font-weight="normal" text-anchor="start">Scores measure plans, not shipped code. Extra review means extra inference effort.</text>
+<text x="54" y="843" font-family="DejaVu Sans,Arial,sans-serif" font-size="15" fill="#50575c" font-weight="normal" text-anchor="start">Adoption also requires no material regression and a verified implementation gain.</text>
+</svg>
