@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="492" height="344" viewBox="0 0 492 344" role="img" aria-labelledby="title description">
+<title id="title">Does a revised plan beat an independent plain plan?</title>
+<desc id="description">Difference on a twenty-point rubric. Bars right of zero favor the reviewed plan. Open WebUI is below zero. Original HTTPX has no final review; the longer-timeout HTTPX run is separate.</desc>
+<style>svg{font-family:Arial,Helvetica,sans-serif}.paper{fill:#f5f4ef}.ink{fill:#252722}.muted{fill:#555850}.rule{stroke:#c7c8bd}.zero{stroke:#92958a}.up{fill:#475747}.down{fill:#77402a}.sub{font-size:14px}.series{font-size:15px;font-weight:700}.row{font-size:16px}.val{font:600 16px Arial,Helvetica,sans-serif;font-variant-numeric:tabular-nums}.title{font-size:18px;font-weight:600}@media(prefers-color-scheme:dark){.paper{fill:#262724}.ink{fill:#edece2}.muted{fill:#c0c2b5}.rule{stroke:#50524a}.zero{stroke:#899184}.up{fill:#b0c0a5}.down{fill:#d89973}}</style>
+<rect class="paper" width="492" height="344"/>
+<text x="18" y="26" class="ink title" >Revised minus ordinary plan</text>
+<text x="18" y="45" class="muted sub" >Points on a 20-point rubric</text>
+<text x="165" y="63" class="muted sub" text-anchor="middle">−3</text>
+<text x="285" y="63" class="muted sub" text-anchor="middle">0</text>
+<text x="405" y="63" class="muted sub" text-anchor="middle">+3</text>
+<text x="18" y="83" class="muted series" >Original</text>
+<path d="M285 91V171" class="zero" fill="none"/>
+<text x="18" y="105" class="ink row" >JSBSim</text>
+<rect x="285" y="94" width="56.80" height="9" class="up"/>
+<text x="465" y="105" class="ink val" text-anchor="end">+1.42</text>
+<text x="18" y="127" class="ink row" >Open WebUI</text>
+<rect x="185.0" y="116" width="100.0" height="9" class="down"/>
+<text x="465" y="127" class="ink val" text-anchor="end">−2.50</text>
+<text x="18" y="149" class="ink row" >ripgrep</text>
+<rect x="285" y="138" width="23.20" height="9" class="up"/>
+<text x="465" y="149" class="ink val" text-anchor="end">+0.58</text>
+<text x="18" y="171" class="ink row" >HTTPX</text>
+<text x="465" y="171" class="muted sub" text-anchor="end">no final file</text>
+<path d="M18 180h456" class="rule" fill="none"/>
+<text x="18" y="198" class="muted series" >Longer timeout</text>
+<path d="M285 206V242" class="zero" fill="none"/>
+<text x="18" y="220" class="ink row" >ripgrep</text>
+<rect x="285" y="209" width="76.80" height="9" class="up"/>
+<text x="465" y="220" class="ink val" text-anchor="end">+1.92</text>
+<text x="18" y="242" class="ink row" >HTTPX</text>
+<rect x="285" y="231" width="56.80" height="9" class="up"/>
+<text x="465" y="242" class="ink val" text-anchor="end">+1.42</text>
+<path d="M18 251h456" class="rule" fill="none"/>
+<text x="18" y="269" class="muted series" >Fresh CLI</text>
+<path d="M285 277V313" class="zero" fill="none"/>
+<text x="18" y="291" class="ink row" >pytest</text>
+<rect x="285" y="280" width="100.0" height="9" class="up"/>
+<text x="465" y="291" class="ink val" text-anchor="end">+2.50</text>
+<text x="18" y="313" class="ink row" >Pillow</text>
+<rect x="285" y="302" width="113.20" height="9" class="up"/>
+<text x="465" y="313" class="ink val" text-anchor="end">+2.83</text>
+</svg>

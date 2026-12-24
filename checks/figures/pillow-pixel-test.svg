@@ -1,0 +1,267 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="492" height="226" viewBox="0 0 492 226" role="img" aria-labelledby="title description">
+<title id="title">Two shortcuts on the same Pillow resize fixture</title>
+<desc id="description">Each grid contains 100 output pixels. Dark marked cells differ from the whole-image reference. Crop before resize: 51. Resize in local boxes on the original: zero on this integer-grid input.</desc>
+<style>
+svg{font-family:Arial,Helvetica,sans-serif}.paper{fill:#f5f4ef}.ink{fill:#252722}.muted{fill:#555850}.rule{stroke:#c8c8bd}.cell{fill:#dfdfd5}.bad{fill:#77402a}.mark{stroke:#fff8e9;stroke-width:1.2}.head{font-size:20px;font-weight:600}.measure{font-size:17px;font-weight:600}.key{font-size:14px}
+@media(prefers-color-scheme:dark){.paper{fill:#262724}.ink{fill:#edece2}.muted{fill:#c0c2b5}.rule{stroke:#50524a}.cell{fill:#50534b}.bad{fill:#d89973}.mark{stroke:#332b24}}
+</style>
+<rect class="paper" width="492" height="226"/>
+<path class="rule" d="M247 14v194" fill="none"/>
+<text x="20" y="32" class="ink head">Crop first</text>
+<rect class="bad" x="20" y="47" width="10" height="10"/>
+<path class="mark" d="M23 54l4 -4"/>
+<rect class="bad" x="32" y="47" width="10" height="10"/>
+<path class="mark" d="M35 54l4 -4"/>
+<rect class="bad" x="44" y="47" width="10" height="10"/>
+<path class="mark" d="M47 54l4 -4"/>
+<rect class="bad" x="56" y="47" width="10" height="10"/>
+<path class="mark" d="M59 54l4 -4"/>
+<rect class="bad" x="68" y="47" width="10" height="10"/>
+<path class="mark" d="M71 54l4 -4"/>
+<rect class="bad" x="80" y="47" width="10" height="10"/>
+<path class="mark" d="M83 54l4 -4"/>
+<rect class="bad" x="92" y="47" width="10" height="10"/>
+<path class="mark" d="M95 54l4 -4"/>
+<rect class="bad" x="104" y="47" width="10" height="10"/>
+<path class="mark" d="M107 54l4 -4"/>
+<rect class="bad" x="116" y="47" width="10" height="10"/>
+<path class="mark" d="M119 54l4 -4"/>
+<rect class="bad" x="128" y="47" width="10" height="10"/>
+<path class="mark" d="M131 54l4 -4"/>
+<rect class="bad" x="20" y="59" width="10" height="10"/>
+<path class="mark" d="M23 66l4 -4"/>
+<rect class="cell" x="32" y="59" width="10" height="10"/>
+<rect class="bad" x="44" y="59" width="10" height="10"/>
+<path class="mark" d="M47 66l4 -4"/>
+<rect class="cell" x="56" y="59" width="10" height="10"/>
+<rect class="cell" x="68" y="59" width="10" height="10"/>
+<rect class="cell" x="80" y="59" width="10" height="10"/>
+<rect class="cell" x="92" y="59" width="10" height="10"/>
+<rect class="cell" x="104" y="59" width="10" height="10"/>
+<rect class="bad" x="116" y="59" width="10" height="10"/>
+<path class="mark" d="M119 66l4 -4"/>
+<rect class="cell" x="128" y="59" width="10" height="10"/>
+<rect class="bad" x="20" y="71" width="10" height="10"/>
+<path class="mark" d="M23 78l4 -4"/>
+<rect class="bad" x="32" y="71" width="10" height="10"/>
+<path class="mark" d="M35 78l4 -4"/>
+<rect class="bad" x="44" y="71" width="10" height="10"/>
+<path class="mark" d="M47 78l4 -4"/>
+<rect class="bad" x="56" y="71" width="10" height="10"/>
+<path class="mark" d="M59 78l4 -4"/>
+<rect class="bad" x="68" y="71" width="10" height="10"/>
+<path class="mark" d="M71 78l4 -4"/>
+<rect class="bad" x="80" y="71" width="10" height="10"/>
+<path class="mark" d="M83 78l4 -4"/>
+<rect class="bad" x="92" y="71" width="10" height="10"/>
+<path class="mark" d="M95 78l4 -4"/>
+<rect class="bad" x="104" y="71" width="10" height="10"/>
+<path class="mark" d="M107 78l4 -4"/>
+<rect class="bad" x="116" y="71" width="10" height="10"/>
+<path class="mark" d="M119 78l4 -4"/>
+<rect class="bad" x="128" y="71" width="10" height="10"/>
+<path class="mark" d="M131 78l4 -4"/>
+<rect class="bad" x="20" y="83" width="10" height="10"/>
+<path class="mark" d="M23 90l4 -4"/>
+<rect class="cell" x="32" y="83" width="10" height="10"/>
+<rect class="bad" x="44" y="83" width="10" height="10"/>
+<path class="mark" d="M47 90l4 -4"/>
+<rect class="cell" x="56" y="83" width="10" height="10"/>
+<rect class="cell" x="68" y="83" width="10" height="10"/>
+<rect class="cell" x="80" y="83" width="10" height="10"/>
+<rect class="cell" x="92" y="83" width="10" height="10"/>
+<rect class="cell" x="104" y="83" width="10" height="10"/>
+<rect class="bad" x="116" y="83" width="10" height="10"/>
+<path class="mark" d="M119 90l4 -4"/>
+<rect class="cell" x="128" y="83" width="10" height="10"/>
+<rect class="bad" x="20" y="95" width="10" height="10"/>
+<path class="mark" d="M23 102l4 -4"/>
+<rect class="cell" x="32" y="95" width="10" height="10"/>
+<rect class="bad" x="44" y="95" width="10" height="10"/>
+<path class="mark" d="M47 102l4 -4"/>
+<rect class="cell" x="56" y="95" width="10" height="10"/>
+<rect class="cell" x="68" y="95" width="10" height="10"/>
+<rect class="cell" x="80" y="95" width="10" height="10"/>
+<rect class="cell" x="92" y="95" width="10" height="10"/>
+<rect class="cell" x="104" y="95" width="10" height="10"/>
+<rect class="bad" x="116" y="95" width="10" height="10"/>
+<path class="mark" d="M119 102l4 -4"/>
+<rect class="cell" x="128" y="95" width="10" height="10"/>
+<rect class="bad" x="20" y="107" width="10" height="10"/>
+<path class="mark" d="M23 114l4 -4"/>
+<rect class="cell" x="32" y="107" width="10" height="10"/>
+<rect class="bad" x="44" y="107" width="10" height="10"/>
+<path class="mark" d="M47 114l4 -4"/>
+<rect class="cell" x="56" y="107" width="10" height="10"/>
+<rect class="cell" x="68" y="107" width="10" height="10"/>
+<rect class="cell" x="80" y="107" width="10" height="10"/>
+<rect class="cell" x="92" y="107" width="10" height="10"/>
+<rect class="cell" x="104" y="107" width="10" height="10"/>
+<rect class="bad" x="116" y="107" width="10" height="10"/>
+<path class="mark" d="M119 114l4 -4"/>
+<rect class="cell" x="128" y="107" width="10" height="10"/>
+<rect class="bad" x="20" y="119" width="10" height="10"/>
+<path class="mark" d="M23 126l4 -4"/>
+<rect class="cell" x="32" y="119" width="10" height="10"/>
+<rect class="bad" x="44" y="119" width="10" height="10"/>
+<path class="mark" d="M47 126l4 -4"/>
+<rect class="cell" x="56" y="119" width="10" height="10"/>
+<rect class="cell" x="68" y="119" width="10" height="10"/>
+<rect class="cell" x="80" y="119" width="10" height="10"/>
+<rect class="cell" x="92" y="119" width="10" height="10"/>
+<rect class="cell" x="104" y="119" width="10" height="10"/>
+<rect class="bad" x="116" y="119" width="10" height="10"/>
+<path class="mark" d="M119 126l4 -4"/>
+<rect class="cell" x="128" y="119" width="10" height="10"/>
+<rect class="bad" x="20" y="131" width="10" height="10"/>
+<path class="mark" d="M23 138l4 -4"/>
+<rect class="cell" x="32" y="131" width="10" height="10"/>
+<rect class="bad" x="44" y="131" width="10" height="10"/>
+<path class="mark" d="M47 138l4 -4"/>
+<rect class="cell" x="56" y="131" width="10" height="10"/>
+<rect class="cell" x="68" y="131" width="10" height="10"/>
+<rect class="cell" x="80" y="131" width="10" height="10"/>
+<rect class="cell" x="92" y="131" width="10" height="10"/>
+<rect class="cell" x="104" y="131" width="10" height="10"/>
+<rect class="bad" x="116" y="131" width="10" height="10"/>
+<path class="mark" d="M119 138l4 -4"/>
+<rect class="cell" x="128" y="131" width="10" height="10"/>
+<rect class="bad" x="20" y="143" width="10" height="10"/>
+<path class="mark" d="M23 150l4 -4"/>
+<rect class="bad" x="32" y="143" width="10" height="10"/>
+<path class="mark" d="M35 150l4 -4"/>
+<rect class="bad" x="44" y="143" width="10" height="10"/>
+<path class="mark" d="M47 150l4 -4"/>
+<rect class="bad" x="56" y="143" width="10" height="10"/>
+<path class="mark" d="M59 150l4 -4"/>
+<rect class="bad" x="68" y="143" width="10" height="10"/>
+<path class="mark" d="M71 150l4 -4"/>
+<rect class="bad" x="80" y="143" width="10" height="10"/>
+<path class="mark" d="M83 150l4 -4"/>
+<rect class="bad" x="92" y="143" width="10" height="10"/>
+<path class="mark" d="M95 150l4 -4"/>
+<rect class="bad" x="104" y="143" width="10" height="10"/>
+<path class="mark" d="M107 150l4 -4"/>
+<rect class="bad" x="116" y="143" width="10" height="10"/>
+<path class="mark" d="M119 150l4 -4"/>
+<rect class="bad" x="128" y="143" width="10" height="10"/>
+<path class="mark" d="M131 150l4 -4"/>
+<rect class="bad" x="20" y="155" width="10" height="10"/>
+<path class="mark" d="M23 162l4 -4"/>
+<rect class="cell" x="32" y="155" width="10" height="10"/>
+<rect class="bad" x="44" y="155" width="10" height="10"/>
+<path class="mark" d="M47 162l4 -4"/>
+<rect class="cell" x="56" y="155" width="10" height="10"/>
+<rect class="cell" x="68" y="155" width="10" height="10"/>
+<rect class="cell" x="80" y="155" width="10" height="10"/>
+<rect class="cell" x="92" y="155" width="10" height="10"/>
+<rect class="cell" x="104" y="155" width="10" height="10"/>
+<rect class="bad" x="116" y="155" width="10" height="10"/>
+<path class="mark" d="M119 162l4 -4"/>
+<rect class="cell" x="128" y="155" width="10" height="10"/>
+<text x="20" y="189" class="ink measure">51 / 100 differ</text>
+<text x="20" y="209" class="muted key">Shortcut detected</text>
+<text x="267" y="32" class="ink head">Use local boxes</text>
+<rect class="cell" x="267" y="47" width="10" height="10"/>
+<rect class="cell" x="279" y="47" width="10" height="10"/>
+<rect class="cell" x="291" y="47" width="10" height="10"/>
+<rect class="cell" x="303" y="47" width="10" height="10"/>
+<rect class="cell" x="315" y="47" width="10" height="10"/>
+<rect class="cell" x="327" y="47" width="10" height="10"/>
+<rect class="cell" x="339" y="47" width="10" height="10"/>
+<rect class="cell" x="351" y="47" width="10" height="10"/>
+<rect class="cell" x="363" y="47" width="10" height="10"/>
+<rect class="cell" x="375" y="47" width="10" height="10"/>
+<rect class="cell" x="267" y="59" width="10" height="10"/>
+<rect class="cell" x="279" y="59" width="10" height="10"/>
+<rect class="cell" x="291" y="59" width="10" height="10"/>
+<rect class="cell" x="303" y="59" width="10" height="10"/>
+<rect class="cell" x="315" y="59" width="10" height="10"/>
+<rect class="cell" x="327" y="59" width="10" height="10"/>
+<rect class="cell" x="339" y="59" width="10" height="10"/>
+<rect class="cell" x="351" y="59" width="10" height="10"/>
+<rect class="cell" x="363" y="59" width="10" height="10"/>
+<rect class="cell" x="375" y="59" width="10" height="10"/>
+<rect class="cell" x="267" y="71" width="10" height="10"/>
+<rect class="cell" x="279" y="71" width="10" height="10"/>
+<rect class="cell" x="291" y="71" width="10" height="10"/>
+<rect class="cell" x="303" y="71" width="10" height="10"/>
+<rect class="cell" x="315" y="71" width="10" height="10"/>
+<rect class="cell" x="327" y="71" width="10" height="10"/>
+<rect class="cell" x="339" y="71" width="10" height="10"/>
+<rect class="cell" x="351" y="71" width="10" height="10"/>
+<rect class="cell" x="363" y="71" width="10" height="10"/>
+<rect class="cell" x="375" y="71" width="10" height="10"/>
+<rect class="cell" x="267" y="83" width="10" height="10"/>
+<rect class="cell" x="279" y="83" width="10" height="10"/>
+<rect class="cell" x="291" y="83" width="10" height="10"/>
+<rect class="cell" x="303" y="83" width="10" height="10"/>
+<rect class="cell" x="315" y="83" width="10" height="10"/>
+<rect class="cell" x="327" y="83" width="10" height="10"/>
+<rect class="cell" x="339" y="83" width="10" height="10"/>
+<rect class="cell" x="351" y="83" width="10" height="10"/>
+<rect class="cell" x="363" y="83" width="10" height="10"/>
+<rect class="cell" x="375" y="83" width="10" height="10"/>
+<rect class="cell" x="267" y="95" width="10" height="10"/>
+<rect class="cell" x="279" y="95" width="10" height="10"/>
+<rect class="cell" x="291" y="95" width="10" height="10"/>
+<rect class="cell" x="303" y="95" width="10" height="10"/>
+<rect class="cell" x="315" y="95" width="10" height="10"/>
+<rect class="cell" x="327" y="95" width="10" height="10"/>
+<rect class="cell" x="339" y="95" width="10" height="10"/>
+<rect class="cell" x="351" y="95" width="10" height="10"/>
+<rect class="cell" x="363" y="95" width="10" height="10"/>
+<rect class="cell" x="375" y="95" width="10" height="10"/>
+<rect class="cell" x="267" y="107" width="10" height="10"/>
+<rect class="cell" x="279" y="107" width="10" height="10"/>
+<rect class="cell" x="291" y="107" width="10" height="10"/>
+<rect class="cell" x="303" y="107" width="10" height="10"/>
+<rect class="cell" x="315" y="107" width="10" height="10"/>
+<rect class="cell" x="327" y="107" width="10" height="10"/>
+<rect class="cell" x="339" y="107" width="10" height="10"/>
+<rect class="cell" x="351" y="107" width="10" height="10"/>
+<rect class="cell" x="363" y="107" width="10" height="10"/>
+<rect class="cell" x="375" y="107" width="10" height="10"/>
+<rect class="cell" x="267" y="119" width="10" height="10"/>
+<rect class="cell" x="279" y="119" width="10" height="10"/>
+<rect class="cell" x="291" y="119" width="10" height="10"/>
+<rect class="cell" x="303" y="119" width="10" height="10"/>
+<rect class="cell" x="315" y="119" width="10" height="10"/>
+<rect class="cell" x="327" y="119" width="10" height="10"/>
+<rect class="cell" x="339" y="119" width="10" height="10"/>
+<rect class="cell" x="351" y="119" width="10" height="10"/>
+<rect class="cell" x="363" y="119" width="10" height="10"/>
+<rect class="cell" x="375" y="119" width="10" height="10"/>
+<rect class="cell" x="267" y="131" width="10" height="10"/>
+<rect class="cell" x="279" y="131" width="10" height="10"/>
+<rect class="cell" x="291" y="131" width="10" height="10"/>
+<rect class="cell" x="303" y="131" width="10" height="10"/>
+<rect class="cell" x="315" y="131" width="10" height="10"/>
+<rect class="cell" x="327" y="131" width="10" height="10"/>
+<rect class="cell" x="339" y="131" width="10" height="10"/>
+<rect class="cell" x="351" y="131" width="10" height="10"/>
+<rect class="cell" x="363" y="131" width="10" height="10"/>
+<rect class="cell" x="375" y="131" width="10" height="10"/>
+<rect class="cell" x="267" y="143" width="10" height="10"/>
+<rect class="cell" x="279" y="143" width="10" height="10"/>
+<rect class="cell" x="291" y="143" width="10" height="10"/>
+<rect class="cell" x="303" y="143" width="10" height="10"/>
+<rect class="cell" x="315" y="143" width="10" height="10"/>
+<rect class="cell" x="327" y="143" width="10" height="10"/>
+<rect class="cell" x="339" y="143" width="10" height="10"/>
+<rect class="cell" x="351" y="143" width="10" height="10"/>
+<rect class="cell" x="363" y="143" width="10" height="10"/>
+<rect class="cell" x="375" y="143" width="10" height="10"/>
+<rect class="cell" x="267" y="155" width="10" height="10"/>
+<rect class="cell" x="279" y="155" width="10" height="10"/>
+<rect class="cell" x="291" y="155" width="10" height="10"/>
+<rect class="cell" x="303" y="155" width="10" height="10"/>
+<rect class="cell" x="315" y="155" width="10" height="10"/>
+<rect class="cell" x="327" y="155" width="10" height="10"/>
+<rect class="cell" x="339" y="155" width="10" height="10"/>
+<rect class="cell" x="351" y="155" width="10" height="10"/>
+<rect class="cell" x="363" y="155" width="10" height="10"/>
+<rect class="cell" x="375" y="155" width="10" height="10"/>
+<text x="267" y="189" class="ink measure">0 / 100 differ</text>
+<text x="267" y="209" class="muted key">Shortcut not detected</text>
+</svg>

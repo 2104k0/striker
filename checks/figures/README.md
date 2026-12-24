@@ -46,3 +46,7 @@ For the first fresh triplets, adding the draft and revision phases used **2.33×
 [Original result tables](../draft-first/tables.md) · [Fresh result tables and raw traces](../transfer/tables.md) · [Fresh protocol](../transfer/protocol.md) · [Reviewer vectors](../transfer/ratings/) · [All benchmark notes](../README.md)
 
 [Series CSV](series.csv) · [Per-phase usage CSV](usage.csv). Blank usage is unknown, not zero. Run `node checks/figures/render.mjs` from the repository root to regenerate all four SVGs and both CSVs from the committed score tables and review vectors without network access.
+
+The [homepage pixel grids](pillow-pixel-test.svg) visualize the decoded RGB differences for the two negative controls in the [Pillow crop test](../transfer/pillow/box_oracle.py). With Pillow 11.3.0 installed, run `python3 -B checks/figures/render_readme_probe.py --check` to verify every cell; omit `--check` to rebuild the SVG. Blank cells match the reference on this input, not on all possible inputs.
+
+The [homepage score comparison](review-vs-plain.svg) plots all seven unpooled reviewed-versus-plain differences from [the series CSV](series.csv); original HTTPX has no reviewed file. Verify or regenerate it with `python3 -B checks/figures/render_readme_scores.py --check` or the same command without `--check`.
