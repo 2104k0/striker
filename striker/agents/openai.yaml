@@ -1,7 +1,7 @@
 interface:
   display_name: "Striker"
-  short_description: "Review technical choices and test the next steps"
-  default_prompt: "Use $striker to review the tradeoffs, test the decisive assumption and recommend the next step."
+  short_description: "Plan software changes with source-grounded checks"
+  default_prompt: "Use $striker to produce an evidence-grounded engineering plan with independent acceptance tests, without writing code unless requested."
 
 policy:
   allow_implicit_invocation: false

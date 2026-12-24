@@ -1,0 +1,16 @@
+{
+  "name": "striker-skill-installer",
+  "version": "0.1.1",
+  "private": true,
+  "description": "Install the Striker Agent Skill locally",
+  "bin": {
+    "striker-install": "install/striker-install.mjs"
+  },
+  "files": [
+    "striker/",
+    "install/"
+  ],
+  "engines": {
+    "node": ">=18"
+  }
+}

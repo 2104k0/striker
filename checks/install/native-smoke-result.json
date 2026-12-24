@@ -1,0 +1,31 @@
+{
+  "bundle_files": 41,
+  "codex": {
+    "striker_count": 1,
+    "enabled": true,
+    "correct_path": true
+  },
+  "opencode": {
+    "skill_count": 1,
+    "command_count": 1,
+    "exact_skill_body": true,
+    "command_status": 204,
+    "expanded": true,
+    "skill_loaded": true,
+    "mock_requests": [
+      {
+        "target_prompt": true,
+        "expanded_command": true,
+        "skill_tool_available": true,
+        "skill_content_seen": false
+      },
+      {
+        "target_prompt": true,
+        "expanded_command": true,
+        "skill_tool_available": true,
+        "skill_content_seen": true
+      }
+    ]
+  },
+  "real_model_calls": 0
+}
